@@ -129,6 +129,33 @@ tr.done td{color:var(--mute)}tr.done td.nt,tr.done td[data-l="Stage"]{text-decor
 td.nt{color:var(--mute);font-size:14px;max-width:260px}
 .people{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,360px),1fr));gap:14px;align-items:start}
 .pc{border:1px solid var(--line);background:var(--card);border-radius:12px;padding:14px 16px}
+.pname{all:unset;cursor:pointer;border-radius:4px}
+.pname:hover{color:var(--acc);text-decoration:underline;text-underline-offset:3px}
+.pname:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.pname::after{content:" ›";color:var(--mute);font-weight:500}
+dialog.pdlg{width:min(1040px,calc(100vw - 24px));max-height:calc(100dvh - 24px)}
+.pd-top{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-start;gap:10px 16px;padding:18px 20px 12px;border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--bg);z-index:1}
+.pd-top h2{font-size:28px}
+.pd-day{display:flex;align-items:center;gap:6px;margin-top:6px;font-weight:600}
+.pd-day .btn{min-height:32px;padding:0 10px;font-size:18px;line-height:1}
+.pd-acts{display:flex;gap:6px;flex-wrap:wrap}
+#pdMail{margin:12px 20px 0}
+.pd-body{display:grid;grid-template-columns:minmax(0,1.9fr) minmax(0,1fr);gap:20px;padding:14px 20px 22px}
+.pd-sum{font-size:14px;color:var(--mute);margin-bottom:6px}
+.pd-list,.pd-late{list-style:none;margin:0;padding:0}
+.pd-main li{display:flex;gap:10px;align-items:flex-start;padding:8px 0;border-top:1px solid var(--line)}
+.pd-main li>input[type=checkbox]{flex:none}
+.pd-main li.done .tt{text-decoration:line-through;color:var(--mute)}
+.pd-main .sub{font-size:13px;font-weight:700;color:var(--mute);margin:12px 0 2px}
+.pd-side{background:var(--panel);border-radius:10px;padding:12px 14px;font-size:13px;color:var(--mute);align-self:start}
+.pd-side h3{font-size:14px;color:var(--ink);margin:0 0 6px}
+.pd-side h4{font-size:13px;margin:10px 0 2px;color:var(--ink);font-weight:650;display:flex;justify-content:space-between}
+.pd-side h4 span{font-weight:500;color:var(--mute)}
+.pd-side ul{margin:0;padding:0 0 0 14px}
+.pd-side li{margin:2px 0;line-height:1.35}
+.pd-side li.H::marker{color:var(--hi)}
+.pd-side .tt{font-size:13px;font-weight:500;color:var(--ink);display:inline}
+@media(max-width:700px){.pd-body{grid-template-columns:minmax(0,1fr)}.pd-top h2{font-size:24px}}
 .pc header{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin-bottom:8px}
 .pc header small{color:var(--mute);font-size:14px;white-space:nowrap}
 .pc ul{list-style:none;margin:0 0 10px;padding:0}
@@ -351,6 +378,17 @@ td .late{color:var(--warn);font-size:13px;font-weight:600;display:block}
   <p class="note" style="margin:0">Fits on one sheet of letter paper. Landscape prints sideways on the sheet, so leave Orientation on Portrait in the print options. Choose a layout:</p>
   <div class="bar" style="margin:0"><button class="btn pri" value="p">Portrait</button><button class="btn pri" value="l">Landscape</button><button class="btn ghost" value="">Cancel</button></div>
 </form></dialog>
+<dialog id="pDlg" class="pdlg" aria-labelledby="pdName">
+  <div class="pd-top">
+    <div><h2 id="pdName"></h2><div class="pd-day"><button class="btn ghost sm" id="pdPrev" aria-label="Previous day">&lsaquo;</button><span id="pdDay"></span><button class="btn ghost sm" id="pdNext" aria-label="Next day">&rsaquo;</button></div></div>
+    <div class="pd-acts"><button class="btn sm" id="pdPrint">Print</button><button class="btn pri sm" id="pdMsg">Message</button><button class="btn ghost sm" id="pdClose" aria-label="Close">Close</button></div>
+  </div>
+  <div class="mail hide" id="pdMail"><textarea id="pdMailT" aria-label="Message text"></textarea><div class="row"><button class="btn" id="pdCopy">Copy text</button><button class="btn" id="pdEmail">Open in email</button><button class="btn hide" id="pdShare">Share</button><button class="btn ghost" id="pdMailX">Close</button></div></div>
+  <div class="pd-body">
+    <section class="pd-main"><div class="pd-sum" id="pdSum"></div><ul class="pd-list" id="pdList"></ul><div id="pdLate"></div></section>
+    <aside class="pd-side"><h3>Rest of the week</h3><div id="pdWeek"></div></aside>
+  </div>
+</dialog>
 <dialog id="dlg">
   <form id="ed" method="dialog">
     <h2 id="edH">Edit task</h2>
@@ -554,7 +592,7 @@ function mut(fn,msg){
 }
 function doUndo(){if(!hist.length)return;S=JSON.parse(hist.pop());persist();render();$('undoBtn').disabled=!hist.length;hideToast();if($('dlg').open&&edId&&task(edId)){edSel=owners(task(edId)).filter(o=>o!==UNASSIGNED);refreshEd()}}
 let tT=null;
-function toast(m,undo=true){const h=$('dlg').open?$('dlg'):document.body;if($('toast').parentNode!==h)h.appendChild($('toast'));$('toastT').textContent=m;$('toastU').style.display=undo?'':'none';$('toast').style.display='flex';clearTimeout(tT);tT=setTimeout(hideToast,5000)}
+function toast(m,undo=true){const h=$('dlg').open?$('dlg'):$('pDlg').open?$('pDlg'):document.body;if($('toast').parentNode!==h)h.appendChild($('toast'));$('toastT').textContent=m;$('toastU').style.display=undo?'':'none';$('toast').style.display='flex';clearTimeout(tT);tT=setTimeout(hideToast,5000)}
 function hideToast(){$('toast').style.display='none'}
 const task=id=>S.tasks.find(t=>t.id===id);
 const STG={ready:'Ready',qc:'Needs QC / check',trouble:'Troubleshooting',vendor:'With vendor',parts:'Waiting on parts',after:'After acceptance'};
@@ -836,23 +874,62 @@ function email(who,i){
   s+=' Thanks!';
   return s;
 }
+function dayLi(t,drag){return `<li class="${t.st}"${drag?` data-drag="${esc(t.id)}"`:''}><input type="checkbox" data-done="${esc(t.id)}" ${t.st==='done'?'checked':''} aria-label="Mark done"><div><button class="tt" data-edit="${esc(t.id)}">${esc(t.title)}</button><div class="meta" style="grid-column:auto">${hasRef(t)?'<span class="chip">'+esc(t.ref)+'</span>':''}${t.pri==='H'?'<span class="tag H">High</span>':''}${t.st==='blocked'?'<span class="tag blocked">Blocked</span>':''}${t.st==='doing'?'<span class="tag doing">In progress</span>':''}${stageTag(t)}${t.st!=='done'&&stage(t)==='ready'?'<span class="tag st-ready">Ready</span>':''}${t.notes?'<span>'+esc(t.notes)+'</span>':''}</div></div></li>`}
 function renderDaily(){
   $('dTabs').innerHTML=[0,1,2,3,4].map(i=>`<button data-dsel="${i}" data-drop="${i}" aria-pressed="${i===dSel}">${esc(fmtS(i))}</button>`).join('');
   const carry=$('incCarry').checked;
   const ps=people().filter(p=>S.tasks.some(t=>hasOwner(t,p)&&t.st!=='done'&&(t.day===dSel||(carry&&t.day!=null&&t.day<dSel))));
   if(!ps.length){$('people').innerHTML=`<p class="empty">No one has tasks on ${esc(fmtL(dSel))}. Move tasks onto this day from the Board or the Master list.</p>`;return}
-  const li=t=>`<li class="${t.st}" data-drag="${esc(t.id)}"><input type="checkbox" data-done="${esc(t.id)}" ${t.st==='done'?'checked':''} aria-label="Mark done"><div><button class="tt" data-edit="${esc(t.id)}">${esc(t.title)}</button><div class="meta" style="grid-column:auto">${hasRef(t)?'<span class="chip">'+esc(t.ref)+'</span>':''}${t.pri==='H'?'<span class="tag H">High</span>':''}${t.st==='blocked'?'<span class="tag blocked">Blocked</span>':''}${t.st==='doing'?'<span class="tag doing">In progress</span>':''}${stageTag(t)}${t.st!=='done'&&stage(t)==='ready'?'<span class="tag st-ready">Ready</span>':''}${t.notes?'<span>'+esc(t.notes)+'</span>':''}</div></div></li>`;
+  const li=t=>dayLi(t,true);
   $('people').innerHTML=ps.map(p=>{
     const all=S.tasks.filter(t=>hasOwner(t,p)&&t.day===dSel),ts=all.filter(t=>t.st!=='done').sort((a,b)=>PR[a.pri]-PR[b.pri]);
     const late=carry?S.tasks.filter(t=>hasOwner(t,p)&&t.day!=null&&t.day<dSel&&t.st!=='done'):[];
     const d=all.length-ts.length;const k=p+'|'+dSel;
-    return `<article class="pc"><header><h3>${esc(p)}</h3><small>${d}/${all.length} done${late.length?' · '+late.length+' carried over':''}</small></header>
+    return `<article class="pc"><header><h3><button class="pname" data-person="${esc(p)}" title="Open ${esc(p)}’s tasking">${esc(p)}</button></h3><small>${d}/${all.length} done${late.length?' · '+late.length+' carried over':''}</small></header>
       <ul>${ts.map(li).join('')||`<li class="empty">${d?'All done for today':'No new tasks today'}</li>`}</ul>
       ${late.length?'<div class="sub">Still open from earlier</div><ul>'+late.map(li).join('')+'</ul>':''}
       <button class="btn pri" data-mail="${esc(p)}">Message</button>
       ${k in mails?`<div class="mail"><textarea data-mt="${esc(k)}" aria-label="Message text for ${esc(p)}">${esc(mails[k])}</textarea><div class="row"><button class="btn" data-copy="${esc(k)}">Copy text</button><button class="btn ghost" data-close="${esc(k)}">Close</button></div></div>`:''}
     </article>`;
   }).join('');
+}
+
+/* ---------- one person's tasking ---------- */
+let pdWho=null,printWho=null;
+function personDay(p,i){const all=S.tasks.filter(t=>hasOwner(t,p)&&t.day===i);return {all,open:all.filter(t=>t.st!=='done').sort((a,b)=>PR[a.pri]-PR[b.pri])}}
+function personLate(p,i){return $('incCarry').checked?S.tasks.filter(t=>hasOwner(t,p)&&t.day!=null&&t.day<i&&t.st!=='done').sort((a,b)=>a.day-b.day||PR[a.pri]-PR[b.pri]):[]}
+function renderPerson(){
+  const p=pdWho,i=dSel;if(p==null)return;
+  const {all,open}=personDay(p,i),late=personLate(p,i),done=all.length-open.length;
+  $('pdName').textContent=p;$('pdDay').textContent=fmtL(i);$('pdPrev').disabled=i<=0;$('pdNext').disabled=i>=4;
+  $('pdSum').textContent=`${open.length} open · ${done} of ${all.length} done${late.length?' · '+late.length+' carried over':''}`;
+  $('pdList').innerHTML=open.map(t=>dayLi(t,false)).join('')||`<li class="empty">${done?'All done for this day':'No tasks on this day'}</li>`;
+  $('pdLate').innerHTML=late.length?'<div class="sub">Still open from earlier</div><ul class="pd-late">'+late.map(t=>dayLi(t,false)).join('')+'</ul>':'';
+  const up=[1,2,3,4].map(k=>i+k).filter(k=>k<5);
+  const rows=up.map(k=>{const o=personDay(p,k).open;return `<h4>${esc(fmtS(k))}<span>${o.length} open</span></h4>${o.length?'<ul>'+o.map(t=>`<li class="${t.pri}"><button class="tt" data-edit="${esc(t.id)}">${esc(t.title)}</button>${t.pri==='H'?' · High':''}${t.st!=='done'&&stage(t)!=='ready'?' · '+esc(stage(t)==='parts'?partsTxt(t):STG[stage(t)]):''}</li>`).join('')+'</ul>':''}`}).join('');
+  const lat=S.tasks.filter(t=>hasOwner(t,p)&&t.st!=='done'&&(t.day==null||t.day===LATER)).length;
+  $('pdWeek').innerHTML=(rows||'<p style="margin:0">This is the last day of the week.</p>')+(lat?`<p style="margin:10px 0 0">${lat} more not scheduled this week</p>`:'');
+  if(!$('pdMail').classList.contains('hide'))$('pdMailT').value=email(p,i);
+}
+function openPerson(p){pdWho=p;$('pdMail').classList.add('hide');renderPerson();$('pDlg').showModal();$('pDlg').scrollTop=0}
+$('pdClose').onclick=()=>$('pDlg').close();
+$('pDlg').addEventListener('close',()=>{pdWho=null});
+$('pdPrev').onclick=()=>{if(dSel>0){dSel--;render()}};
+$('pdNext').onclick=()=>{if(dSel<4){dSel++;render()}};
+$('pdMsg').onclick=()=>{$('pdMailT').value=email(pdWho,dSel);$('pdMail').classList.remove('hide');$('pdMailT').focus()};
+$('pdMailX').onclick=()=>$('pdMail').classList.add('hide');
+$('pdCopy').onclick=()=>copyText($('pdMailT').value,$('pdMailT'));
+$('pdEmail').onclick=()=>{location.href='mailto:?subject='+encodeURIComponent('Tasking for '+fmtL(dSel))+'&body='+encodeURIComponent($('pdMailT').value)};
+if(navigator.share)$('pdShare').classList.remove('hide');
+$('pdShare').onclick=()=>{navigator.share({title:'Tasking for '+fmtL(dSel),text:$('pdMailT').value}).catch(()=>{})};
+$('pdPrint').onclick=()=>{printWho=pdWho;doPrint(false)};
+function printPerson(){
+  const p=printWho,i=dSel,notes=true,{all,open}=personDay(p,i),late=personLate(p,i);
+  const up=[1,2,3,4].map(k=>i+k).filter(k=>k<5).map(k=>{const o=personDay(p,k).open;return o.length?`<div class="pa-s">${esc(fmtS(k))} · ${o.length}</div>`+o.map(t=>pTask(t,{who:false})).join(''):''}).join('');
+  return pHead(p,'Daily tasking · '+fmtL(i)+` · ${all.length-open.length} of ${all.length} done`)+
+    (open.map(t=>pTask(t,{who:false,notes,full:true})).join('')||'<p class="pa-e">No open tasks on this day.</p>')+
+    (late.length?'<div class="pa-s">Still open from earlier</div>'+late.map(t=>pTask(t,{who:false,notes,full:true})).join(''):'')+
+    (up?`<div style="margin-top:14px;padding-top:6px;border-top:1px solid #888;font-size:10px;color:#333"><div class="pa-s" style="margin-top:0">Coming up this week</div>${up}</div>`:'');
 }
 
 /* ---------- master ---------- */
@@ -1037,7 +1114,7 @@ $('eCancel').onclick=()=>$('dlg').close();
 $('eDel').onclick=()=>{const id=edId;$('dlg').close();mut(()=>{S.tasks=S.tasks.filter(t=>t.id!==id)},'Task deleted')};
 
 /* ---------- app updates (website only) ---------- */
-const APP_VER='2026-12-06.11';
+const APP_VER='2026-12-06.12';
 async function verCheck(){
   if(window.claude||location.protocol==='file:')return;
   try{const r=await fetch(location.pathname,{cache:'no-store'});if(!r.ok)return;const m=(await r.text()).match(/const APP_VER='([^']+)'/);
@@ -1055,12 +1132,14 @@ function render(){
   $('backBtn').classList.toggle('hide',v==='board');
   document.querySelectorAll('#tabs a').forEach(a=>{if(a.getAttribute('href')==='#'+v)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});
   ({board:renderBoard,daily:renderDaily,master:renderMaster,import:renderImport})[v]();
+  if($('pDlg').open)renderPerson();
 }
 window.addEventListener('hashchange',render);
 $('backBtn').onclick=()=>{if($('dlg').open)$('dlg').close();location.hash='#board';window.scrollTo(0,0)};
 
 /* ---------- events ---------- */
 document.addEventListener('click',e=>{
+  const pn=e.target.closest('[data-person]');if(pn){openPerson(pn.dataset.person);return}
   const b=e.target.closest('[data-edit],[data-day],[data-dsel],[data-mail],[data-copy],[data-close],[data-sort]');if(!b)return;
   const d=b.dataset;
   if(d.edit)openEd(d.edit);
@@ -1232,7 +1311,7 @@ function printMaster(land){
 }
 function preparePrint(land){
   const v=view(),a=$('printArea');
-  a.innerHTML=`<div id="paRot"><div id="paFit">${v==='daily'?printDaily(land):v==='master'?printMaster(land):printBoard(land)}</div></div>`;
+  a.innerHTML=`<div id="paRot"><div id="paFit">${printWho!=null?printPerson():v==='daily'?printDaily(land):v==='master'?printMaster(land):printBoard(land)}</div></div>`;
   // Always print on a portrait sheet: Safari on iPhone and iPad ignores @page orientation, so asking for a
   // landscape sheet isn't reliable. Landscape instead turns the layout sideways on that portrait sheet.
   // The short side uses A4 width (8.27in) so a sheet fits on both Letter and A4.
@@ -1253,7 +1332,7 @@ function doPrint(land){preparePrint(land);setTimeout(()=>{window.print()},60)}
 $('printBtn').onclick=()=>{const v=view();$('prHint').textContent=v==='daily'?'Prints '+fmtL(dSel)+' for everyone on this day.':v==='master'?'Prints the Master list with your current search and filters.':'Prints the Board'+(bWho?' for '+bWho:'')+'.';$('prDlg').showModal()};
 $('prDlg').addEventListener('close',()=>{const r=$('prDlg').returnValue;$('prDlg').returnValue='';if(r==='p'||r==='l')setTimeout(()=>doPrint(r==='l'),80)});
 window.addEventListener('beforeprint',()=>{if(!printReady)preparePrint(view()==='board'||view()==='import')});
-window.addEventListener('afterprint',()=>{printReady=false});
+window.addEventListener('afterprint',()=>{printReady=false;printWho=null});
 
 let lastDay=new Date().toDateString();setInterval(()=>{const d=new Date().toDateString();if(d!==lastDay){lastDay=d;render()}},60000);
 render();
