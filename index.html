@@ -127,6 +127,7 @@ dialog form{padding:20px;display:grid;gap:12px}
 .tag.st-trouble{background:#f1ebfb;color:#553c9a}
 .tag.st-after{background:var(--panel);color:var(--mute);border:1px solid var(--line)}
 .tag.prior{background:var(--accsoft);color:var(--acc)}
+.lock{border:1px solid var(--acc);background:var(--accsoft);border-radius:12px;padding:4px 16px 12px;margin:0 0 16px}
 .attn{border:1px solid var(--line);background:var(--card);border-radius:12px;padding:4px 16px 12px;margin-bottom:16px}
 .attn summary{cursor:pointer;font-weight:700;min-height:40px;display:flex;align-items:center}
 .attn ul{margin:0 0 12px;padding-left:18px}
@@ -192,6 +193,12 @@ dialog form{padding:20px;display:grid;gap:12px}
 </div></div>
 
 <main class="band"><div class="wrap">
+  <div class="lock hide" id="netLock">
+    <h3>Unlock online saving</h3>
+    <p class="note">Enter the passcode you set in Netlify. This device will remember it. Until then, changes are saved only in this browser.</p>
+    <form id="netForm" class="bar"><input type="password" id="netPass" class="grow" placeholder="Passcode" aria-label="Passcode" autocomplete="current-password"><button class="btn pri">Unlock</button></form>
+    <p class="note" id="netMsg" style="color:var(--warn);margin:0" aria-live="polite"></p>
+  </div>
   <section id="v-board">
     <div class="bar">
       <select id="bWho" aria-label="Show person"></select>
@@ -343,12 +350,72 @@ const dayName=i=>i==null?'Unscheduled':i===LATER?'Later':fmtS(i).split(',')[0];
 const sameDay=(a,b)=>a.getFullYear()===b.getFullYear()&&a.getMonth()===b.getMonth()&&a.getDate()===b.getDate();
 function todayIdx(){const t=new Date();for(let i=0;i<5;i++)if(sameDay(dayDate(i),t))return i;return -1}
 
+/* ---------- online saving on the website (Netlify function /api/plan) ---------- */
+const NETPASS='fiveday-pass',NETREV='fiveday-rev',NETDIRTY='fiveday-dirty';
+let net=false,netRev=null,netT=null,netBusy=false,netAgain=false,netPoll=null;
+const lsg=k=>{try{return localStorage.getItem(k)}catch(e){return null}};
+const lss=(k,v)=>{try{v==null?localStorage.removeItem(k):localStorage.setItem(k,v)}catch(e){}};
+async function api(method,body){
+  const r=await fetch('/api/plan',{method,cache:'no-store',headers:{'content-type':'application/json','x-plan-passcode':lsg(NETPASS)||''},body:body?JSON.stringify(body):undefined});
+  let j=null;try{j=await r.json()}catch(e){}
+  return {status:r.status,body:j};
+}
+function adopt(d,rev){
+  if(!d||!Array.isArray(d.tasks))return;
+  S=d;netRev=rev;lss(NETREV,rev);lss(NETDIRTY,null);
+  const ch=normOwners();try{localStorage.setItem(LS,JSON.stringify(S))}catch(e){}
+  render();if(ch)persist();
+}
+function showLock(msg){$('netLock').classList.remove('hide');$('netMsg').textContent=msg||''}
+async function netConnect(){
+  let r;
+  try{r=await api('GET')}catch(e){setSync('Saved on this device');return}
+  if(r.status===404||!r.body){setSync('Saved on this device');return}
+  if(r.status===503){setSync('Saved on this device (online saving not set up yet)');return}
+  if(r.status===401){setSync('Saved on this device');showLock(lsg(NETPASS)?'That passcode didn’t work. Try again.':'');return}
+  if(r.status!==200){setSync('Can’t reach online saving, saved on this device');setTimeout(netConnect,15000);return}
+  $('netLock').classList.add('hide');$('netPass').value='';net=true;
+  const {rev,data}=r.body;
+  if(!data){if(!S.sample){netRev=null;netFlush()}else setSync('Saved online')}
+  else if(lsg(NETDIRTY)==='1'&&lsg(NETREV)===rev){netRev=rev;netFlush()}
+  else{adopt(data,rev);setSync('Saved online')}
+  if(!netPoll){
+    netPoll=setInterval(netCheck,20000);
+    document.addEventListener('visibilitychange',()=>{if(!document.hidden)netCheck()});
+    window.addEventListener('focus',netCheck);
+  }
+}
+async function netCheck(){
+  if(!net||netBusy||netT)return;
+  try{
+    const r=await api('GET');
+    if(r.status===401){net=false;showLock('The passcode was changed. Enter the new one.');return}
+    if(r.status===200&&r.body&&r.body.data&&r.body.rev!==netRev&&!netBusy&&!netT){adopt(r.body.data,r.body.rev);setSync('Saved online')}
+  }catch(e){}
+}
+async function netFlush(){
+  netT=null;if(netBusy){netAgain=true;return}
+  netBusy=true;setSync('Saving…');
+  try{
+    const r=await api('PUT',{base:netRev,data:S});
+    if(r.status===200&&r.body){netRev=r.body.rev;lss(NETREV,netRev);lss(NETDIRTY,null);setSync('Saved online')}
+    else if(r.status===409&&r.body){
+      if(r.body.data){adopt(r.body.data,r.body.rev);setSync('Saved online');toast('This plan was changed on another device, so it now shows the latest version. Your last change wasn’t saved; please make it again.',false)}
+      else{netRev=null;netAgain=true}
+    }
+    else if(r.status===401){net=false;showLock('The passcode was changed. Enter the new one.');setSync('Not saved online, saved on this device')}
+    else{setSync('Not saved online yet, saved on this device');setTimeout(()=>{if(net&&!netT)netFlush()},10000)}
+  }catch(e){setSync('Offline, saved on this device');setTimeout(()=>{if(net&&!netT)netFlush()},10000)}
+  netBusy=false;if(netAgain){netAgain=false;netFlush()}
+}
+
 /* ---------- persistence ---------- */
 let ref=null,saveT=null,writing=false,again=false,lastJSON='',remoteOK=false;
 const setSync=t=>{$('sync').textContent=t};
 function persist(){
   const j=JSON.stringify(S);
   try{localStorage.setItem(LS,j)}catch(e){}
+  if(!window.claude){lss(NETDIRTY,'1');if(net){setSync('Saving…');clearTimeout(netT);netT=setTimeout(netFlush,700)}return}
   if(!ref){setSync(remoteOK?'Saved':'Saved on this device');return}
   setSync('Saving…');clearTimeout(saveT);saveT=setTimeout(flush,700);
 }
@@ -364,7 +431,7 @@ async function flush(){
   if(again){again=false;flush()}
 }
 async function connect(){
-  if(!window.claude||!window.claude.use){setSync('Saved on this device');return}
+  if(!window.claude||!window.claude.use){setSync('Saved on this device');netConnect();return}
   try{
     const user=await window.claude.use('user');const db=await window.claude.use('db');
     const id=user?await user.id():null;
@@ -918,6 +985,7 @@ $('bkCopy').onclick=async()=>{const txt=JSON.stringify(S);try{await navigator.cl
 $('bkRestore').onclick=()=>{let d;try{d=JSON.parse($('bkIn').value.trim())}catch(e){toast('That isn\'t a backup from this app.',false);return}
   if(!d||!Array.isArray(d.tasks)){toast('That isn\'t a backup from this app.',false);return}
   mut(()=>{const keep=S.v;S=Object.assign({v:keep},d);S.v=keep;S.sample=false;normOwners()},'Restored '+d.tasks.length+' tasks');$('bkIn').value='';};
+$('netForm').addEventListener('submit',e=>{e.preventDefault();const v=$('netPass').value.trim();if(!v)return;lss(NETPASS,v);$('netMsg').textContent='Checking…';netConnect()});
 $('clearAll').onclick=()=>{if(!S.tasks.length)return;mut(()=>{S.tasks=[]},'All tasks cleared')};
 
 /* drag and drop on board */

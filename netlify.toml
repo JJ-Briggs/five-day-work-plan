@@ -1,3 +1,7 @@
-# The app is a single static page: nothing to build, publish this folder as-is.
+# The page is static: nothing to build, publish this folder as-is.
+# The function in netlify/functions stores the plan online (Netlify Blobs).
 [build]
   publish = "."
+
+[functions]
+  directory = "netlify/functions"
