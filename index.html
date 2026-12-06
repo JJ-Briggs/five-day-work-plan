@@ -362,7 +362,10 @@ td .late{color:var(--warn);font-size:13px;font-weight:600;display:block}
       <div class="fld"><label for="eG">Stage</label><select id="eG"></select></div>
       <div class="fld"><label for="eA">Do after</label><select id="eA"></select></div>
     </div>
-    <div class="fld hide" id="eEtaF" style="max-width:260px"><label for="eEta">Parts expected</label><input type="date" id="eEta"></div>
+    <div class="f2 hide" id="eEtaF" style="grid-template-columns:minmax(0,1fr) minmax(0,1.4fr)">
+      <div class="fld"><label for="eEta">Parts expected</label><input type="date" id="eEta"></div>
+      <div class="fld"><label for="ePn">Part number</label><input type="text" id="ePn" autocomplete="off" spellcheck="false"></div>
+    </div>
     <div class="fld"><label for="eN">Notes</label><textarea id="eN" rows="3"></textarea></div>
     <div class="acts">
       <button type="button" class="btn ghost" id="eDel">Delete</button>
@@ -855,7 +858,7 @@ function renderMaster(){
   $('mDay').innerHTML='<option value="">All days</option><option value="u" '+(md==='u'?'selected':'')+'>Unscheduled</option>'+[0,1,2,3,4,LATER].map(i=>`<option value="${i}" ${String(i)===md?'selected':''}>${esc(dayShort(i))}</option>`).join('');
   const mg=$('mStg').value;$('mStg').innerHTML='<option value="">All stages</option>'+Object.entries(STG).map(([k,l])=>`<option value="${k}" ${k===mg?'selected':''}>${l}</option>`).join('');
   const q=$('mQ').value.trim().toLowerCase(),st=$('mSt').value;
-  let rows=S.tasks.filter(t=>(!mw||hasOwner(t,mw))&&(!md||(md==='u'?t.day==null:t.day===+md))&&(!st||(st==='open'?t.st!=='done':t.st===st))&&(!mg||stage(t)===mg)&&(!q||(t.title+' '+(t.ref||'')+' '+t.who+' '+t.notes).toLowerCase().includes(q)));
+  let rows=S.tasks.filter(t=>(!mw||hasOwner(t,mw))&&(!md||(md==='u'?t.day==null:t.day===+md))&&(!st||(st==='open'?t.st!=='done':t.st===st))&&(!mg||stage(t)===mg)&&(!q||(t.title+' '+(t.ref||'')+' '+t.who+' '+t.notes+' '+(t.pn||'')).toLowerCase().includes(q)));
   const key={day:t=>t.day??9,who:t=>(t.who||'~').toLowerCase(),pri:t=>PR[t.pri],st:t=>['blocked','doing','todo','done'].indexOf(t.st),title:t=>t.title.toLowerCase(),ref:t=>t.ref&&t.ref!=='-'?t.ref:'~',stg:t=>STO[stage(t)]}[sortK];
   rows.sort((a,b)=>{const x=key(a),y=key(b);return (typeof x==='string'?x.localeCompare(y,undefined,{numeric:true}):x-y)*sortD||PR[a.pri]-PR[b.pri]});
   mRows=rows;
@@ -1006,13 +1009,13 @@ function openEd(id,preset={}){
   $('eD').innerHTML='<option value="u">Unscheduled</option>'+[0,1,2,3,4,LATER].map(i=>`<option value="${i}">${esc(dayShort(i))}</option>`).join('');
   $('eG').innerHTML=`<option value="">Automatic (${STG[autoStage(t)]})</option>`+Object.entries(STG).map(([k,l])=>`<option value="${k}">${l}</option>`).join('');
   $('eA').innerHTML='<option value="">Nothing</option>'+S.tasks.filter(o=>o.id!==id).sort((a,b)=>a.title.localeCompare(b.title)).map(o=>`<option value="${esc(o.id)}">${esc((hasRef(o)?o.ref+' ':'')+o.title).slice(0,90)}</option>`).join('');
-  $('eT').value=t.title;$('eW').value='';edSel=owners(t).filter(o=>o!==UNASSIGNED);$('eMsg').textContent='';$('eTeam').classList.add('hide');$('eTeamBtn').setAttribute('aria-expanded','false');$('eTeamBtn').textContent='Edit team';renderPick();$('eD').value=t.day==null?'u':String(t.day);$('eP').value=t.pri;$('eS').value=t.st;$('eN').value=t.notes||'';$('eG').value=t.stg||'';$('eA').value=t.after||'';$('eEta').value=t.eta||'';etaVis();
+  $('eT').value=t.title;$('eW').value='';edSel=owners(t).filter(o=>o!==UNASSIGNED);$('eMsg').textContent='';$('eTeam').classList.add('hide');$('eTeamBtn').setAttribute('aria-expanded','false');$('eTeamBtn').textContent='Edit team';renderPick();$('eD').value=t.day==null?'u':String(t.day);$('eP').value=t.pri;$('eS').value=t.st;$('eN').value=t.notes||'';$('eG').value=t.stg||'';$('eA').value=t.after||'';$('eEta').value=t.eta||'';$('ePn').value=t.pn||'';etaVis();
   $('eDel').classList.toggle('hide',!id);
   $('dlg').showModal();$('eT').focus();
 }
 $('ed').addEventListener('submit',e=>{
   e.preventDefault();const title=$('eT').value.trim();if(!title){$('eT').focus();return}
-  const v={eta:$('eEta').value,stg:$('eG').value,after:$('eA').value,title,who:(addPick(),edSel.join(', ')),day:$('eD').value==='u'?null:+$('eD').value,pri:$('eP').value,st:$('eS').value,notes:$('eN').value.trim()};
+  const v={eta:$('eEta').value,pn:$('ePn').value.trim(),stg:$('eG').value,after:$('eA').value,title,who:(addPick(),edSel.join(', ')),day:$('eD').value==='u'?null:+$('eD').value,pri:$('eP').value,st:$('eS').value,notes:$('eN').value.trim()};
   $('dlg').close();
   if(edId)mut(()=>{const t=task(edId);if(v.day!==(t.day??null))v.pin=true;if(v.after!==(t.after||'')){v.noLink=!v.after;v.autoLink=false}Object.assign(t,v)});else mut(()=>S.tasks.push({id:newId(),...v}),'Task added');
 });
@@ -1029,7 +1032,7 @@ $('eCancel').onclick=()=>$('dlg').close();
 $('eDel').onclick=()=>{const id=edId;$('dlg').close();mut(()=>{S.tasks=S.tasks.filter(t=>t.id!==id)},'Task deleted')};
 
 /* ---------- app updates (website only) ---------- */
-const APP_VER='2026-12-06.7';
+const APP_VER='2026-12-06.8';
 async function verCheck(){
   if(window.claude||location.protocol==='file:')return;
   try{const r=await fetch(location.pathname,{cache:'no-store'});if(!r.ok)return;const m=(await r.text()).match(/const APP_VER='([^']+)'/);
@@ -1095,7 +1098,7 @@ $('bAdd').onclick=()=>openEd(null);
 $('mAdd').onclick=()=>openEd(null,{who:$('mWho').value&&$('mWho').value!==UNASSIGNED?$('mWho').value:''});
 $('bSpread').onclick=()=>{let n=0;mut(()=>{n=plan()});const pinned=S.tasks.filter(t=>t.pin&&t.st!=='done').length;toast(`Planned ${n} tasks`+(pinned?`; ${pinned} you placed by hand stayed put`:''))};
 ['mQ','mWho','mDay','mSt','mStg'].forEach(id=>$(id).addEventListener(id==='mQ'?'input':'change',renderMaster));
-$('mCopy').onclick=()=>{const rows=[['Ref','Task','Assigned to','Day','Date','Priority','Status','Stage','Parts due','Notes'],...S.tasks.slice().sort((a,b)=>(a.day??9)-(b.day??9)||(a.who||'').localeCompare(b.who||'')).map(t=>[t.ref||'',t.title,t.who||UNASSIGNED,dayName(t.day),t.day==null||t.day===LATER?'':dayDate(t.day).toLocaleDateString('en-US'),PRN[t.pri],STN[t.st],t.st==='done'?'':STG[stage(t)],t.eta?etaD(t).toLocaleDateString('en-US'):'',t.notes||''])];copyText(rows.map(r=>r.map(c=>String(c).replace(/[\t\n\r]+/g,' ')).join('\t')).join('\n'))};
+$('mCopy').onclick=()=>{const rows=[['Ref','Task','Assigned to','Day','Date','Priority','Status','Stage','Parts due','Part number','Notes'],...S.tasks.slice().sort((a,b)=>(a.day??9)-(b.day??9)||(a.who||'').localeCompare(b.who||'')).map(t=>[t.ref||'',t.title,t.who||UNASSIGNED,dayName(t.day),t.day==null||t.day===LATER?'':dayDate(t.day).toLocaleDateString('en-US'),PRN[t.pri],STN[t.st],t.st==='done'?'':STG[stage(t)],t.eta?etaD(t).toLocaleDateString('en-US'):'',t.pn||'',t.notes||''])];copyText(rows.map(r=>r.map(c=>String(c).replace(/[\t\n\r]+/g,' ')).join('\t')).join('\n'))};
 ['incNotes','incCarry'].forEach(id=>$(id).addEventListener('change',()=>{for(const k in mails){const [w,i]=k.split('|');mails[k]=email(w,+i)}renderDaily()}));
 $('paste').addEventListener('input',e=>{grid=parseTable(e.target.value);guess();renderImport()});
 $('hasHead').onchange=()=>renderImport();
