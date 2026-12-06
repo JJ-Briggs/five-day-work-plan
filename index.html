@@ -229,6 +229,11 @@ dialog form{padding:20px;display:grid;gap:12px}
 </div></div>
 
 <main class="band"><div class="wrap">
+  <div class="lock hide" id="verBox">
+    <h3>A newer version of this app is ready</h3>
+    <p class="note">Reload to get the latest changes. Your plan is saved online and stays as it is.</p>
+    <div class="bar"><button class="btn pri" id="verReload">Reload now</button></div>
+  </div>
   <div class="lock hide" id="rsBox">
     <h3><span id="rsVerb">Restore</span> <span id="rsN"></span> tasks from this link?</h3>
     <p class="note" id="rsNote">This replaces the plan on this website with the one in the link. Undo reverses it.</p>
@@ -999,6 +1004,16 @@ $('eWAdd').onclick=addPick;
 $('eW').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();addPick()}});
 $('eCancel').onclick=()=>$('dlg').close();
 $('eDel').onclick=()=>{const id=edId;$('dlg').close();mut(()=>{S.tasks=S.tasks.filter(t=>t.id!==id)},'Task deleted')};
+
+/* ---------- app updates (website only) ---------- */
+const APP_VER='2026-12-06.4';
+async function verCheck(){
+  if(window.claude||location.protocol==='file:')return;
+  try{const r=await fetch(location.pathname,{cache:'no-store'});if(!r.ok)return;const m=(await r.text()).match(/const APP_VER='([^']+)'/);
+    if(m&&m[1]!==APP_VER){$('verBox').classList.remove('hide')}}catch(e){}
+}
+$('verReload').onclick=()=>location.reload();
+setInterval(verCheck,300000);window.addEventListener('focus',verCheck);document.addEventListener('visibilitychange',()=>{if(!document.hidden)verCheck()});setTimeout(verCheck,3000);
 
 /* ---------- routing + render ---------- */
 const VIEWS=['board','daily','master','import'];
