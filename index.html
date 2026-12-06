@@ -302,7 +302,7 @@ dialog form{padding:20px;display:grid;gap:12px}
 <dialog id="prDlg" style="width:min(420px,calc(100vw - 24px))"><form method="dialog">
   <h3 style="margin:0">Print this view</h3>
   <p class="note" id="prHint" style="margin:0"></p>
-  <p class="note" style="margin:0">Fits on one sheet of letter paper. Choose a layout:</p>
+  <p class="note" style="margin:0">Fits on one sheet of letter paper. Landscape prints sideways on the sheet, so leave Orientation on Portrait in the print options. Choose a layout:</p>
   <div class="bar" style="margin:0"><button class="btn pri" value="p">Portrait</button><button class="btn pri" value="l">Landscape</button><button class="btn ghost" value="">Cancel</button></div>
 </form></dialog>
 <dialog id="dlg">
@@ -1138,15 +1138,21 @@ function printMaster(land){
 }
 function preparePrint(land){
   const v=view(),a=$('printArea');
-  a.innerHTML=v==='daily'?printDaily(land):v==='master'?printMaster(land):printBoard(land);
-  $('pageSize').textContent=`@page{size:letter ${land?'landscape':'portrait'};margin:0.4in}`;
-  const W=((land?11:8.5)-0.8)*96,H=((land?8.5:11)-0.8)*96-12;
-  a.style.cssText='display:block;position:absolute;left:-30000px;top:0;zoom:1';
-  const hAt=z=>{a.style.width=(W/z)+'px';return a.scrollHeight};
+  a.innerHTML=`<div id="paRot"><div id="paFit">${v==='daily'?printDaily(land):v==='master'?printMaster(land):printBoard(land)}</div></div>`;
+  // Always print on a portrait sheet: Safari on iPhone and iPad ignores @page orientation, so asking for a
+  // landscape sheet isn't reliable. Landscape instead turns the layout sideways on that portrait sheet.
+  // The short side uses A4 width (8.27in) so a sheet fits on both Letter and A4.
+  const sh=8.27,lg=11,W=((land?lg:sh)-0.8)*96-8,H=((land?sh:lg)-0.8)*96-12;
+  $('pageSize').textContent='@page{size:letter portrait;margin:0.4in}';
+  const f=$('paFit');
+  a.style.cssText='display:block;position:absolute;left:-30000px;top:0';
+  const hAt=z=>{f.style.cssText=`width:${W/z}px;zoom:1`;return f.scrollHeight};
   let lo=0.2,hi=1;
   if(hAt(1)<=H)lo=1;else for(let i=0;i<12;i++){const m=(lo+hi)/2;if(hAt(m)*m<=H)lo=m;else hi=m}
-  if(lo<1){lo*=0.97;hAt(lo)}
-  a.style.cssText=`width:${W/lo}px;zoom:${lo}`;
+  if(lo<1)lo*=0.97;
+  f.style.cssText=`width:${W/lo}px;zoom:${lo}`;
+  a.style.cssText=land?`position:relative;height:${W}px`:'';
+  $('paRot').style.cssText=land?'position:absolute;left:0;top:0;transform-origin:0 0;transform:rotate(90deg) translateY(-100%)':'';
   printReady=true;
 }
 function doPrint(land){preparePrint(land);setTimeout(()=>{window.print()},60)}
