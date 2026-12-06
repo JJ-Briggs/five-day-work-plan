@@ -1,0 +1,9 @@
+{
+  "name": "five-day-work-plan",
+  "private": true,
+  "type": "module",
+  "description": "Static page plus one Netlify Function (/api/plan) for online saving.",
+  "dependencies": {
+    "@netlify/blobs": "^10.7.13"
+  }
+}
