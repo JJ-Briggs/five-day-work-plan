@@ -20,7 +20,7 @@
 html,body{margin:0}
 body{background:var(--bg);color:var(--ink);font:16px/1.5 "Instrument Sans",system-ui,sans-serif;overflow-x:clip}
 .band{padding-left:max(4vw,16px);padding-right:max(4vw,16px)}
-.wrap{max-width:1240px;margin:0 auto}
+.wrap{max-width:2400px;margin:0 auto}
 h1,h2,h3{font-family:"Instrument Sans",system-ui,sans-serif;font-weight:650;letter-spacing:-.015em;line-height:1.05;margin:0}
 h1{font-size:clamp(30px,4vw,40px)}
 h2{font-size:24px}
@@ -94,6 +94,18 @@ main{padding-top:20px;padding-bottom:48px}
 #ghost small{display:block;font-weight:500;color:var(--acc);margin-top:2px}
 body.dragging,body.dragging *{cursor:grabbing!important;-webkit-user-select:none;user-select:none}
 .col h3{font-size:16px;display:flex;justify-content:space-between;gap:6px;align-items:baseline;margin:2px 2px 10px}
+.note.fin{margin:-4px 2px 8px;font-size:13px}
+@media(min-width:901px){
+.board{display:flex;flex-direction:column;align-items:stretch;gap:8px}
+.board>.stackc{display:contents}
+#boardGrid .col{display:grid;grid-template-columns:118px minmax(0,1fr);gap:4px 12px;min-height:0;padding:10px 12px;align-items:start}
+#boardGrid .col h3{flex-direction:column;align-items:flex-start;gap:2px;margin:2px 0 6px;font-size:18px}
+#boardGrid .note.fin{margin:0}
+#boardGrid .cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:8px;align-items:stretch}
+#boardGrid .cards .card{margin:0;align-content:start}
+#boardGrid .cards .empty{padding:10px 2px}
+#boardGrid .card .tt{display:-webkit-box;-webkit-line-clamp:4;line-clamp:4;-webkit-box-orient:vertical;overflow:hidden}
+}
 .col h3 small{font-size:13px;color:var(--mute);font-weight:600;white-space:nowrap}
 .card{background:var(--card);border:1px solid var(--line);border-radius:10px;box-shadow:0 1px 2px rgba(15,23,42,.04);padding:8px 10px;margin-bottom:8px;display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 8px;cursor:grab}
 .card.H{border-left:4px solid #f2b37a}
@@ -776,7 +788,7 @@ function depLine(t){const p=pre(t);if(!p||t.st==='done')return '';const bad=p.st
 function cardHTML(t){
   return `<div class="card ${t.pri==='H'?'H':''} ${t.st}" data-drag="${esc(t.id)}" data-id="${esc(t.id)}">
     <input type="checkbox" data-done="${esc(t.id)}" ${t.st==='done'?'checked':''} aria-label="Mark done">
-    <button class="tt" data-edit="${esc(t.id)}">${esc(t.title)}</button>
+    <button class="tt" data-edit="${esc(t.id)}" title="${esc(t.title)}">${esc(t.title)}</button>
     <div class="meta">${hasRef(t)?'<span class="chip">'+esc(t.ref)+'</span>':''}${owners(t).map((o,i,a)=>'<span class="chip">'+esc(o)+(i<a.length-1?',':'')+'</span>').join('')}${t.pri==='H'?'<span class="tag H">High</span>':''}${t.st==='blocked'?'<span class="tag blocked">Blocked</span>':''}${t.st==='doing'?'<span class="tag doing">In progress</span>':''}${stageTag(t)}</div>${depLine(t)}
   </div>`;
 }
@@ -791,7 +803,7 @@ function renderBoard(){
     const all=list.filter(t=>(t.day??null)===c),ts=all.filter(t=>t.st!=='done').sort((a,b)=>PR[a.pri]-PR[b.pri]);
     const fin=all.length-ts.length;
     const d=fin;const side=c==null||c===LATER;
-    return `<div class="col" data-col="${c??'u'}" data-drop="${c??'u'}"><h3>${esc(dayName(c))}<small>${side?(c===LATER?'after acceptance · ':'')+ts.length:esc(fmtS(c).split(', ')[1]||'')+' · '+d+'/'+all.length}</small></h3>${ts.map(cardHTML).join('')||'<div class="empty">'+(c==null?'Nothing waiting':c===LATER?'Nothing parked':fin?'All done':'Drop tasks here')+'</div>'}${fin?`<p class="note" style="margin:6px 2px 0">${fin} finished · on the Master list</p>`:''}</div>`;
+    return `<div class="col" data-col="${c??'u'}" data-drop="${c??'u'}"><div class="ch"><h3>${esc(dayName(c))}<small>${side?(c===LATER?'after acceptance · ':'')+ts.length:esc(fmtS(c).split(', ')[1]||'')+' · '+d+'/'+all.length}</small></h3>${fin?`<p class="note fin">${fin} finished · on the Master list</p>`:''}</div><div class="cards">${ts.map(cardHTML).join('')||'<div class="empty">'+(c==null?'Nothing waiting':c===LATER?'Nothing parked':fin?'All done':'Drop tasks here')+'</div>'}</div></div>`;
   };
   $('boardGrid').innerHTML=[0,1,2,3,4].map(col).join('')+`<div class="stackc">${col(null)}${col(LATER)}</div>`;
 }
@@ -1019,7 +1031,7 @@ $('eCancel').onclick=()=>$('dlg').close();
 $('eDel').onclick=()=>{const id=edId;$('dlg').close();mut(()=>{S.tasks=S.tasks.filter(t=>t.id!==id)},'Task deleted')};
 
 /* ---------- app updates (website only) ---------- */
-const APP_VER='2026-12-06.5';
+const APP_VER='2026-12-06.6';
 async function verCheck(){
   if(window.claude||location.protocol==='file:')return;
   try{const r=await fetch(location.pathname,{cache:'no-store'});if(!r.ok)return;const m=(await r.text()).match(/const APP_VER='([^']+)'/);
