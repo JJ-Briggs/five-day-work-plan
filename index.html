@@ -114,6 +114,15 @@ td.nt{color:var(--mute);font-size:14px;max-width:260px}
 .panel h3{margin-bottom:8px}
 .chk{display:flex;gap:8px;align-items:center;color:var(--ink);font-weight:500;font-size:15px}
 dialog{border:0;border-radius:12px;padding:0;width:min(640px,calc(100vw - 24px));background:var(--bg);color:var(--ink);box-shadow:0 12px 40px rgba(15,23,42,.18)}
+ #printArea{display:none;color:#000;background:#fff;font:11px/1.3 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+#printArea h1{font-size:16px;margin:0}#printArea h2{font-size:12px;margin:0 0 3px;padding-bottom:2px;border-bottom:1px solid #888;display:flex;justify-content:space-between;gap:6px}#printArea h2 span{font-weight:500;color:#555}
+.pa-h{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;border-bottom:1.5px solid #000;padding-bottom:4px;margin-bottom:8px}.pa-h p{margin:2px 0 0;color:#444}.pa-k{font-weight:700;font-size:12px;text-align:right;white-space:nowrap}
+.pa-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}.pa-side{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+.pa-t{display:flex;gap:4px;padding:2px 0;border-bottom:.5px solid #ddd;break-inside:avoid}.pa-b{font-size:12px;line-height:1.1}.pa-w{color:#333}.pa-f{color:#555;font-style:italic}.pa-n{color:#444;font-size:10px}
+.pa-t.done b,.pa-tbl tr.done b{text-decoration:line-through;font-weight:500}.pa-e{color:#777;margin:2px 0}.pa-s{font-size:10px;font-weight:700;color:#555;margin:4px 0 1px;text-transform:uppercase;letter-spacing:.03em}
+.pa-cols.c2{column-count:2}.pa-cols.c3{column-count:3}.pa-cols{column-gap:14px}.pa-p{break-inside:avoid;margin-bottom:8px}
+.pa-tbl{width:100%;border-collapse:collapse}.pa-tbl th,.pa-tbl td{border-bottom:.5px solid #bbb;padding:2px 4px;text-align:left;vertical-align:top}.pa-tbl th{border-bottom:1px solid #000;font-size:10px;text-transform:uppercase}
+@media print{html,body{background:#fff!important;margin:0!important;padding:0!important}body>*:not(#printArea){display:none!important}#printArea{display:block!important}}
 dialog::backdrop{background:rgba(15,23,42,.3)}
 dialog form{padding:20px;display:grid;gap:12px}
 .f2{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
@@ -167,6 +176,7 @@ dialog form{padding:20px;display:grid;gap:12px}
 @media(max-width:600px){.week{gap:4px}.day{padding:8px 6px;min-height:76px}.day .dn{font-size:19px}.day .dc{font-size:13px}.day .dd{display:none}.f2{grid-template-columns:minmax(0,1fr)}table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flex;justify-content:space-between;align-items:center;gap:12px;border:0;padding:3px 0}.stack td::before{content:attr(data-l);font-size:13px;color:var(--mute);font-weight:600}.stack td:empty{display:none}td.nt{max-width:none}}
 @media(prefers-reduced-motion:reduce){.day .fill{transition:none}}
 </style>
+<style id="pageSize"></style>
 </head>
 <body>
 <div class="band"><div class="wrap">
@@ -179,7 +189,7 @@ dialog form{padding:20px;display:grid;gap:12px}
       <div><div class="big" id="daysLeft" title=""></div></div>
       <div><div class="big" id="bigDone">0<small> / 0 done</small></div></div>
       <div style="display:flex;flex-direction:column;gap:6px;align-items:flex-end">
-        <button class="btn ghost sm" id="undoBtn" disabled>Undo</button>
+        <div style="display:flex;gap:6px"><button class="btn ghost sm" id="printBtn">Print</button><button class="btn ghost sm" id="undoBtn" disabled>Undo</button></div>
         <span class="sync" id="sync">Loading…</span>
       </div>
     </div>
@@ -288,6 +298,12 @@ dialog form{padding:20px;display:grid;gap:12px}
   </section>
 </div></main>
 
+<dialog id="prDlg" style="width:min(420px,calc(100vw - 24px))"><form method="dialog">
+  <h3 style="margin:0">Print this view</h3>
+  <p class="note" id="prHint" style="margin:0"></p>
+  <p class="note" style="margin:0">Fits on one sheet of letter paper. Choose a layout:</p>
+  <div class="bar" style="margin:0"><button class="btn pri" value="p">Portrait</button><button class="btn pri" value="l">Landscape</button><button class="btn ghost" value="">Cancel</button></div>
+</form></dialog>
 <dialog id="dlg">
   <form id="ed" method="dialog">
     <h2 id="edH">Edit task</h2>
@@ -750,7 +766,7 @@ function renderDaily(){
 }
 
 /* ---------- master ---------- */
-let sortK='day',sortD=1;
+let sortK='day',sortD=1,mRows=[];
 function renderMaster(){
   const ps=people();const mw=$('mWho').value,md=$('mDay').value;
   $('mWho').innerHTML='<option value="">Everyone</option>'+ps.map(p=>`<option ${p===mw?'selected':''}>${esc(p)}</option>`).join('');
@@ -760,6 +776,7 @@ function renderMaster(){
   let rows=S.tasks.filter(t=>(!mw||hasOwner(t,mw))&&(!md||(md==='u'?t.day==null:t.day===+md))&&(!st||(st==='open'?t.st!=='done':t.st===st))&&(!mg||stage(t)===mg)&&(!q||(t.title+' '+(t.ref||'')+' '+t.who+' '+t.notes).toLowerCase().includes(q)));
   const key={day:t=>t.day??9,who:t=>(t.who||'~').toLowerCase(),pri:t=>PR[t.pri],st:t=>['blocked','doing','todo','done'].indexOf(t.st),title:t=>t.title.toLowerCase(),ref:t=>t.ref&&t.ref!=='-'?t.ref:'~',stg:t=>STO[stage(t)]}[sortK];
   rows.sort((a,b)=>{const x=key(a),y=key(b);return (typeof x==='string'?x.localeCompare(y,undefined,{numeric:true}):x-y)*sortD||PR[a.pri]-PR[b.pri]});
+  mRows=rows;
   $('mCount').textContent=`Showing ${rows.length} of ${S.tasks.length} tasks. Changes here update the Board and Daily assignments.`;
   const sel=(id,f,opts,v)=>`<select data-f="${f}" data-id="${esc(id)}" aria-label="${f}">${opts.map(([k,l])=>`<option value="${k}" ${String(k)===String(v)?'selected':''}>${esc(l)}</option>`).join('')}</select>`;
   const dayOpts=[['u','Unscheduled'],...[0,1,2,3,4].map(i=>[i,fmtS(i)]),[LATER,'Later']];
@@ -1064,7 +1081,61 @@ document.addEventListener('click',e=>{if(Date.now()-DG.eatClick<150){e.preventDe
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&DG.on){DG.over&&DG.over.classList.remove('over');DG.over=null;DG.eatClick=Date.now();dgEnd()}});
 document.addEventListener('dragstart',e=>{if(e.target.closest&&e.target.closest('[data-drag]'))e.preventDefault()});
 
-normOwners();
+normOwners();/* ---------- print: the current view on one sheet ---------- */
+let printReady=false;
+const cut=(s,n)=>{s=String(s||'');return s.length>n?s.slice(0,n-1).trimEnd()+'…':s};
+const pBox=t=>t.st==='done'?'☑':'☐';
+const pFlags=t=>[t.pri==='H'?'High':'',t.st==='blocked'?'Blocked':'',t.st==='doing'?'In progress':'',t.st!=='done'&&stage(t)!=='ready'?STG[stage(t)]:''].filter(Boolean).join(' · ');
+function pTask(t,o={}){
+  const f=pFlags(t);
+  return `<div class="pa-t ${t.st}"><span class="pa-b">${pBox(t)}</span><div><b>${esc(o.full?t.title:cut(t.title,110))}</b>${o.who===false?'':' <span class="pa-w">— '+esc(t.who||UNASSIGNED)+'</span>'}${f?' <span class="pa-f">'+esc(f)+'</span>':''}${o.notes&&t.notes?'<div class="pa-n">'+esc(cut(t.notes,180))+'</div>':''}</div></div>`;
+}
+function pHead(title,sub){
+  const done=S.tasks.filter(t=>t.st==='done').length;
+  return `<header class="pa-h"><div><h1>Five-day work plan · ${esc(title)}</h1><p>${esc(sub)}</p></div><div class="pa-k">${esc($('daysLeft').textContent.replace(/\s+until/,' · until'))}<br>${done} of ${S.tasks.length} done</div></header>`;
+}
+const pOrder=(a,b)=>(a.st==='done')-(b.st==='done')||PR[a.pri]-PR[b.pri];
+function printBoard(land){
+  const list=S.tasks.filter(t=>!bWho||hasOwner(t,bWho));
+  const col=c=>{const ts=list.filter(t=>(t.day??null)===c).sort(pOrder);return `<section class="pa-col"><h2>${esc(c==null?'Unscheduled':c===LATER?'Later (after acceptance)':fmtS(c))} <span>${ts.filter(t=>t.st==='done').length}/${ts.length}</span></h2>${ts.map(t=>pTask(t)).join('')||'<p class="pa-e">Nothing</p>'}</section>`};
+  const side=[null,LATER].filter(c=>list.some(t=>(t.day??null)===c));
+  return pHead('Board',(bWho?bWho+' · ':'')+fmtS(0)+' – '+fmtS(4))+
+    `<div class="pa-grid">${[0,1,2,3,4].map(col).join('')}</div>`+(side.length?`<div class="pa-side">${side.map(col).join('')}</div>`:'');
+}
+function printDaily(land){
+  const carry=$('incCarry').checked,notes=$('incNotes').checked;
+  const ps=people().filter(p=>S.tasks.some(t=>hasOwner(t,p)&&(t.day===dSel||(carry&&t.day!=null&&t.day<dSel&&t.st!=='done'))));
+  const body=ps.map(p=>{
+    const ts=S.tasks.filter(t=>hasOwner(t,p)&&t.day===dSel).sort(pOrder);
+    const late=carry?S.tasks.filter(t=>hasOwner(t,p)&&t.day!=null&&t.day<dSel&&t.st!=='done'):[];
+    return `<section class="pa-p"><h2>${esc(p)} <span>${ts.filter(t=>t.st==='done').length}/${ts.length}</span></h2>${ts.map(t=>pTask(t,{who:false,notes})).join('')||'<p class="pa-e">No new tasks today</p>'}${late.length?'<div class="pa-s">Still open from earlier</div>'+late.map(t=>pTask(t,{who:false,notes})).join(''):''}</section>`;
+  }).join('')||`<p class="pa-e">No one has tasks on ${esc(fmtL(dSel))}.</p>`;
+  return pHead('Daily assignments',fmtL(dSel))+`<div class="pa-cols ${land?'c3':'c2'}">${body}</div>`;
+}
+function printMaster(land){
+  const rows=mRows;
+  return pHead('Master list',`${rows.length} of ${S.tasks.length} tasks`)+
+    `<table class="pa-tbl"><thead><tr><th></th><th>Task</th><th>Assigned to</th><th>Day</th><th>Priority</th><th>Status</th><th>Notes</th></tr></thead><tbody>${rows.map(t=>`<tr class="${t.st}"><td class="pa-b">${pBox(t)}</td><td><b>${esc(t.title)}</b></td><td>${esc(t.who||UNASSIGNED)}</td><td>${esc(dayName(t.day??null))}</td><td>${esc(PRN[t.pri]||t.pri)}</td><td>${esc(STN[t.st]||t.st)}${t.st!=='done'&&stage(t)!=='ready'?'<br><i>'+esc(STG[stage(t)])+'</i>':''}</td><td class="pa-n">${esc(cut(t.notes,land?220:140))}</td></tr>`).join('')}</tbody></table>`;
+}
+function preparePrint(land){
+  const v=view(),a=$('printArea');
+  a.innerHTML=v==='daily'?printDaily(land):v==='master'?printMaster(land):printBoard(land);
+  $('pageSize').textContent=`@page{size:letter ${land?'landscape':'portrait'};margin:0.4in}`;
+  const W=((land?11:8.5)-0.8)*96,H=((land?8.5:11)-0.8)*96-12;
+  a.style.cssText='display:block;position:absolute;left:-30000px;top:0;zoom:1';
+  const hAt=z=>{a.style.width=(W/z)+'px';return a.scrollHeight};
+  let lo=0.2,hi=1;
+  if(hAt(1)<=H)lo=1;else for(let i=0;i<12;i++){const m=(lo+hi)/2;if(hAt(m)*m<=H)lo=m;else hi=m}
+  if(lo<1){lo*=0.97;hAt(lo)}
+  a.style.cssText=`width:${W/lo}px;zoom:${lo}`;
+  printReady=true;
+}
+function doPrint(land){preparePrint(land);setTimeout(()=>{window.print()},60)}
+$('printBtn').onclick=()=>{const v=view();$('prHint').textContent=v==='daily'?'Prints '+fmtL(dSel)+' for everyone on this day.':v==='master'?'Prints the Master list with your current search and filters.':'Prints the Board'+(bWho?' for '+bWho:'')+'.';$('prDlg').showModal()};
+$('prDlg').addEventListener('close',()=>{const r=$('prDlg').returnValue;$('prDlg').returnValue='';if(r==='p'||r==='l')setTimeout(()=>doPrint(r==='l'),80)});
+window.addEventListener('beforeprint',()=>{if(!printReady)preparePrint(view()==='board'||view()==='import')});
+window.addEventListener('afterprint',()=>{printReady=false});
+
 let lastDay=new Date().toDateString();setInterval(()=>{const d=new Date().toDateString();if(d!==lastDay){lastDay=d;render()}},60000);
 render();
 setSync('Saved on this device');
@@ -1072,5 +1143,6 @@ connect();
 (async()=>{try{if(!window.claude||!window.claude.use){sampleFn=false}else{const f=await window.claude.use('sample');sampleFn=f||false}}catch(e){sampleFn=false}if(view()==='board')renderAttn()})();
 }
 </script>
+<div id="printArea"></div>
 </body>
 </html>
