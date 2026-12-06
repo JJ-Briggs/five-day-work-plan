@@ -92,6 +92,7 @@ th{font-size:13px;color:var(--mute);font-weight:700;white-space:nowrap}
 th button{background:none;border:0;padding:0;font-weight:700;color:inherit}
 td select{min-height:36px;padding:4px 6px;font-size:14px}
 tr.done .tt{text-decoration:line-through;color:var(--mute)}
+tr.done td{color:var(--mute)}tr.done td.nt,tr.done td[data-l="Stage"]{text-decoration:line-through}tr.done select{color:var(--mute);text-decoration:line-through}
 td.nt{color:var(--mute);font-size:14px;max-width:260px}
 .people{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,360px),1fr));gap:14px;align-items:start}
 .pc{border:1px solid var(--line);background:var(--card);border-radius:12px;padding:14px 16px}
@@ -206,8 +207,8 @@ dialog form{padding:20px;display:grid;gap:12px}
 
 <main class="band"><div class="wrap">
   <div class="lock hide" id="rsBox">
-    <h3>Restore <span id="rsN"></span> tasks from this link?</h3>
-    <p class="note">This replaces the plan on this website with the one in the link. Undo reverses it.</p>
+    <h3><span id="rsVerb">Restore</span> <span id="rsN"></span> tasks from this link?</h3>
+    <p class="note" id="rsNote">This replaces the plan on this website with the one in the link. Undo reverses it.</p>
     <div class="bar"><button class="btn pri" id="rsYes">Restore</button><button class="btn ghost" id="rsNo">Cancel</button></div>
   </div>
   <div class="lock hide" id="netLock">
@@ -734,10 +735,11 @@ function renderBoard(){
   const list=S.tasks.filter(t=>!bWho||hasOwner(t,bWho));
   renderAttn();
   const col=c=>{
-    const ts=list.filter(t=>(t.day??null)===c).sort((a,b)=>(a.st==='done')-(b.st==='done')||PR[a.pri]-PR[b.pri]);
+    const ts=list.filter(t=>(t.day??null)===c&&!(c==null&&t.st==='done')).sort((a,b)=>(a.st==='done')-(b.st==='done')||PR[a.pri]-PR[b.pri]);
+    const fin=c==null?list.filter(t=>t.day==null&&t.st==='done').length:0;
     const d=ts.filter(t=>t.st==='done').length;
     const side=c==null||c===LATER;
-    return `<div class="col" data-col="${c??'u'}" data-drop="${c??'u'}"><h3>${esc(dayName(c))}<small>${side?(c===LATER?'after acceptance · ':'')+ts.length:esc(fmtS(c).split(', ')[1]||'')+' · '+d+'/'+ts.length}</small></h3>${ts.map(cardHTML).join('')||'<div class="empty">'+(c==null?'Nothing waiting':c===LATER?'Nothing parked':'Drop tasks here')+'</div>'}</div>`;
+    return `<div class="col" data-col="${c??'u'}" data-drop="${c??'u'}"><h3>${esc(dayName(c))}<small>${side?(c===LATER?'after acceptance · ':'')+ts.length:esc(fmtS(c).split(', ')[1]||'')+' · '+d+'/'+ts.length}</small></h3>${ts.map(cardHTML).join('')||'<div class="empty">'+(c==null?'Nothing waiting':c===LATER?'Nothing parked':'Drop tasks here')+'</div>'}${fin?`<p class="note" style="margin:6px 2px 0">${fin} finished task${fin>1?'s':''} without a day ${fin>1?'are':'is'} on the Master list.</p>`:''}</div>`;
   };
   $('boardGrid').innerHTML=[0,1,2,3,4].map(col).join('')+`<div class="stackc">${col(null)}${col(LATER)}</div>`;
 }
@@ -829,7 +831,7 @@ function guess(){
   const st=[...Array(n)].map((_,i)=>{const v=body.map(r=>r[i]||'').filter(Boolean);return {num:v.length?v.filter(x=>NUMISH.test(x)).length/v.length:0,len:v.length?v.reduce((a,x)=>a+x.length,0)/v.length:0,dot:v.some(x=>/\d\.\d/.test(x)),n:v.length}});
   const free=i=>!roles[i],h=i=>head[i]||'';
   for(let i=0;i<n;i++)if(h(i)&&RX.skip.test(h(i)))roles[i]='skip';
-  {const sv=[...Array(n).keys()].filter(i=>!roles[i]&&body.length).map(i=>{const v=body.map(r=>r[i]||'').filter(Boolean);return [i,v.length?v.filter(x=>STATEV.test(x)).length/v.length:0]}).sort((a,b)=>b[1]-a[1])[0];if(sv&&sv[1]>=.6)roles[sv[0]]='st'}
+  {const sv=[...Array(n).keys()].filter(i=>!roles[i]&&body.length).map(i=>{const v=body.map(r=>r[i]||'').filter(Boolean);return [i,v.length?v.filter(x=>STATEV.test(x)).length/v.length:0,v.length,/state|status/i.test((head&&head[i])||'')?1:0]}).sort((a,b)=>b[1]-a[1]||b[3]-a[3]||b[2]-a[2])[0];if(sv&&sv[1]>=.6)roles[sv[0]]='st'}
   for(const k of ['who','st','pri','notes','day']){if(roles.includes(k))continue;const c=[...Array(n).keys()].find(i=>free(i)&&h(i)&&RX[k].test(h(i))&&!(k==='day'&&RX.skip.test(h(i))));if(c!=null)roles[c]=k}
   let cand=[...Array(n).keys()].filter(i=>free(i)&&st[i].num<.5&&st[i].n&&RX.task.test(h(i)));
   if(!cand.length)cand=[...Array(n).keys()].filter(i=>free(i)&&st[i].num<.5&&st[i].n);
@@ -892,15 +894,22 @@ function renderImport(){
   $('pvT').innerHTML='<thead><tr><th>Task</th><th>Assigned to</th><th>Day</th><th>Priority</th><th>Status</th><th>Notes</th></tr></thead><tbody>'+ts.slice(0,8).map(t=>`<tr><td>${esc(t.title)}</td><td>${esc(t.who||UNASSIGNED)}</td><td style="white-space:nowrap">${esc(dayShort(t.day))}</td><td>${PRN[t.pri]}</td><td>${STN[t.st]}</td><td class="nt">${esc(t.notes)}</td></tr>`).join('')+'</tbody>';
   $('impReplace').disabled=$('impAdd').disabled=!ts.length;
 }
+const tkey=s=>String(s||'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
+function mergeTasks(ts){
+  const have=new Map(S.tasks.map(t=>[tkey(t.title),t]));const ids=new Set();let added=0,marked=0,same=0;
+  ts.forEach(t=>{const ex=have.get(tkey(t.title));
+    if(ex){if(t.st==='done'&&ex.st!=='done'){ex.st='done';marked++}else same++;return}
+    const n={...t,id:newId()};S.tasks.push(n);have.set(tkey(n.title),n);ids.add(n.id);added++});
+  return {ids,msg:[`Added ${added} task${added===1?'':'s'}`,marked?`marked ${marked} existing as done`:'',same?`${same} already on the list`:''].filter(Boolean).join(' · ')};
+}
 function doImport(replace){
   const ts=rowsToTasks();if(!ts.length)return;
+  let msg=`Imported ${ts.length} tasks`;
   mut(()=>{
-    if(replace)S.tasks=[];
-    const ids=new Set();
-    ts.forEach(t=>{t.id=newId();ids.add(t.id);S.tasks.push(t)});
-    if($('doSpread').checked)plan(replace?null:ids);
-  },`${replace?'Imported':'Added'} ${ts.length} tasks`);
-  $('paste').value='';grid=[];roles=[];hr=0;renderImport();location.hash='#board';
+    if(replace){S.tasks=[];const ids=new Set();ts.forEach(t=>{t.id=newId();ids.add(t.id);S.tasks.push(t)});if($('doSpread').checked)plan(null);return}
+    const r=mergeTasks(ts);msg=r.msg;if($('doSpread').checked&&r.ids.size)plan(r.ids);
+  });toast(msg);
+  $('paste').value='';grid=[];roles=[];hr=0;renderImport();location.hash=replace?'#board':'#master';
 }
 
 /* ---------- editor ---------- */
@@ -1031,12 +1040,13 @@ $('bkRestore').onclick=()=>{let d;try{d=JSON.parse($('bkIn').value.trim())}catch
   if(!d||!Array.isArray(d.tasks)){toast('That isn\'t a backup from this app.',false);return}
   forcePush=true;mut(()=>{const keep=S.v;S=Object.assign({v:keep},d);S.v=keep;S.sample=false;normOwners()},'Restored '+d.tasks.length+' tasks');$('bkIn').value='';};
 let pendingRestore=null;
-(()=>{const h=location.hash;if(!h.startsWith('#restore='))return;
-  try{const b=h.slice(9).replace(/-/g,'+').replace(/_/g,'/');const bin=atob(b);const d=JSON.parse(new TextDecoder().decode(Uint8Array.from(bin,c=>c.charCodeAt(0))));if(d&&Array.isArray(d.tasks))pendingRestore=d}catch(e){}
+let pendingMode='restore';
+(()=>{const h=location.hash;const m=h.match(/^#(restore|add)=/);if(!m)return;pendingMode=m[1];
+  try{const b=h.slice(m[0].length).replace(/-/g,'+').replace(/_/g,'/');const bin=atob(b);const d=JSON.parse(new TextDecoder().decode(Uint8Array.from(bin,c=>c.charCodeAt(0))));if(d&&Array.isArray(d.tasks))pendingRestore=d}catch(e){}
   history.replaceState(null,'',location.pathname+location.search+'#board');
-  if(pendingRestore){$('rsN').textContent=pendingRestore.tasks.length;$('rsBox').classList.remove('hide')}else toast('That restore link was incomplete. Copy the whole link and try again.',false);
+  if(pendingRestore){$('rsN').textContent=pendingRestore.tasks.length;if(pendingMode==='add'){$('rsVerb').textContent='Add';$('rsNote').textContent='These are added to your current plan. Tasks already on your list are skipped, or marked done if the link says they are finished. Undo reverses it.'}$('rsBox').classList.remove('hide')}else toast('That restore link was incomplete. Copy the whole link and try again.',false);
 })();
-$('rsYes').onclick=()=>{const d=pendingRestore;pendingRestore=null;$('rsBox').classList.add('hide');if(!d)return;forcePush=true;mut(()=>{const keep=S.v;S=Object.assign({},d);S.v=keep;S.sample=false;normOwners()},'Restored '+d.tasks.length+' tasks')};
+$('rsYes').onclick=()=>{const d=pendingRestore;pendingRestore=null;$('rsBox').classList.add('hide');if(!d)return;if(pendingMode==='add'){let msg='';mut(()=>{msg=mergeTasks(d.tasks.filter(t=>t&&t.title).map(t=>({title:String(t.title),who:canonWho(t.who||''),day:t.day??null,pri:t.pri||'M',st:t.st||'done',notes:t.notes||'',ref:t.ref||''}))).msg});toast(msg);return}forcePush=true;mut(()=>{const keep=S.v;S=Object.assign({},d);S.v=keep;S.sample=false;normOwners()},'Restored '+d.tasks.length+' tasks')};
 $('rsNo').onclick=()=>{pendingRestore=null;$('rsBox').classList.add('hide')};
 $('sync').addEventListener('click',()=>{if(viewer){showLock('');$('netPass').focus()}});
 $('netForm').addEventListener('submit',e=>{e.preventDefault();const v=$('netPass').value.trim();if(!v)return;lss(NETPASS,v);$('netMsg').textContent='Checking…';netConnect()});
@@ -1116,8 +1126,8 @@ function pHead(title,sub){
 const pOrder=(a,b)=>(a.st==='done')-(b.st==='done')||PR[a.pri]-PR[b.pri];
 function printBoard(land){
   const list=S.tasks.filter(t=>!bWho||hasOwner(t,bWho));
-  const col=c=>{const ts=list.filter(t=>(t.day??null)===c).sort(pOrder);return `<section class="pa-col"><h2>${esc(c==null?'Unscheduled':c===LATER?'Later (after acceptance)':fmtS(c))} <span>${ts.filter(t=>t.st==='done').length}/${ts.length}</span></h2>${ts.map(t=>pTask(t)).join('')||'<p class="pa-e">Nothing</p>'}</section>`};
-  const side=[null,LATER].filter(c=>list.some(t=>(t.day??null)===c));
+  const col=c=>{const ts=list.filter(t=>(t.day??null)===c&&!(c==null&&t.st==='done')).sort(pOrder);return `<section class="pa-col"><h2>${esc(c==null?'Unscheduled':c===LATER?'Later (after acceptance)':fmtS(c))} <span>${ts.filter(t=>t.st==='done').length}/${ts.length}</span></h2>${ts.map(t=>pTask(t)).join('')||'<p class="pa-e">Nothing</p>'}</section>`};
+  const side=[null,LATER].filter(c=>list.some(t=>(t.day??null)===c&&!(c==null&&t.st==='done')));
   return pHead('Board',(bWho?bWho+' · ':'')+fmtS(0)+' – '+fmtS(4))+
     `<div class="pa-grid">${[0,1,2,3,4].map(col).join('')}</div>`+(side.length?`<div class="pa-side">${side.map(col).join('')}</div>`:'');
 }
