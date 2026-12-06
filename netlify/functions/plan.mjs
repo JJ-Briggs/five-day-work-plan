@@ -1,8 +1,9 @@
 // Online saving for the Five-Day Work Plan.
-// GET  /api/plan  -> { rev, data }            (rev is null and data is null until the first save)
+// GET  /api/plan  -> { rev, data, canEdit }   (rev and data are null until the first save)
+//      Anyone can read the plan. canEdit says whether the X-Plan-Passcode header was right.
 // PUT  /api/plan  <- { base, data }  -> { rev } (409 with { rev, data } if someone saved first)
-// Every request must send the passcode in the X-Plan-Passcode header. The passcode is the
-// PLAN_PASSCODE environment variable set in Netlify; it is never stored in this repository.
+//      Saving needs the passcode in the X-Plan-Passcode header. The passcode is the
+//      PLAN_PASSCODE environment variable set in Netlify; it is never stored in this repository.
 import { getStore } from "@netlify/blobs";
 import { createHash, timingSafeEqual } from "node:crypto";
 
@@ -20,7 +21,7 @@ const passcodeOK = (given, expected) => timingSafeEqual(digest(given), digest(ex
 export default async (req) => {
   const expected = (globalThis.Netlify?.env?.get("PLAN_PASSCODE")) ?? process.env.PLAN_PASSCODE;
   if (!expected) return json({ error: "not_configured" }, 503);
-  if (!passcodeOK(req.headers.get("x-plan-passcode") || "", expected)) return json({ error: "unauthorized" }, 401);
+  const canEdit = passcodeOK(req.headers.get("x-plan-passcode") || "", expected);
 
   const store = getStore({ name: "workplan", consistency: "strong" });
   const current = async () => {
@@ -28,9 +29,10 @@ export default async (req) => {
     return r ? { rev: r.etag, data: r.data } : { rev: null, data: null };
   };
 
-  if (req.method === "GET") return json(await current());
+  if (req.method === "GET") return json({ ...(await current()), canEdit });
 
   if (req.method === "PUT") {
+    if (!canEdit) return json({ error: "unauthorized" }, 401);
     let body;
     try { body = await req.json(); } catch { return json({ error: "bad_json" }, 400); }
     if (!body || !body.data || !Array.isArray(body.data.tasks)) return json({ error: "bad_plan" }, 400);

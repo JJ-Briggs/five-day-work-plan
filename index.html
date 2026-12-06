@@ -44,6 +44,7 @@ label{font-size:14px;font-weight:600;color:var(--mute)}
 .big{font-family:"Instrument Sans",system-ui,sans-serif;font-weight:600;font-size:clamp(34px,5vw,48px);line-height:.9;white-space:nowrap}
 .big small{font-size:.42em;color:var(--mute);font-weight:700}
 .sync{font-size:13px;color:var(--mute);white-space:nowrap}
+.sync.link{cursor:pointer;text-decoration:underline;text-underline-offset:2px}
 .week{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
 .day{position:relative;border:1px solid var(--line);background:var(--card)!important;padding:12px 12px 10px;border-radius:8px;background:var(--panel);text-align:left;overflow:hidden;min-height:92px;display:flex;flex-direction:column;justify-content:space-between}
 .day .fill{position:absolute;left:0;bottom:0;top:0;background:var(--oksoft);transition:width .5s ease}
@@ -211,7 +212,7 @@ dialog form{padding:20px;display:grid;gap:12px}
   </div>
   <div class="lock hide" id="netLock">
     <h3>Unlock online saving</h3>
-    <p class="note">Enter the passcode you set in Netlify. This device will remember it. Until then, changes are saved only in this browser.</p>
+    <p class="note">Anyone with the link can see this plan. To save changes, enter the passcode you set in Netlify. This device will remember it.</p>
     <form id="netForm" class="bar"><input type="password" id="netPass" class="grow" placeholder="Passcode" aria-label="Passcode" autocomplete="current-password"><button class="btn pri">Unlock</button></form>
     <p class="note" id="netMsg" style="color:var(--warn);margin:0" aria-live="polite"></p>
   </div>
@@ -375,7 +376,7 @@ function todayIdx(){const t=new Date();for(let i=0;i<5;i++)if(sameDay(dayDate(i)
 
 /* ---------- online saving on the website (Netlify function /api/plan) ---------- */
 const NETPASS='fiveday-pass',NETREV='fiveday-rev',NETDIRTY='fiveday-dirty';
-let forcePush=false,net=false,netRev=null,netT=null,netBusy=false,netAgain=false,netPoll=null;
+let forcePush=false,net=false,viewer=false,viewWarned=false,netRev=null,netT=null,netBusy=false,netAgain=false,netPoll=null;
 const lsg=k=>{try{return localStorage.getItem(k)}catch(e){return null}};
 const lss=(k,v)=>{try{v==null?localStorage.removeItem(k):localStorage.setItem(k,v)}catch(e){}};
 async function api(method,body){
@@ -387,9 +388,25 @@ function adopt(d,rev){
   if(!d||!Array.isArray(d.tasks))return;
   S=d;netRev=rev;lss(NETREV,rev);lss(NETDIRTY,null);
   const ch=normOwners();try{localStorage.setItem(LS,JSON.stringify(S))}catch(e){}
-  render();if(ch)persist();
+  render();if(ch&&!viewer)persist();
 }
 function showLock(msg){$('netLock').classList.remove('hide');$('netMsg').textContent=msg||''}
+function viewSync(t){setSync(t||'View only · Unlock to edit');$('sync').classList.add('link');$('sync').title='Enter the passcode to save changes'}
+function startPoll(){
+  if(netPoll)return;
+  netPoll=setInterval(netCheck,20000);
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden)netCheck()});
+  window.addEventListener('focus',netCheck);
+}
+// Without the passcode the online plan is still shown (view only); changes made here stay on this device
+// until it reloads, or are saved online if the passcode is entered before then.
+function enterViewer(rev,data,msg){
+  net=false;viewer=true;
+  if(data)adopt(data,rev);
+  viewSync();
+  if(msg||!data)showLock(msg);else $('netLock').classList.add('hide'); // nothing saved online yet: offer the unlock right away
+  startPoll();
+}
 async function netConnect(){
   let r;
   try{r=await api('GET')}catch(e){setSync('Saved on this device');return}
@@ -397,23 +414,22 @@ async function netConnect(){
   if(r.status===503){setSync('Saved on this device (online saving not set up yet)');return}
   if(r.status===401){setSync('Saved on this device');showLock(lsg(NETPASS)?'That passcode didn’t work. Try again.':'');return}
   if(r.status!==200){setSync('Can’t reach online saving, saved on this device');setTimeout(netConnect,15000);return}
-  $('netLock').classList.add('hide');$('netPass').value='';net=true;
+  if(r.body.canEdit===false){enterViewer(r.body.rev,r.body.data,lsg(NETPASS)?'That passcode didn’t work. Try again.':'');return}
+  $('netLock').classList.add('hide');$('netPass').value='';net=true;viewer=false;$('sync').classList.remove('link');$('sync').title='';
   const {rev,data}=r.body;
   if(!data){if(!S.sample){netRev=null;netFlush()}else setSync('Saved online')}
   else if(forcePush||(lsg(NETDIRTY)==='1'&&lsg(NETREV)===rev)){netRev=rev;netFlush()}
   else{adopt(data,rev);setSync('Saved online')}
-  if(!netPoll){
-    netPoll=setInterval(netCheck,20000);
-    document.addEventListener('visibilitychange',()=>{if(!document.hidden)netCheck()});
-    window.addEventListener('focus',netCheck);
-  }
+  startPoll();
 }
 async function netCheck(){
-  if(!net||netBusy||netT)return;
+  if(!(net||viewer)||netBusy||netT)return;
   try{
     const r=await api('GET');
     if(r.status===401){net=false;showLock('The passcode was changed. Enter the new one.');return}
-    if(r.status===200&&r.body&&r.body.data&&r.body.rev!==netRev&&!netBusy&&!netT){adopt(r.body.data,r.body.rev);setSync('Saved online')}
+    if(r.status===200&&r.body&&r.body.canEdit===false&&net){enterViewer(r.body.rev,r.body.data,'The passcode was changed. Enter the new one.');return}
+    if(viewer&&lsg(NETDIRTY)==='1')return; // keep what this viewer is looking at until they reload
+    if(r.status===200&&r.body&&r.body.data&&r.body.rev!==netRev&&!netBusy&&!netT){adopt(r.body.data,r.body.rev);viewer?viewSync():setSync('Saved online')}
   }catch(e){}
 }
 async function netFlush(){
@@ -438,7 +454,9 @@ const setSync=t=>{$('sync').textContent=t};
 function persist(){
   const j=JSON.stringify(S);
   try{localStorage.setItem(LS,j)}catch(e){}
-  if(!window.claude){lss(NETDIRTY,'1');if(net){setSync('Saving…');clearTimeout(netT);netT=setTimeout(netFlush,700)}return}
+  if(!window.claude){lss(NETDIRTY,'1');if(net){setSync('Saving…');clearTimeout(netT);netT=setTimeout(netFlush,700)}
+    else if(viewer){viewSync('Not saved · Unlock to edit');if(!viewWarned){viewWarned=true;showLock('This change is only on this device. Enter the passcode to save it online.')}}
+    return}
   if(!ref){setSync(remoteOK?'Saved':'Saved on this device');return}
   setSync('Saving…');clearTimeout(saveT);saveT=setTimeout(flush,700);
 }
@@ -1020,6 +1038,7 @@ let pendingRestore=null;
 })();
 $('rsYes').onclick=()=>{const d=pendingRestore;pendingRestore=null;$('rsBox').classList.add('hide');if(!d)return;forcePush=true;mut(()=>{const keep=S.v;S=Object.assign({},d);S.v=keep;S.sample=false;normOwners()},'Restored '+d.tasks.length+' tasks')};
 $('rsNo').onclick=()=>{pendingRestore=null;$('rsBox').classList.add('hide')};
+$('sync').addEventListener('click',()=>{if(viewer){showLock('');$('netPass').focus()}});
 $('netForm').addEventListener('submit',e=>{e.preventDefault();const v=$('netPass').value.trim();if(!v)return;lss(NETPASS,v);$('netMsg').textContent='Checking…';netConnect()});
 $('clearAll').onclick=()=>{if(!S.tasks.length)return;mut(()=>{S.tasks=[]},'All tasks cleared')};
 
