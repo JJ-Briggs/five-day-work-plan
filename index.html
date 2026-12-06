@@ -35,7 +35,7 @@ button{cursor:pointer}
 .btn.sm{min-height:36px;padding:4px 12px;font-size:14px}
 .btn:disabled{opacity:.45;cursor:default}
 :focus-visible{outline:3px solid var(--acc);outline-offset:2px}
-input[type=text],input[type=search],input[type=date],select,textarea{min-height:44px;padding:8px 10px;border:1.5px solid var(--line);border-radius:8px;background:var(--card);font-size:16px}
+input[type=text],input[type=search],input[type=date],input[type=password],select,textarea{min-height:44px;padding:8px 10px;border:1.5px solid var(--line);border-radius:8px;background:var(--card);font-size:16px}
 textarea{width:100%;resize:vertical}
 label{font-size:14px;font-weight:600;color:var(--mute)}
 .appbar{display:flex;flex-wrap:wrap;gap:8px 20px;align-items:center;justify-content:space-between;padding-top:18px;padding-bottom:12px}
@@ -251,12 +251,6 @@ td .late{color:var(--warn);font-size:13px;font-weight:600;display:block}
     <p class="note" id="rsNote">This replaces the plan on this website with the one in the link. Undo reverses it.</p>
     <div class="bar"><button class="btn pri" id="rsYes">Restore</button><button class="btn ghost" id="rsNo">Cancel</button></div>
   </div>
-  <div class="lock hide" id="netLock">
-    <h3>Unlock online saving</h3>
-    <p class="note">Anyone with the link can see this plan. To save changes, enter the passcode you set in Netlify. This device will remember it.</p>
-    <form id="netForm" class="bar"><input type="password" id="netPass" class="grow" placeholder="Passcode" aria-label="Passcode" autocomplete="current-password"><button class="btn pri">Unlock</button></form>
-    <p class="note" id="netMsg" style="color:var(--warn);margin:0" aria-live="polite"></p>
-  </div>
   <section id="v-board">
     <div class="bar">
       <select id="bWho" aria-label="Show person"></select>
@@ -338,6 +332,12 @@ td .late{color:var(--warn);font-size:13px;font-weight:600;display:block}
       </div>
     </div>
   </section>
+  <div class="lock hide" id="netLock" style="margin:24px 0 0;padding-top:14px">
+    <h3 style="margin-bottom:6px">Unlock online saving</h3>
+    <p class="note">Anyone with the link can see this plan. To save changes, enter the passcode you set in Netlify. This device will remember it.</p>
+    <form id="netForm" class="bar"><input type="password" id="netPass" class="grow" placeholder="Passcode" aria-label="Passcode" autocomplete="current-password"><button class="btn pri">Unlock</button></form>
+    <p class="note" id="netMsg" style="color:var(--warn);margin:0" aria-live="polite"></p>
+  </div>
 </div></main>
 
 <dialog id="prDlg" style="width:min(420px,calc(100vw - 24px))"><form method="dialog">
@@ -1032,7 +1032,7 @@ $('eCancel').onclick=()=>$('dlg').close();
 $('eDel').onclick=()=>{const id=edId;$('dlg').close();mut(()=>{S.tasks=S.tasks.filter(t=>t.id!==id)},'Task deleted')};
 
 /* ---------- app updates (website only) ---------- */
-const APP_VER='2026-12-06.8';
+const APP_VER='2026-12-06.9';
 async function verCheck(){
   if(window.claude||location.protocol==='file:')return;
   try{const r=await fetch(location.pathname,{cache:'no-store'});if(!r.ok)return;const m=(await r.text()).match(/const APP_VER='([^']+)'/);
@@ -1127,7 +1127,7 @@ let pendingMode='restore';
 })();
 $('rsYes').onclick=()=>{const d=pendingRestore;pendingRestore=null;$('rsBox').classList.add('hide');if(!d)return;if(pendingMode==='add'){let msg='';mut(()=>{msg=mergeTasks(d.tasks.filter(t=>t&&t.title).map(t=>({title:String(t.title),who:canonWho(t.who||''),day:t.day??null,pri:t.pri||'M',st:t.st||'done',notes:t.notes||'',ref:t.ref||''}))).msg});toast(msg);return}forcePush=true;mut(()=>{const keep=S.v;S=Object.assign({},d);S.v=keep;S.sample=false;normOwners()},'Restored '+d.tasks.length+' tasks')};
 $('rsNo').onclick=()=>{pendingRestore=null;$('rsBox').classList.add('hide')};
-$('sync').addEventListener('click',()=>{if(viewer){showLock('');$('netPass').focus()}});
+$('sync').addEventListener('click',()=>{if(viewer){showLock('');$('netLock').scrollIntoView({behavior:'smooth',block:'center'});$('netPass').focus({preventScroll:true})}});
 $('netForm').addEventListener('submit',e=>{e.preventDefault();const v=$('netPass').value.trim();if(!v)return;lss(NETPASS,v);$('netMsg').textContent='Checking…';netConnect()});
 $('clearAll').onclick=()=>{if(!S.tasks.length)return;mut(()=>{S.tasks=[]},'All tasks cleared')};
 
