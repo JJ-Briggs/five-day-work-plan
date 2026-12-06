@@ -95,17 +95,13 @@ main{padding-top:20px;padding-bottom:48px}
 body.dragging,body.dragging *{cursor:grabbing!important;-webkit-user-select:none;user-select:none}
 .col h3{font-size:16px;display:flex;justify-content:space-between;gap:6px;align-items:baseline;margin:2px 2px 10px}
 .note.fin{margin:-4px 2px 8px;font-size:13px}
+@media(min-width:1300px){#boardGrid{grid-template-columns:var(--cols,repeat(6,minmax(0,1fr)))}}
 @media(min-width:901px){
-.board{display:flex;flex-direction:column;align-items:stretch;gap:8px}
-.board>.stackc{display:contents}
-#boardGrid .col{display:grid;grid-template-columns:118px minmax(0,1fr);gap:4px 12px;min-height:0;padding:10px 12px;align-items:start}
-#boardGrid .col h3{flex-direction:column;align-items:flex-start;gap:2px;margin:2px 0 6px;font-size:18px}
-#boardGrid .note.fin{margin:0}
-#boardGrid .cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:8px;align-items:stretch}
-#boardGrid .cards .card{margin:0;align-content:start}
-#boardGrid .cards .empty{padding:10px 2px}
+#boardGrid .cards{column-width:190px;column-gap:8px}
+#boardGrid .cards .card{break-inside:avoid;margin:0 0 8px}
 #boardGrid .card .tt{display:-webkit-box;-webkit-line-clamp:4;line-clamp:4;-webkit-box-orient:vertical;overflow:hidden}
 }
+
 .col h3 small{font-size:13px;color:var(--mute);font-weight:600;white-space:nowrap}
 .card{background:var(--card);border:1px solid var(--line);border-radius:10px;box-shadow:0 1px 2px rgba(15,23,42,.04);padding:8px 10px;margin-bottom:8px;display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 8px;cursor:grab}
 .card.H{border-left:4px solid #f2b37a}
@@ -806,6 +802,8 @@ function renderBoard(){
     return `<div class="col" data-col="${c??'u'}" data-drop="${c??'u'}"><div class="ch"><h3>${esc(dayName(c))}<small>${side?(c===LATER?'after acceptance · ':'')+ts.length:esc(fmtS(c).split(', ')[1]||'')+' · '+d+'/'+all.length}</small></h3>${fin?`<p class="note fin">${fin} finished · on the Master list</p>`:''}</div><div class="cards">${ts.map(cardHTML).join('')||'<div class="empty">'+(c==null?'Nothing waiting':c===LATER?'Nothing parked':fin?'All done':'Drop tasks here')+'</div>'}</div></div>`;
   };
   $('boardGrid').innerHTML=[0,1,2,3,4].map(col).join('')+`<div class="stackc">${col(null)}${col(LATER)}</div>`;
+  {const n=c=>list.filter(t=>(t.day??null)===c&&t.st!=='done').length;const w=[0,1,2,3,4].map(c=>Math.max(2,n(c)));w.push(Math.max(2,Math.max(n(null),n(LATER))));
+   $('boardGrid').style.setProperty('--cols',w.map(x=>`minmax(190px,${x}fr)`).join(' '));}
 }
 
 /* ---------- daily ---------- */
@@ -1031,7 +1029,7 @@ $('eCancel').onclick=()=>$('dlg').close();
 $('eDel').onclick=()=>{const id=edId;$('dlg').close();mut(()=>{S.tasks=S.tasks.filter(t=>t.id!==id)},'Task deleted')};
 
 /* ---------- app updates (website only) ---------- */
-const APP_VER='2026-12-06.6';
+const APP_VER='2026-12-06.7';
 async function verCheck(){
   if(window.claude||location.protocol==='file:')return;
   try{const r=await fetch(location.pathname,{cache:'no-store'});if(!r.ok)return;const m=(await r.text()).match(/const APP_VER='([^']+)'/);
