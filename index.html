@@ -735,11 +735,10 @@ function renderBoard(){
   const list=S.tasks.filter(t=>!bWho||hasOwner(t,bWho));
   renderAttn();
   const col=c=>{
-    const ts=list.filter(t=>(t.day??null)===c&&!(c==null&&t.st==='done')).sort((a,b)=>(a.st==='done')-(b.st==='done')||PR[a.pri]-PR[b.pri]);
-    const fin=c==null?list.filter(t=>t.day==null&&t.st==='done').length:0;
-    const d=ts.filter(t=>t.st==='done').length;
-    const side=c==null||c===LATER;
-    return `<div class="col" data-col="${c??'u'}" data-drop="${c??'u'}"><h3>${esc(dayName(c))}<small>${side?(c===LATER?'after acceptance · ':'')+ts.length:esc(fmtS(c).split(', ')[1]||'')+' · '+d+'/'+ts.length}</small></h3>${ts.map(cardHTML).join('')||'<div class="empty">'+(c==null?'Nothing waiting':c===LATER?'Nothing parked':'Drop tasks here')+'</div>'}${fin?`<p class="note" style="margin:6px 2px 0">${fin} finished task${fin>1?'s':''} without a day ${fin>1?'are':'is'} on the Master list.</p>`:''}</div>`;
+    const all=list.filter(t=>(t.day??null)===c),ts=all.filter(t=>t.st!=='done').sort((a,b)=>PR[a.pri]-PR[b.pri]);
+    const fin=all.length-ts.length;
+    const d=fin;const side=c==null||c===LATER;
+    return `<div class="col" data-col="${c??'u'}" data-drop="${c??'u'}"><h3>${esc(dayName(c))}<small>${side?(c===LATER?'after acceptance · ':'')+ts.length:esc(fmtS(c).split(', ')[1]||'')+' · '+d+'/'+all.length}</small></h3>${ts.map(cardHTML).join('')||'<div class="empty">'+(c==null?'Nothing waiting':c===LATER?'Nothing parked':fin?'All done':'Drop tasks here')+'</div>'}${fin?`<p class="note" style="margin:6px 2px 0">${fin} finished · on the Master list</p>`:''}</div>`;
   };
   $('boardGrid').innerHTML=[0,1,2,3,4].map(col).join('')+`<div class="stackc">${col(null)}${col(LATER)}</div>`;
 }
@@ -769,15 +768,15 @@ function email(who,i){
 function renderDaily(){
   $('dTabs').innerHTML=[0,1,2,3,4].map(i=>`<button data-dsel="${i}" data-drop="${i}" aria-pressed="${i===dSel}">${esc(fmtS(i))}</button>`).join('');
   const carry=$('incCarry').checked;
-  const ps=people().filter(p=>S.tasks.some(t=>hasOwner(t,p)&&(t.day===dSel||(carry&&t.day!=null&&t.day<dSel&&t.st!=='done'))));
+  const ps=people().filter(p=>S.tasks.some(t=>hasOwner(t,p)&&t.st!=='done'&&(t.day===dSel||(carry&&t.day!=null&&t.day<dSel))));
   if(!ps.length){$('people').innerHTML=`<p class="empty">No one has tasks on ${esc(fmtL(dSel))}. Move tasks onto this day from the Board or the Master list.</p>`;return}
   const li=t=>`<li class="${t.st}" data-drag="${esc(t.id)}"><input type="checkbox" data-done="${esc(t.id)}" ${t.st==='done'?'checked':''} aria-label="Mark done"><div><button class="tt" data-edit="${esc(t.id)}">${esc(t.title)}</button><div class="meta" style="grid-column:auto">${hasRef(t)?'<span class="chip">'+esc(t.ref)+'</span>':''}${t.pri==='H'?'<span class="tag H">High</span>':''}${t.st==='blocked'?'<span class="tag blocked">Blocked</span>':''}${t.st==='doing'?'<span class="tag doing">In progress</span>':''}${t.notes?'<span>'+esc(t.notes)+'</span>':''}</div></div></li>`;
   $('people').innerHTML=ps.map(p=>{
-    const ts=S.tasks.filter(t=>hasOwner(t,p)&&t.day===dSel).sort((a,b)=>PR[a.pri]-PR[b.pri]);
+    const all=S.tasks.filter(t=>hasOwner(t,p)&&t.day===dSel),ts=all.filter(t=>t.st!=='done').sort((a,b)=>PR[a.pri]-PR[b.pri]);
     const late=carry?S.tasks.filter(t=>hasOwner(t,p)&&t.day!=null&&t.day<dSel&&t.st!=='done'):[];
-    const d=ts.filter(t=>t.st==='done').length;const k=p+'|'+dSel;
-    return `<article class="pc"><header><h3>${esc(p)}</h3><small>${d}/${ts.length} done${late.length?' · '+late.length+' carried over':''}</small></header>
-      <ul>${ts.map(li).join('')||'<li class="empty">No new tasks today</li>'}</ul>
+    const d=all.length-ts.length;const k=p+'|'+dSel;
+    return `<article class="pc"><header><h3>${esc(p)}</h3><small>${d}/${all.length} done${late.length?' · '+late.length+' carried over':''}</small></header>
+      <ul>${ts.map(li).join('')||`<li class="empty">${d?'All done for today':'No new tasks today'}</li>`}</ul>
       ${late.length?'<div class="sub">Still open from earlier</div><ul>'+late.map(li).join('')+'</ul>':''}
       <button class="btn pri" data-mail="${esc(p)}">Message</button>
       ${k in mails?`<div class="mail"><textarea data-mt="${esc(k)}" aria-label="Message text for ${esc(p)}">${esc(mails[k])}</textarea><div class="row"><button class="btn" data-copy="${esc(k)}">Copy text</button><button class="btn ghost" data-close="${esc(k)}">Close</button></div></div>`:''}
@@ -989,7 +988,7 @@ document.addEventListener('click',e=>{
 });
 document.addEventListener('change',e=>{
   const el=e.target;
-  if(el.dataset.done){const id=el.dataset.done;mut(()=>{const t=task(id);t.st=el.checked?'done':'todo'},el.checked?'Marked done':'Marked not done');return}
+  if(el.dataset.done){const id=el.dataset.done;mut(()=>{const t=task(id);t.st=el.checked?'done':'todo'},el.checked?'Done · moved to the Master list':'Marked not done');return}
   if(el.dataset.f){const id=el.dataset.id,f=el.dataset.f;mut(()=>{const t=task(id);if(f==='day'){t.day=el.value==='u'?null:+el.value;t.pin=true}else t[f]=el.value});return}
   if(el.dataset.role!=null){const i=+el.dataset.role;if(el.value)roles=roles.map(r=>r===el.value?'':r);roles[i]=el.value;renderImport()}
 });
@@ -1126,18 +1125,18 @@ function pHead(title,sub){
 const pOrder=(a,b)=>(a.st==='done')-(b.st==='done')||PR[a.pri]-PR[b.pri];
 function printBoard(land){
   const list=S.tasks.filter(t=>!bWho||hasOwner(t,bWho));
-  const col=c=>{const ts=list.filter(t=>(t.day??null)===c&&!(c==null&&t.st==='done')).sort(pOrder);return `<section class="pa-col"><h2>${esc(c==null?'Unscheduled':c===LATER?'Later (after acceptance)':fmtS(c))} <span>${ts.filter(t=>t.st==='done').length}/${ts.length}</span></h2>${ts.map(t=>pTask(t)).join('')||'<p class="pa-e">Nothing</p>'}</section>`};
-  const side=[null,LATER].filter(c=>list.some(t=>(t.day??null)===c&&!(c==null&&t.st==='done')));
+  const col=c=>{const all=list.filter(t=>(t.day??null)===c),ts=all.filter(t=>t.st!=='done').sort(pOrder);return `<section class="pa-col"><h2>${esc(c==null?'Unscheduled':c===LATER?'Later (after acceptance)':fmtS(c))} <span>${all.length-ts.length}/${all.length} done</span></h2>${ts.map(t=>pTask(t)).join('')||'<p class="pa-e">Nothing</p>'}</section>`};
+  const side=[null,LATER].filter(c=>list.some(t=>(t.day??null)===c&&t.st!=='done'));
   return pHead('Board',(bWho?bWho+' · ':'')+fmtS(0)+' – '+fmtS(4))+
     `<div class="pa-grid">${[0,1,2,3,4].map(col).join('')}</div>`+(side.length?`<div class="pa-side">${side.map(col).join('')}</div>`:'');
 }
 function printDaily(land){
   const carry=$('incCarry').checked,notes=$('incNotes').checked;
-  const ps=people().filter(p=>S.tasks.some(t=>hasOwner(t,p)&&(t.day===dSel||(carry&&t.day!=null&&t.day<dSel&&t.st!=='done'))));
+  const ps=people().filter(p=>S.tasks.some(t=>hasOwner(t,p)&&t.st!=='done'&&(t.day===dSel||(carry&&t.day!=null&&t.day<dSel))));
   const body=ps.map(p=>{
-    const ts=S.tasks.filter(t=>hasOwner(t,p)&&t.day===dSel).sort(pOrder);
+    const all=S.tasks.filter(t=>hasOwner(t,p)&&t.day===dSel),ts=all.filter(t=>t.st!=='done').sort(pOrder);
     const late=carry?S.tasks.filter(t=>hasOwner(t,p)&&t.day!=null&&t.day<dSel&&t.st!=='done'):[];
-    return `<section class="pa-p"><h2>${esc(p)} <span>${ts.filter(t=>t.st==='done').length}/${ts.length}</span></h2>${ts.map(t=>pTask(t,{who:false,notes})).join('')||'<p class="pa-e">No new tasks today</p>'}${late.length?'<div class="pa-s">Still open from earlier</div>'+late.map(t=>pTask(t,{who:false,notes})).join(''):''}</section>`;
+    return `<section class="pa-p"><h2>${esc(p)} <span>${all.length-ts.length}/${all.length} done</span></h2>${ts.map(t=>pTask(t,{who:false,notes})).join('')||'<p class="pa-e">No new tasks today</p>'}${late.length?'<div class="pa-s">Still open from earlier</div>'+late.map(t=>pTask(t,{who:false,notes})).join(''):''}</section>`;
   }).join('')||`<p class="pa-e">No one has tasks on ${esc(fmtL(dSel))}.</p>`;
   return pHead('Daily assignments',fmtL(dSel))+`<div class="pa-cols ${land?'c3':'c2'}">${body}</div>`;
 }
