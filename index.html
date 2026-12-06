@@ -193,6 +193,11 @@ dialog form{padding:20px;display:grid;gap:12px}
 </div></div>
 
 <main class="band"><div class="wrap">
+  <div class="lock hide" id="rsBox">
+    <h3>Restore <span id="rsN"></span> tasks from this link?</h3>
+    <p class="note">This replaces the plan on this website with the one in the link. Undo reverses it.</p>
+    <div class="bar"><button class="btn pri" id="rsYes">Restore</button><button class="btn ghost" id="rsNo">Cancel</button></div>
+  </div>
   <div class="lock hide" id="netLock">
     <h3>Unlock online saving</h3>
     <p class="note">Enter the passcode you set in Netlify. This device will remember it. Until then, changes are saved only in this browser.</p>
@@ -352,7 +357,7 @@ function todayIdx(){const t=new Date();for(let i=0;i<5;i++)if(sameDay(dayDate(i)
 
 /* ---------- online saving on the website (Netlify function /api/plan) ---------- */
 const NETPASS='fiveday-pass',NETREV='fiveday-rev',NETDIRTY='fiveday-dirty';
-let net=false,netRev=null,netT=null,netBusy=false,netAgain=false,netPoll=null;
+let forcePush=false,net=false,netRev=null,netT=null,netBusy=false,netAgain=false,netPoll=null;
 const lsg=k=>{try{return localStorage.getItem(k)}catch(e){return null}};
 const lss=(k,v)=>{try{v==null?localStorage.removeItem(k):localStorage.setItem(k,v)}catch(e){}};
 async function api(method,body){
@@ -377,7 +382,7 @@ async function netConnect(){
   $('netLock').classList.add('hide');$('netPass').value='';net=true;
   const {rev,data}=r.body;
   if(!data){if(!S.sample){netRev=null;netFlush()}else setSync('Saved online')}
-  else if(lsg(NETDIRTY)==='1'&&lsg(NETREV)===rev){netRev=rev;netFlush()}
+  else if(forcePush||(lsg(NETDIRTY)==='1'&&lsg(NETREV)===rev)){netRev=rev;netFlush()}
   else{adopt(data,rev);setSync('Saved online')}
   if(!netPoll){
     netPoll=setInterval(netCheck,20000);
@@ -398,7 +403,7 @@ async function netFlush(){
   netBusy=true;setSync('Saving…');
   try{
     const r=await api('PUT',{base:netRev,data:S});
-    if(r.status===200&&r.body){netRev=r.body.rev;lss(NETREV,netRev);lss(NETDIRTY,null);setSync('Saved online')}
+    if(r.status===200&&r.body){forcePush=false;netRev=r.body.rev;lss(NETREV,netRev);lss(NETDIRTY,null);setSync('Saved online')}
     else if(r.status===409&&r.body){
       if(r.body.data){adopt(r.body.data,r.body.rev);setSync('Saved online');toast('This plan was changed on another device, so it now shows the latest version. Your last change wasn’t saved; please make it again.',false)}
       else{netRev=null;netAgain=true}
@@ -984,7 +989,15 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-unalias]')
 $('bkCopy').onclick=async()=>{const txt=JSON.stringify(S);try{await navigator.clipboard.writeText(txt);toast('Backup copied ('+S.tasks.length+' tasks).',false)}catch(e){$('bkIn').value=txt;$('bkIn').select();let ok=false;try{ok=document.execCommand('copy')}catch(_){}toast(ok?'Backup copied ('+S.tasks.length+' tasks).':'Copy was blocked. The backup is selected below: press Ctrl+C (⌘C on Mac).',false)}};
 $('bkRestore').onclick=()=>{let d;try{d=JSON.parse($('bkIn').value.trim())}catch(e){toast('That isn\'t a backup from this app.',false);return}
   if(!d||!Array.isArray(d.tasks)){toast('That isn\'t a backup from this app.',false);return}
-  mut(()=>{const keep=S.v;S=Object.assign({v:keep},d);S.v=keep;S.sample=false;normOwners()},'Restored '+d.tasks.length+' tasks');$('bkIn').value='';};
+  forcePush=true;mut(()=>{const keep=S.v;S=Object.assign({v:keep},d);S.v=keep;S.sample=false;normOwners()},'Restored '+d.tasks.length+' tasks');$('bkIn').value='';};
+let pendingRestore=null;
+(()=>{const h=location.hash;if(!h.startsWith('#restore='))return;
+  try{const b=h.slice(9).replace(/-/g,'+').replace(/_/g,'/');const bin=atob(b);const d=JSON.parse(new TextDecoder().decode(Uint8Array.from(bin,c=>c.charCodeAt(0))));if(d&&Array.isArray(d.tasks))pendingRestore=d}catch(e){}
+  history.replaceState(null,'',location.pathname+location.search+'#board');
+  if(pendingRestore){$('rsN').textContent=pendingRestore.tasks.length;$('rsBox').classList.remove('hide')}else toast('That restore link was incomplete. Copy the whole link and try again.',false);
+})();
+$('rsYes').onclick=()=>{const d=pendingRestore;pendingRestore=null;$('rsBox').classList.add('hide');if(!d)return;forcePush=true;mut(()=>{const keep=S.v;S=Object.assign({},d);S.v=keep;S.sample=false;normOwners()},'Restored '+d.tasks.length+' tasks')};
+$('rsNo').onclick=()=>{pendingRestore=null;$('rsBox').classList.add('hide')};
 $('netForm').addEventListener('submit',e=>{e.preventDefault();const v=$('netPass').value.trim();if(!v)return;lss(NETPASS,v);$('netMsg').textContent='Checking…';netConnect()});
 $('clearAll').onclick=()=>{if(!S.tasks.length)return;mut(()=>{S.tasks=[]},'All tasks cleared')};
 
