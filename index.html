@@ -176,6 +176,7 @@ dialog form{padding:20px;display:grid;gap:12px}
       <p id="range"></p>
     </div>
     <div class="tot">
+      <div><div class="big" id="daysLeft" title=""></div></div>
       <div><div class="big" id="bigDone">0<small> / 0 done</small></div></div>
       <div style="display:flex;flex-direction:column;gap:6px;align-items:flex-end">
         <button class="btn ghost sm" id="undoBtn" disabled>Undo</button>
@@ -261,6 +262,7 @@ dialog form{padding:20px;display:grid;gap:12px}
       <div class="panel">
         <h3>Plan settings</h3>
         <div class="fld" style="margin:8px 0 14px"><label for="start">Week starts</label><input type="date" id="start"></div>
+        <div class="fld" style="margin:0 0 14px"><label for="due">Count days until</label><input type="date" id="due"></div>
         <p class="note">The plan covers the five workdays from this date. Saturdays and Sundays are skipped.</p>
         <h3 style="margin-top:18px">Recognised values</h3>
         <p class="note">Day: Mon–Fri, Day 1–5, 1–5, or a date. A date after the week ends leaves the task unscheduled. Priority: High/Medium/Low, H/M/L or 1/2/3; an Impact of Critical, Airworthiness or Safety counts as High, and the Impact wording is kept in the notes. A last-updated date is ignored, not used as a due date. Status: Done, In progress, Blocked; anything else counts as To do. Columns that aren't mapped are added to the notes.</p>
@@ -550,6 +552,8 @@ function spreadOld(only){
 function renderHead(){
   const lat=S.tasks.filter(t=>t.day===LATER&&t.st!=='done').length;$('range').textContent=fmtS(0)+' – '+fmtS(4)+' · '+S.tasks.length+' tasks · '+people().filter(p=>p!==UNASSIGNED).length+' people and groups'+(lat?' · '+lat+' parked until after acceptance':'');
   const done=S.tasks.filter(t=>t.st==='done').length;
+  {const due=S.due||'2026-12-11',[y,m,d]=due.split('-').map(Number),t=new Date(),n=Math.round((new Date(y,m-1,d)-new Date(t.getFullYear(),t.getMonth(),t.getDate()))/864e5);
+   $('daysLeft').innerHTML='DAYS: '+Math.max(0,n)+'<small> until '+esc(new Date(y,m-1,d).toLocaleDateString('en-US',{month:'short',day:'numeric'}))+'</small>';}
   $('bigDone').innerHTML=done+'<small> / '+S.tasks.length+' done</small>';
   const ti=todayIdx();
   $('week').innerHTML=[0,1,2,3,4].map(i=>{
@@ -842,7 +846,7 @@ function renderMerge(){renderRoster();
   $('aliasList').innerHTML=Object.keys(by).length?'<p class="note" style="margin:8px 0 4px">Saved rules:</p>'+Object.entries(by).map(([to,ks])=>`<div class="bar" style="margin-bottom:6px"><span class="grow" style="font-size:14px"><b>${esc(to)}</b> ← ${esc(ks.join(', '))}</span><button class="btn ghost sm" data-unalias="${esc(to)}">Remove rule</button></div>`).join(''):'';
 }
 function renderImport(){
-  $('start').value=S.start;renderMerge();
+  $('start').value=S.start;$('due').value=S.due||'2026-12-11';renderMerge();
   $('headLbl').textContent=hr>0?`Use the row starting “${(grid[hr]||[]).find(Boolean)||''}” as column headers (rows above it are skipped)`:'First row is column headers';
   if(!grid.length){$('map').innerHTML='';$('pv').textContent='';$('pvT').innerHTML='';$('impReplace').disabled=$('impAdd').disabled=true;return}
   const head=$('hasHead').checked?grid[hr]:null;
@@ -977,6 +981,7 @@ $('paste').addEventListener('input',e=>{grid=parseTable(e.target.value);guess();
 $('hasHead').onchange=()=>renderImport();
 $('impReplace').onclick=()=>doImport(true);
 $('impAdd').onclick=()=>doImport(false);
+$('due').onchange=e=>{if(/^\d{4}-\d{2}-\d{2}$/.test(e.target.value))mut(()=>{S.due=e.target.value},'Countdown date changed')};
 $('start').onchange=e=>{if(/^\d{4}-\d{2}-\d{2}$/.test(e.target.value))mut(()=>{S.start=e.target.value},'Week start changed')};
 $('rosterAdd').onclick=()=>{const v=canonWho($('rosterIn').value);if(!v)return;const added=addPeople(v.split(/\s*,\s*/));$('rosterIn').value='';renderImport();toast(added.length?joinList(added)+' added':'Already on the list',false)};
 $('rosterIn').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();$('rosterAdd').click()}});
@@ -1060,6 +1065,7 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&DG.on){DG.over&&DG.
 document.addEventListener('dragstart',e=>{if(e.target.closest&&e.target.closest('[data-drag]'))e.preventDefault()});
 
 normOwners();
+let lastDay=new Date().toDateString();setInterval(()=>{const d=new Date().toDateString();if(d!==lastDay){lastDay=d;render()}},60000);
 render();
 setSync('Saved on this device');
 connect();
