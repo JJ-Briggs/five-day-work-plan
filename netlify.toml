@@ -1,0 +1,3 @@
+# The app is a single static page: nothing to build, publish this folder as-is.
+[build]
+  publish = "."
