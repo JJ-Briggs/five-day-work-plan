@@ -38,6 +38,7 @@ button{cursor:pointer}
 input[type=text],input[type=search],input[type=date],input[type=password],select,textarea{min-height:44px;padding:8px 10px;border:1.5px solid var(--line);border-radius:8px;background:var(--card);font-size:16px}
 textarea{width:100%;resize:vertical}
 label{font-size:14px;font-weight:600;color:var(--mute)}
+.rsg{display:inline-flex;align-items:center;padding:4px;border-radius:6px;opacity:.85}.rsg:hover{opacity:1}.rsg img{display:block;height:28px;width:auto}
 .appbar{display:flex;flex-wrap:wrap;gap:8px 20px;align-items:center;justify-content:space-between;padding-top:18px;padding-bottom:12px}
 .ttl{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 14px}
 .ttl h1{font-size:clamp(24px,3vw,30px)}
@@ -261,6 +262,7 @@ td .late{color:var(--warn);font-size:13px;font-weight:600;display:block}
       <button class="btn ghost sm hide" id="backBtn" title="Back to the Board">&larr; Back</button>
       <button class="btn ghost sm" id="printBtn">Print</button>
       <button class="btn ghost sm" id="undoBtn" disabled>Undo</button>
+      <a class="rsg" href="builds.html" aria-label="RSG"><img src="rsg-logo.png" alt="RSG" width="131" height="36"></a>
     </div>
   </header>
   <section class="dash" aria-label="Week at a glance">
