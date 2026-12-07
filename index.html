@@ -224,11 +224,15 @@ td .late{color:var(--warn);font-size:13px;font-weight:600;display:block}
 .sug{border:1px solid var(--line);border-radius:10px;padding:12px 14px;background:var(--bg);display:flex;flex-direction:column;gap:8px}
 .sug.ask{background:var(--accsoft);border-color:#cfdcf5}
 .sug header{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
+.sug header .x{flex:none}
 .sug h4{margin:0;font-size:15px;font-weight:650}
 .sug p{margin:0;font-size:14px;color:var(--mute)}
 .chips{display:flex;flex-wrap:wrap;gap:6px}
 .chipb{border:1px solid var(--line);background:var(--card);border-radius:999px;padding:3px 10px;font-size:13px;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer}
 .chipb:hover{border-color:var(--acc)}
+.chipb{display:inline-flex;align-items:center;gap:6px}
+.chipb .ct{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.chipb .tag{flex:none;white-space:nowrap}
 .sug textarea{min-height:64px;font-size:15px}
 .sug .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 .x{background:none;border:0;color:var(--mute);font-size:13px;min-height:32px;padding:0 4px;white-space:nowrap}
@@ -733,7 +737,8 @@ function suggestions(){
 }
 const sig=g=>g.ts.map(t=>t.id).sort().join(',');
 const proposals={};let sampleFn=null,busy=null,ctl=null;
-function chip(t){return `<button class="chipb" data-edit="${esc(t.id)}" title="${esc(t.title)}">${esc((hasRef(t)?t.ref+' · ':'')+(t.title.length>44?t.title.slice(0,42)+'…':t.title))}</button>`}
+function chipTag(t){if(t.st==='done'||stage(t)!=='parts')return '';const late=etaLate(t);return `<span class="tag st-parts${late?' late':t.eta?'':' nodate'}">${t.eta?esc('Due '+etaS(t))+(late?' · planned '+esc(fmtS(t.day).split(',')[0]):''):'No date'}</span>`}
+function chip(t){return `<button class="chipb" data-edit="${esc(t.id)}" title="${esc(t.title)}"><span class="ct">${esc((hasRef(t)?t.ref+' · ':'')+(t.title.length>44?t.title.slice(0,42)+'…':t.title))}</span>${chipTag(t)}</button>`}
 function sugCard(g,ask){
   const k=g.key,cm=ask?Object.values(S.cmt||{}).flat().slice(-5):(S.cmt||{})[k]||[],draft=(S.draft||{})[k]||'',pr=proposals[k];
   const shown=g.ts.slice(0,10);
@@ -1127,7 +1132,7 @@ $('eCancel').onclick=()=>$('dlg').close();
 $('eDel').onclick=()=>{const id=edId;$('dlg').close();mut(()=>{S.tasks=S.tasks.filter(t=>t.id!==id)},'Task deleted')};
 
 /* ---------- app updates (website only) ---------- */
-const APP_VER='2026-12-07.2';
+const APP_VER='2026-12-07.3';
 async function verCheck(){
   if(window.claude||location.protocol==='file:')return;
   try{const r=await fetch(location.pathname,{cache:'no-store'});if(!r.ok)return;const m=(await r.text()).match(/const APP_VER='([^']+)'/);
