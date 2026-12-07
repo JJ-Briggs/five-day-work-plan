@@ -1,0 +1,736 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>412ASW build program</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* Same look as the five-day plan: light ground, slate ink, one blue for actions.
+   Orange = long lead / at risk, red = late or critical path, green = done or on track. */
+:root{color-scheme:light;--bg:#f7f8fa;--ink:#1f2933;--mute:#66707c;--line:#e3e6ea;--panel:#eef1f4;--card:#fff;--acc:#2f6fdb;--accsoft:#e8effc;--hi:#b45309;--hisoft:#fff3e6;--ok:#2f855a;--oksoft:#dcf1e4;--warn:#b42318;--warnsoft:#fdecea;--crit:#c2410c}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 "Instrument Sans",system-ui,sans-serif}
+.band{padding-left:max(3vw,14px);padding-right:max(3vw,14px)}
+.wrap{max-width:1600px;margin:0 auto}
+h1,h2,h3{font-weight:650;letter-spacing:-.015em;line-height:1.15;margin:0}
+h1{font-size:clamp(24px,3.4vw,34px)}h2{font-size:20px}h3{font-size:17px}
+button,select,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+a{color:var(--acc)}
+.btn{min-height:44px;padding:8px 16px;border:1px solid #cfd5dc;background:var(--card);border-radius:8px;font-weight:600;white-space:nowrap;text-decoration:none;display:inline-flex;align-items:center;gap:6px}
+.btn:hover{background:var(--panel)}
+.btn.pri{background:var(--acc);border-color:var(--acc);color:#fff}
+.btn.ghost{border-color:var(--line);background:transparent}
+.btn.sm{min-height:36px;padding:4px 12px;font-size:14px}
+.btn.warn{color:var(--warn)}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+input[type=text],input[type=number],input[type=date],input[type=password],input[type=url],input[type=search],select,textarea{min-height:44px;padding:8px 10px;border:1.5px solid var(--line);border-radius:8px;background:var(--card);font-size:16px}
+select.sm,input.sm{min-height:36px;padding:4px 8px;font-size:14px}
+textarea{width:100%;resize:vertical}
+label{font-size:14px;font-weight:600;color:var(--mute)}
+.note{color:var(--mute);font-size:14px;margin:4px 0 0}
+.hide{display:none!important}
+.bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.grow{flex:1}
+.top{display:flex;flex-wrap:wrap;gap:8px 20px;align-items:center;justify-content:space-between;padding-top:16px;padding-bottom:8px}
+.top .ttl{display:flex;align-items:center;gap:14px}
+.top img{height:30px;width:auto;display:block}
+.sync{font-size:13px;color:var(--mute);white-space:nowrap}
+.lock{border:1px solid var(--acc);background:var(--accsoft);border-radius:12px;padding:12px 16px;margin:16px 0}
+.ships{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0 4px}
+.ship{border:1.5px solid var(--line);background:var(--card);border-radius:10px;padding:8px 12px;text-align:left;min-width:170px}
+.ship[aria-pressed=true]{border-color:var(--acc);box-shadow:inset 0 0 0 1px var(--acc)}
+.ship b{display:block}.ship small{color:var(--mute)}
+.pg{height:6px;background:var(--panel);border-radius:3px;overflow:hidden;margin-top:6px}.pg i{display:block;height:100%;background:var(--ok)}
+.rag{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;vertical-align:baseline}
+.rag.G{background:var(--ok)}.rag.A{background:#d97706}.rag.R{background:var(--warn)}.rag.N{background:#b8c0ca}
+.tabs{display:flex;gap:2px;border-bottom:1.5px solid var(--line);margin-top:10px;overflow-x:auto}
+.tabs button{flex:none;border:0;background:none;padding:10px 12px;font-weight:600;color:var(--mute);border-bottom:3px solid transparent;margin-bottom:-1.5px;white-space:nowrap}
+.tabs button[aria-current=page]{color:var(--acc);border-bottom-color:var(--acc)}
+main{padding-top:16px;padding-bottom:60px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:8px;margin-bottom:16px}
+.kpis div{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+.kpis b{font-size:22px;display:block;line-height:1.15}.kpis small{color:var(--mute);display:block}
+.kpis .R b{color:var(--warn)}.kpis .A b{color:#b45309}.kpis .G b{color:var(--ok)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;overflow:hidden;margin-bottom:14px}
+.card>header{padding:10px 14px;background:var(--panel);display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap}
+.card .in{padding:12px 14px}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:14px}
+.row{display:grid;grid-template-columns:150px minmax(0,1fr) auto;gap:6px 12px;align-items:start;padding:10px 14px;border-top:1px solid var(--line)}
+.row.done .tt{text-decoration:line-through;color:var(--mute)}
+.row.na{opacity:.55}
+.tt{font-weight:600}
+.meta{font-size:13px;color:var(--mute);margin-top:2px;overflow-wrap:anywhere}
+.lesson{font-size:13px;margin-top:4px;padding:4px 8px;border-left:3px solid var(--hi);background:var(--hisoft);border-radius:0 6px 6px 0}
+.tag{display:inline-block;font-size:12px;font-weight:700;padding:1px 7px;border-radius:999px;background:var(--panel);color:var(--mute);margin-right:4px;white-space:nowrap}
+.tag.long{background:var(--hisoft);color:var(--hi)}.tag.short{background:var(--accsoft);color:var(--acc)}
+.tag.late,.tag.crit{background:var(--warnsoft);color:var(--warn)}.tag.ok{background:var(--oksoft);color:var(--ok)}.tag.est{background:#f1f1f1;color:#555;border:1px dashed #aaa}
+.tag.s1{background:var(--oksoft);color:var(--ok)}.tag.s2{background:#fdf3d0;color:#7a5b00}.tag.s3{background:var(--warnsoft);color:var(--warn)}
+.x{border:0;background:none;color:var(--acc);font-weight:600;padding:4px 6px;font-size:14px}
+table{width:100%;border-collapse:collapse;background:var(--card)}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top;font-size:15px}
+th{font-size:13px;color:var(--mute);font-weight:700;white-space:nowrap}
+td input.sm,td select.sm{width:100%;max-width:170px}td select.sm{min-width:112px}
+/* Gantt */
+.gtools{display:flex;gap:8px 16px;flex-wrap:wrap;align-items:center;margin-bottom:10px}
+.gtools label{display:flex;gap:6px;align-items:center;font-weight:500;color:var(--ink)}
+.legend{display:flex;gap:12px;flex-wrap:wrap;font-size:13px;color:var(--mute)}
+.legend i{display:inline-block;width:18px;height:9px;border-radius:2px;margin-right:4px;vertical-align:middle}
+.gantt{overflow:auto;border:1px solid var(--line);border-radius:12px;background:var(--card);max-height:75vh;position:relative}
+.gin{position:relative}
+.grow2{display:flex;border-bottom:1px solid #eef0f3;min-height:30px}
+.gname{position:sticky;left:0;z-index:2;background:var(--card);width:300px;flex:none;padding:5px 10px;font-size:13px;border-right:1px solid var(--line);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer}
+.gname.ph{font-weight:700;background:var(--panel);cursor:default}
+.gname .wbs{color:var(--mute);margin-right:6px;font-variant-numeric:tabular-nums}
+.gtrack{position:relative;flex:none}
+.gbar{position:absolute;top:8px;height:14px;border-radius:3px;background:#7aa2e8}
+.gbar.crit{background:#e0673a}.gbar.done{background:#62b07f}.gbar.est{background-image:repeating-linear-gradient(135deg,rgba(255,255,255,.45) 0 4px,transparent 4px 8px)}
+.gbar.sum{top:11px;height:8px;background:#46505c;border-radius:1px}
+.gbar .pc{position:absolute;left:0;top:0;bottom:0;background:rgba(0,0,0,.18);border-radius:3px 0 0 3px}
+.gbase{position:absolute;top:23px;height:4px;background:#9aa3ad;border-radius:2px}
+.gms{position:absolute;top:8px;width:13px;height:13px;transform:translateX(-6px) rotate(45deg);background:#1f2933}
+.gms.crit{background:var(--warn)}.gms.done{background:var(--ok)}
+.ghead{position:sticky;top:0;z-index:3;background:var(--card);border-bottom:1px solid var(--line)}
+.ghead .gname{z-index:4;font-weight:700}
+.gmon{position:relative;height:22px;font-size:12px;font-weight:700;color:var(--ink)}
+.gwk{position:relative;height:20px;font-size:11px;color:var(--mute)}
+.gmon span,.gwk span{position:absolute;top:2px;padding-left:4px;border-left:1px solid var(--line);white-space:nowrap}
+.gline{position:absolute;top:0;bottom:0;width:0;border-left:2px solid var(--acc);z-index:1;pointer-events:none}
+.gline.due{border-left:2px dashed var(--warn)}
+.gline b{position:absolute;top:44px;left:3px;font-size:11px;background:var(--card);padding:0 3px;white-space:nowrap}
+.gwkend{position:absolute;top:0;bottom:0;background:rgba(15,23,42,.025);pointer-events:none}
+/* dialog */
+dialog{border:0;border-radius:12px;padding:0;width:min(680px,calc(100vw - 24px));background:var(--bg);color:var(--ink);box-shadow:0 12px 40px rgba(15,23,42,.18)}
+dialog::backdrop{background:rgba(15,23,42,.3)}
+dialog form{padding:20px;display:grid;gap:12px;max-height:calc(100vh - 40px);overflow:auto}
+.fld{display:flex;flex-direction:column;gap:4px}
+.f2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.acts{display:flex;gap:8px;justify-content:space-between;flex-wrap:wrap;margin-top:6px;position:sticky;bottom:-20px;background:var(--bg);padding:8px 0}
+.deps{max-height:220px;overflow:auto;border:1.5px solid var(--line);border-radius:8px;background:var(--card);padding:6px 10px}
+.deps h4{margin:8px 0 2px;font-size:13px;color:var(--mute)}
+.deps label{display:flex;gap:8px;align-items:center;font-weight:500;color:var(--ink);font-size:14px;padding:2px 0}
+#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 16px;border-radius:10px;font-size:15px;max-width:calc(100vw - 32px);z-index:9}
+.empty{color:var(--mute);padding:14px}
+.heat td.c{text-align:center;font-weight:700;width:52px;height:38px;font-size:13px}
+#printArea{display:none}
+@media print{body>*:not(#printArea){display:none!important}#printArea{display:block!important;font:11px/1.35 system-ui,sans-serif;color:#000}
+  #printArea h1{font-size:18px}#printArea h2{font-size:13px;margin:10px 0 4px;border-bottom:1px solid #000}#printArea table{font-size:10.5px}#printArea th,#printArea td{padding:3px 5px;border-bottom:.5px solid #bbb}
+  @page{size:letter portrait;margin:.5in}}
+@media(max-width:700px){.row{grid-template-columns:minmax(0,1fr) auto}.row>select{grid-column:1/-1;max-width:200px}.f2{grid-template-columns:minmax(0,1fr)}.gname{width:170px}
+  .stack thead{display:none}.stack tr{display:grid;padding:8px 0;border-bottom:1px solid var(--line)}.stack td{display:flex;justify-content:space-between;gap:12px;border:0;padding:3px 12px}.stack td::before{content:attr(data-l);font-size:13px;color:var(--mute);font-weight:600}.stack td:empty{display:none}}
+</style>
+</head>
+<body>
+<div class="band"><div class="wrap">
+  <div class="top">
+    <div class="ttl"><img src="rsg-logo.png" alt="RSG" width="131" height="36"><div><h1>412ASW build program</h1><p class="note" style="margin:0">Schedule, procurement, risks and deliverables for each aircraft</p></div></div>
+    <div class="bar"><span class="sync" id="sync">Loading…</span><a class="btn ghost sm" href="./">&larr; Five-day plan</a></div>
+  </div>
+  <div class="lock hide" id="lockBox">
+    <h3>Enter the passcode</h3>
+    <p class="note">The build program is private. Use the same passcode as the five-day plan. This device will remember it.</p>
+    <form id="lockForm" class="bar" style="margin-top:8px"><input type="password" id="lockPass" class="grow" placeholder="Passcode" aria-label="Passcode" autocomplete="current-password"><button class="btn pri">Unlock</button></form>
+    <p class="note" id="lockMsg" style="color:var(--warn)" aria-live="polite"></p>
+  </div>
+  <div id="app" class="hide">
+    <div class="ships" id="ships"></div>
+    <nav class="tabs" id="tabs">
+      <button data-tab="dash">Dashboard</button>
+      <button data-tab="gantt">Gantt schedule</button>
+      <button data-tab="wbs">Work breakdown</button>
+      <button data-tab="parts">Parts &amp; STCs</button>
+      <button data-tab="raid">RAID log</button>
+      <button data-tab="deliv">Deliverables</button>
+      <button data-tab="setup">Setup</button>
+    </nav>
+  </div>
+</div></div>
+<main class="band"><div class="wrap" id="view"></div></main>
+<dialog id="dlg"><form method="dialog" id="dlgForm"></form></dialog>
+<div id="toast" class="hide" role="status"></div>
+<div id="printArea"></div>
+<script>
+'use strict';
+/* =====================================================================================
+   DEFAULT PROGRAM TEMPLATE
+   A general 412ASW build: phases (WBS level 1), steps with finish-to-start dependencies,
+   milestones and deliverables. Durations are PLANNING ASSUMPTIONS (flagged "assumed") until
+   you replace them with your own estimates. Lessons come from the current aircraft's
+   completion list in the five-day plan. STC numbers, part numbers and lead times are NOT
+   built in: import them in Setup so they stay in the private store, not the public repository.
+   ===================================================================================== */
+const L='From the current aircraft’s completion list: ';
+// [phase, id, title, assumed working days (0 = milestone), predecessors, notes, lesson]
+const STEPS=[
+ ['contract','c-config','Confirm customer configuration and which STCs apply',10,[]],
+ ['contract','c-sched','Agree delivery schedule and acceptance test procedure (ATP)',5,['c-config']],
+ ['contract','c-export','Export licences and end-user certificates for mission equipment',30,['c-config'],'Check which items need them before ordering; approval can set the order date.'],
+ ['contract','c-budget','Budget and purchase approvals',5,['c-config']],
+ ['contract','m-contract','Milestone: contract, configuration and budget agreed',0,['c-sched','c-budget']],
+ ['airframe','a-source','Source Bell 412 airframe',20,['m-contract']],
+ ['airframe','a-prebuy','Pre-buy inspection and records review',10,['a-source']],
+ ['airframe','a-induct','Induct the aircraft into the hangar',2,['a-prebuy']],
+ ['long','l-quotes','Get a quote and lead time for every part',10,['c-config'],'Enter each lead time under Parts & STCs: the schedule then uses it.'],
+ ['long','l-mx10','Source MX-10 (EO/IR)',10,['c-export','m-contract'],'Duration grows to the MX-10’s lead time once you enter it under Parts & STCs.',L+'“Install MX-10, test” was still open with “MX-10 shipment status?”'],
+ ['long','l-helras','Source L3 HELRAS (dipping sonar)',10,['c-export','m-contract'],'Duration grows to the HELRAS lead time once you enter it under Parts & STCs.'],
+ ['long','l-pkg','Order ASW package: parts for all STCs',10,['l-quotes','m-contract'],'Duration grows to the longest lead time entered under Parts & STCs.'],
+ ['long','m-parts','Milestone: all long-lead parts received',0,['l-mx10','l-helras','l-pkg']],
+ ['short','s-parts','Order every installation part in one complete order',10,['l-quotes','m-contract'],'',L+'several items waited on parts, including one where the original order “was not complete”.'],
+ ['short','s-hw','Mounting hardware for every installed item',10,['l-quotes','m-contract'],'',L+'“Gun Mount Installation: Missing mounting hardware.”'],
+ ['short','s-tiedown','Shipboard tie-down kit',10,['m-contract'],'',L+'“Shipboard Tie-downs” stayed open while the chains and remaining hardware were tracked down.'],
+ ['short','s-fuel','Fuel adapter',10,['m-contract']],
+ ['short','s-spares','Spares package',20,['l-quotes','m-contract'],'',L+'“Spares” was still open before acceptance.'],
+ ['short','s-mxpc','Maintenance computer with current DU/ADIU software',10,['m-contract'],'',L+'“Maintenance computer needs current DU/ADIU software… Cannot download or clear future exceedences.”'],
+ ['short','s-asb','Service bulletin kits on hand',10,['a-prebuy'],'',L+'“Perform ASB 412-26-216: Kit On Hand, Post acceptance.”'],
+ ['eng','e-stc','Confirm STC revisions and effectivity for this serial number',5,['c-config','a-prebuy']],
+ ['eng','e-dwg','Drawing package and master drawing list',10,['e-stc']],
+ ['eng','e-wo','Work orders / job cards for each STC installation',10,['e-dwg']],
+ ['eng','e-rfm','Flight manual supplements',10,['e-stc']],
+ ['eng','e-ica','Instructions for continued airworthiness and maintenance manuals',15,['e-stc']],
+ ['eng','e-wb','Weight and balance plan',5,['e-dwg']],
+ ['eng','e-cfg','Avionics and display configuration matched to the previous aircraft',10,['e-stc'],'',L+'fuel type settings on DU 2 / DU 3 did not match, the standby attitude indicator “does not match Ship 1”, and ADF/DF arrows and NVG pedestal lighting needed configuration changes.'],
+ ['install','i-wire','Wiring, grounds and harnesses',20,['a-induct','e-wo','s-parts'],'',L+'“Sequence: grounds, retest harnesses to drawing, secure harnesses, populate LRUs.”'],
+ ['install','i-stc','Install the remaining items for each STC',20,['i-wire','l-pkg','s-hw']],
+ ['install','i-console','Mission console and displays',10,['i-wire','l-pkg','e-cfg'],'',L+'console keyboard swap was inoperative and the trim switch panel needed a blank-off panel.'],
+ ['install','i-radar','Radar and mission displays',5,['i-console'],'',L+'the radar screen problem was thought likely to be the Ethernet switch creating noise.'],
+ ['install','i-mx10','Install MX-10 and test',5,['i-wire','l-mx10']],
+ ['install','i-sonar','Install sonar and connect the AUX hydraulic system',10,['i-wire','l-helras'],'',L+'the Common Acoustic Processor RGB connector was damaged, and the AUX HYD system test needed the sonar installed.'],
+ ['install','i-comms','Communications and navigation',5,['i-wire'],'',L+'“HF-9000 COMS INOP” and a NAV DME switch with the wrong number of positions.'],
+ ['install','i-nvg','NVG lighting and Aerodynamics Lighting STC inspection',5,['i-console'],'',L+'the inspection vendor must be scheduled, after the new NVG nav panel is installed.'],
+ ['install','i-float','Emergency floats',5,['a-induct','s-parts']],
+ ['install','i-deck','Deck lock and cargo hook',5,['a-induct','s-parts'],'',L+'the deck lock applied too much downward pressure and would not release.'],
+ ['install','i-int','Interior: medevac and gun mount',5,['a-induct','s-hw'],'',L+'stretchers needed velcro.'],
+ ['install','m-install','Milestone: installation complete',0,['i-stc','i-console','i-radar','i-mx10','i-sonar','i-comms','i-nvg','i-float','i-deck','i-int']],
+ ['ground','g-ops','Systems operational checks',5,['m-install']],
+ ['ground','g-pitot','Pitot/static leak check',1,['m-install'],'',L+'“CANNOT FLY until complete.”'],
+ ['ground','g-compass','Compass swing',1,['m-install']],
+ ['ground','g-nvg','NVG lighting blackout test',1,['i-nvg']],
+ ['ground','g-float','Test floats before first arming',1,['i-float']],
+ ['ground','g-fold','Blade fold check',2,['m-install'],'',L+'blade fold components needed match drilling and the aft rack was missing a foot.'],
+ ['ground','g-conf','Conformity inspection and records',3,['g-ops','g-pitot']],
+ ['ground','g-wb','Weigh the aircraft and finalise weight and balance',1,['m-install']],
+ ['flight','f-auth','Flight authorisation as required',5,['e-rfm','g-conf'],'',L+'ADS-B had to work “for Experimental authorization”.'],
+ ['flight','m-fly','Milestone: first flight',0,['g-ops','g-pitot','g-compass','g-wb','g-conf','f-auth']],
+ ['flight','f-fcf','Functional check flight',2,['m-fly']],
+ ['flight','f-sonar','Sonar test flight and cargo hook test',3,['f-fcf']],
+ ['flight','f-mx10','MX-10 flight test',2,['f-fcf']],
+ ['flight','f-afcs','AFCS and flight director modes, including hover modes',3,['f-fcf'],'',L+'in VLHO hover mode the roll and pitch flight director windows showed gray with no command information.'],
+ ['flight','f-adsb','ADS-B check with ATC',1,['f-fcf']],
+ ['finish','p-blade','Paint main rotor blades',5,['m-install']],
+ ['flight','f-tb','Main rotor track and balance',2,['p-blade','f-fcf'],'',L+'track and balance is done after the blades are painted.'],
+ ['finish','p-touch','Touch-up paint',3,['f-sonar','f-mx10','f-afcs','f-adsb','f-tb']],
+ ['finish','p-detail','Wash and professional detail',2,['p-touch']],
+ ['accept','x-open','Clear open items (use the five-day plan)',10,['f-sonar','f-mx10','f-afcs','f-adsb','f-tb','g-nvg','g-float','g-fold']],
+ ['accept','x-atp','Customer ATP checklist',5,['x-open']],
+ ['accept','x-walk','Customer walk-through and acceptance flights',5,['x-atp','p-detail']],
+ ['accept','x-docs','Hand over logbooks, manuals and records',3,['x-walk','e-ica','e-rfm']],
+ ['accept','x-train','Pilot and maintainer training',10,['x-walk']],
+ ['accept','m-accept','Milestone: customer acceptance',0,['x-walk','x-docs']],
+ ['accept','x-ship','Shipboard integration, if required',10,['m-accept']],
+ ['accept','x-deliver','Delivery',5,['m-accept']],
+ ['accept','m-deliver','Milestone: delivered',0,['x-deliver','x-ship']]
+];
+// [id, deliverable, phase, linked step (its finish is the due date), notes]
+const DELIVS=[
+ ['d-charter','Project charter and statement of work','contract','m-contract','Scope, configuration, customer requirements, acceptance criteria.'],
+ ['d-ims','Integrated master schedule with an approved baseline','contract','m-contract','This Gantt schedule. Set the baseline in Setup once it is agreed.'],
+ ['d-wbs','Work breakdown structure','contract','m-contract','The Work breakdown tab.'],
+ ['d-raid','RAID log (risks, assumptions, issues, decisions)','contract','m-contract','Kept current all through the build; reviewed weekly.'],
+ ['d-export','Export licences and end-user certificates on file','contract','c-export',''],
+ ['d-bom','Bill of materials for every STC','long','l-quotes','The Parts & STCs tab.'],
+ ['d-po','Purchase order log with lead times and delivery dates','long','m-parts',''],
+ ['d-prebuy','Pre-buy inspection report and records review','airframe','a-prebuy',''],
+ ['d-stc','STC data package and effectivity confirmation','eng','e-stc',''],
+ ['d-wo','Installation work orders / job cards','eng','e-wo',''],
+ ['d-rfm','Flight manual supplements','eng','e-rfm',''],
+ ['d-ica','Instructions for continued airworthiness','eng','e-ica',''],
+ ['d-cfg','Avionics software and configuration record','eng','e-cfg',''],
+ ['d-conf','Conformity inspection records','ground','g-conf',''],
+ ['d-337','Major alteration record (FAA Form 337) or maintenance record entry, as applicable','ground','g-conf','Whether a Form 337 is needed for an STC installation varies; confirm with the FSDO or a DER. See FAA AC 43.9-1G.'],
+ ['d-wb','Weight and balance report and equipment list','ground','g-wb',''],
+ ['d-gt','Ground test records','ground','g-conf',''],
+ ['d-ft','Flight test reports','flight','f-tb',''],
+ ['d-atp','Customer ATP report, signed','accept','x-atp',''],
+ ['d-accept','Certificate of acceptance','accept','m-accept',''],
+ ['d-logs','Logbooks and records updated','accept','x-docs',''],
+ ['d-train','Training records','accept','x-train',''],
+ ['d-spares','Spares, tooling and support equipment list','accept','x-docs',''],
+ ['d-status','Weekly status reports','accept','m-deliver','Print from the Dashboard.'],
+ ['d-lessons','Lessons learned report','accept','m-deliver','Use the RAID log and the five-day plan.']
+];
+const DEFAULT_TEMPLATE={
+  phases:[['contract','Program and contract'],['airframe','Airframe'],['long','Long-lead procurement'],['short','Short-lead parts, kits and support equipment'],['eng','Engineering and documents'],['install','Installation'],['ground','Ground tests and conformity'],['flight','Flight test'],['finish','Paint and finish'],['accept','Customer acceptance and delivery']].map(([id,name])=>({id,name})),
+  steps:STEPS.map(([ph,id,t,dur,deps,n,lesson])=>({id,ph,t,dur,est:true,deps,who:'',n:n||'',lesson:lesson||'',ms:dur===0})),
+  delivs:DELIVS.map(([id,t,ph,step,n])=>({id,t,ph,step,who:'',n})),
+  stcs:[],
+  parts:[
+    {id:'pt-mx10',stc:'',name:'MX-10 EO/IR system',pn:'',vendor:'',qty:'',lead:'',lk:'',drives:'l-mx10',n:'',src:''},
+    {id:'pt-helras',stc:'',name:'L3 HELRAS dipping sonar',pn:'',vendor:'',qty:'',lead:'',lk:'',drives:'l-helras',n:'',src:''}]
+};
+
+/* ---------- helpers ---------- */
+const $=id=>document.getElementById(id);
+const lnk=s=>esc(s).replace(/https?:\/\/[^\s)<]+/g,u=>`<a href="${u}" target="_blank" rel="noopener">${u.includes('drive.google.com')?'Drive':'link'}</a>`);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const uid=p=>p+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+const clone=o=>JSON.parse(JSON.stringify(o));
+const lsg=k=>{try{return localStorage.getItem(k)}catch(e){return null}};
+const lss=(k,v)=>{try{v==null?localStorage.removeItem(k):localStorage.setItem(k,v)}catch(e){}};
+const PASS='fiveday-pass',CACHE='rsg-builds-cache',TABK='rsg-builds-tab',SHIPK='rsg-builds-ship';
+const STEP_ST={todo:'Not started',doing:'In progress',done:'Done',na:'Not needed'};
+const PART_ST={need:'Needed',quote:'Quoting',ordered:'Ordered',received:'Received',installed:'Installed',na:'Not needed'};
+const DELIV_ST={ns:'Not started',wip:'In progress',sub:'Submitted',acc:'Accepted',na:'Not needed'};
+const RAID_T={R:'Risk',A:'Assumption',I:'Issue',D:'Decision'};
+const DAY=864e5;
+const today=()=>{const d=new Date();d.setHours(0,0,0,0);return d};
+const parseD=s=>{if(!s)return null;const [y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)};
+const isoD=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const fmtD=d=>d?d.toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'}):'—';
+const fmtS=d=>d?d.toLocaleDateString('en-US',d.getFullYear()===new Date().getFullYear()?{month:'short',day:'numeric'}:{month:'short',day:'numeric',year:'numeric'}):'—';
+const isWD=d=>d.getDay()%6!==0;
+function nextWD(d){d=new Date(d);while(!isWD(d))d.setDate(d.getDate()+1);return d}
+function addWD(d,n){d=nextWD(d);while(n>0){d.setDate(d.getDate()+1);if(isWD(d))n--}return d}           // n working days after d
+function wdBetween(a,b){let n=0,d=new Date(a);const s=b<a?-1:1;while((s>0?d<b:d>b)){d.setDate(d.getDate()+s);if(isWD(d))n+=s}return n}
+let toastT=null;
+function toast(m){$('toast').textContent=m;$('toast').classList.remove('hide');clearTimeout(toastT);toastT=setTimeout(()=>$('toast').classList.add('hide'),5500)}
+
+/* ---------- state + saving (private document at /api/plan?doc=builds) ---------- */
+let B=null,rev=null,saveT=null,busy=false,again=false;
+let tab=lsg(TABK)||'dash',ship=lsg(SHIPK)||'';
+const ui={crit:false,base:true,collapsed:{},raidType:'',raidOpen:true,partsBy:'stc'};
+const setSync=t=>{$('sync').textContent=t};
+async function api(method,body){
+  const r=await fetch('/api/plan?doc=builds',{method,cache:'no-store',headers:{'content-type':'application/json','x-plan-passcode':lsg(PASS)||''},body:body?JSON.stringify(body):undefined});
+  let j=null;try{j=await r.json()}catch(e){}
+  return {status:r.status,body:j};
+}
+function fresh(){return Object.assign({v:2,aircraft:[]},clone(DEFAULT_TEMPLATE))}
+function upgrade(d){ // fill fields added in later versions
+  d.delivs=d.delivs||clone(DEFAULT_TEMPLATE.delivs);d.stcs=d.stcs||[];d.parts=d.parts||[];d.phases=d.phases||[];
+  d.steps.forEach(s=>{if(!Array.isArray(s.deps))s.deps=[];if(s.dur==null){s.dur=5;s.est=true}});
+  d.aircraft.forEach(a=>{a.steps=a.steps||{};a.parts=a.parts||{};a.raid=a.raid||[];a.delivs=a.delivs||{}});
+  d.v=2;return d;
+}
+function showLock(msg){$('lockBox').classList.remove('hide');$('app').classList.add('hide');$('view').innerHTML='';$('lockMsg').textContent=msg||''}
+async function load(){
+  let r;
+  try{r=await api('GET')}catch(e){
+    const c=lsg(CACHE);if(c&&lsg(PASS)){B=upgrade(JSON.parse(c));setSync('Offline: showing the last copy on this device');open_();return}
+    setSync('Offline');showLock('Can’t reach the website. Check your connection.');return}
+  if(r.status===401){setSync('Locked');showLock(lsg(PASS)?'That passcode didn’t work. Try again.':'');return}
+  if(r.status===503){setSync('Not set up');showLock('Online saving isn’t set up on this website yet.');return}
+  if(r.status!==200||!r.body){setSync('Unavailable');showLock('The build program isn’t available here. Open it on the Netlify website.');return}
+  rev=r.body.rev;
+  if(!r.body.data){B=fresh();rev=null;open_();save(true);return}
+  B=upgrade(r.body.data);lss(CACHE,JSON.stringify(B));setSync('Saved online');open_();
+}
+function open_(){$('lockBox').classList.add('hide');$('app').classList.remove('hide');if(!B.aircraft.some(a=>a.id===ship))ship=B.aircraft[0]?.id||'';render()}
+function save(now){lss(CACHE,JSON.stringify(B));setSync('Saving…');clearTimeout(saveT);saveT=setTimeout(flush,now?0:600)}
+async function flush(){
+  saveT=null;if(busy){again=true;return}busy=true;
+  try{
+    const r=await api('PUT',{base:rev,data:B});
+    if(r.status===200){rev=r.body.rev;setSync('Saved online')}
+    else if(r.status===409&&r.body){if(r.body.data)B=upgrade(r.body.data);rev=r.body.rev;lss(CACHE,JSON.stringify(B));render();setSync('Saved online');toast('The program was changed on another device, so it now shows the latest version. Make your last change again.')}
+    else if(r.status===401){setSync('Not saved');showLock('The passcode was changed. Enter the new one.')}
+    else{setSync('Not saved yet, retrying…');setTimeout(()=>{if(!saveT)flush()},10000)}
+  }catch(e){setSync('Offline, not saved yet');setTimeout(()=>{if(!saveT)flush()},10000)}
+  busy=false;if(again){again=false;flush()}
+}
+async function refresh(){
+  if(!B||busy||saveT||!lsg(PASS)||document.hidden||$('dlg').open)return;
+  try{const r=await api('GET');if(r.status===200&&r.body&&r.body.data&&r.body.rev!==rev&&!busy&&!saveT){B=upgrade(r.body.data);rev=r.body.rev;lss(CACHE,JSON.stringify(B));render()}}catch(e){}
+}
+setInterval(refresh,30000);window.addEventListener('focus',refresh);document.addEventListener('visibilitychange',refresh);
+function mut(fn,msg){fn();save();render();if(msg)toast(msg)}
+
+/* ---------- scheduling: critical path method in working days ----------
+   Forward pass gives early start/finish, backward pass gives late start/finish, total float = LS − ES.
+   Unfinished work cannot be scheduled before today (status date). Actual dates override the plan. */
+const cur=()=>B.aircraft.find(a=>a.id===ship)||null;
+const sst=(a,s)=>(a&&a.steps[s.id]&&a.steps[s.id].st)||'todo';
+const pst=(a,p)=>(a&&a.parts[p.id]&&a.parts[p.id].st)||'need';
+function topo(){
+  const ids=new Set(B.steps.map(s=>s.id)),seen={},out=[],byId=Object.fromEntries(B.steps.map(s=>[s.id,s]));let cyc=null;
+  const visit=(s,stack)=>{if(seen[s.id]===2)return;if(seen[s.id]===1){cyc=s;return}seen[s.id]=1;for(const d of s.deps)if(ids.has(d))visit(byId[d]);seen[s.id]=2;out.push(s)};
+  B.steps.forEach(s=>visit(s));return {order:out,cycle:cyc};
+}
+function effDur(a,s){ // a procurement step lasts at least as long as the longest lead time of the parts it drives
+  if(s.ms)return 0;let d=+s.dur||0;
+  const drv=B.parts.filter(p=>(p.drives||(s.id==='l-pkg'&&!p.drives?'l-pkg':''))===s.id&&parseFloat(p.lead)>0&&pst(a,p)!=='na');
+  for(const p of drv)d=Math.max(d,Math.round(parseFloat(p.lead)*5));
+  return d;
+}
+function schedule(a){
+  if(!a||!a.start)return null;
+  const start=nextWD(parseD(a.start)),t0=today(),tIdx=Math.max(0,wdBetween(start,nextWD(t0)));
+  const {order,cycle}=topo();const S={};
+  for(const s of order){
+    const as=a.steps[s.id]||{},st=sst(a,s);const dur=st==='na'?0:effDur(a,s);
+    let es=0;for(const d of s.deps)if(S[d])es=Math.max(es,S[d].ef);
+    let ef;
+    if(as.as){es=wdBetween(start,nextWD(parseD(as.as)))}
+    if(st==='done'&&as.af){ef=Math.max(es,wdBetween(start,nextWD(parseD(as.af))));if(!as.as)es=Math.min(es,ef-dur)}
+    else if(st==='done'){ef=es+dur}
+    else if(st==='na'){ef=es}
+    else{if(!as.as)es=Math.max(es,tIdx);ef=es+dur;if(st==='doing'&&ef<=tIdx)ef=tIdx+1}
+    es=Math.max(0,es);ef=Math.max(es,ef);
+    S[s.id]={es,ef,dur,st,s};
+  }
+  const finish=Math.max(0,...Object.values(S).map(x=>x.ef));
+  const succ={};B.steps.forEach(s=>s.deps.forEach(d=>(succ[d]=succ[d]||[]).push(s.id)));
+  for(const s of [...order].reverse()){const x=S[s.id];let lf=finish;for(const n of succ[s.id]||[])if(S[n])lf=Math.min(lf,S[n].ls);x.lf=lf;x.ls=lf-x.dur;x.tf=x.ls-x.es;x.crit=x.tf<=0&&!['done','na'].includes(x.st)}
+  const date=i=>addWD(start,i);
+  return {S,start,finish,date,finishDate:date(finish),cycle,tIdx};
+}
+function stepDates(sc,id){const x=sc&&sc.S[id];if(!x)return null;return {s:sc.date(x.es),f:x.dur?sc.date(x.ef-1):sc.date(x.ef),x}}
+function progress(a){
+  let tot=0,done=0;for(const s of B.steps){const st=sst(a,s);if(st==='na'||s.ms)continue;const w=Math.max(1,+s.dur||1);tot+=w;if(st==='done')done+=w;else if(st==='doing')done+=w*((a.steps[s.id]||{}).pct??50)/100}
+  return tot?Math.round(done*100/tot):0;
+}
+function orderBy(a,p,sc){ // order by = when the step that needs the part starts, minus its lead time
+  const w=parseFloat(p.lead);if(!(w>0))return null;
+  const need=B.steps.filter(s=>s.deps.includes(p.drives||'l-pkg'));const firstUse=sc&&need.length?Math.min(...need.map(s=>sc.S[s.id]?sc.S[s.id].es:Infinity)):null;
+  const ref=firstUse!=null&&isFinite(firstUse)?sc.date(firstUse):(a.start?parseD(a.start):null);if(!ref)return null;
+  return new Date(ref.getTime()-Math.round(w*7)*DAY);
+}
+const ORDERED=['ordered','received','installed','na'];
+function health(a){
+  const sc=schedule(a);const r={sc,pct:progress(a),rag:'N',why:[]};if(!sc){r.why.push('Set the project start date in Setup.');return r}
+  const due=a.due?parseD(a.due):null,base=a.baseline?a.baseline.finish&&parseD(a.baseline.finish):null;
+  r.late=B.parts.filter(p=>{const ob=orderBy(a,p,sc);return ob&&ob<today()&&!ORDERED.includes(pst(a,p))});
+  r.slipBase=base?wdBetween(base,sc.finishDate):null;
+  r.toDue=due?wdBetween(sc.finishDate,due):null;
+  r.risks=(a.raid||[]).filter(x=>x.type==='R'&&x.st!=='closed');r.hi=r.risks.filter(x=>(x.l||0)*(x.i||0)>=15);
+  r.issues=(a.raid||[]).filter(x=>x.type==='I'&&x.st!=='closed');
+  r.overdue=B.steps.filter(s=>{const x=sc.S[s.id];return x&&!['done','na'].includes(x.st)&&a.steps[s.id]&&a.steps[s.id].date&&parseD(a.steps[s.id].date)<today()});
+  r.est=B.steps.filter(s=>s.est&&!s.ms&&sst(a,s)!=='done'&&sst(a,s)!=='na').length;
+  let rag='G';
+  if(r.toDue!=null&&r.toDue<0){rag='R';r.why.push('Forecast finish is '+(-r.toDue)+' working days after the delivery date.')}
+  else if(r.toDue!=null&&r.toDue<10){rag='A';r.why.push('Only '+r.toDue+' working days of margin to the delivery date.')}
+  if(r.late.length){rag=rag==='R'?'R':(r.late.length>2?'R':'A');r.why.push(r.late.length+' part(s) past their order-by date.')}
+  if(r.hi.length){if(rag==='G')rag='A';r.why.push(r.hi.length+' high risk(s) open.')}
+  if(r.slipBase!=null&&r.slipBase>0){if(rag==='G')rag='A';r.why.push('Forecast is '+r.slipBase+' working days behind the baseline.')}
+  if(r.toDue==null)r.why.push('No delivery date set.');
+  r.rag=rag;return r;
+}
+
+/* ---------- render ---------- */
+function render(){
+  if(!B)return;
+  $('ships').innerHTML=B.aircraft.map(a=>{const h=health(a);return `<button class="ship" data-ship="${esc(a.id)}" aria-pressed="${a.id===ship}"><b><span class="rag ${h.rag}"></span>${esc(a.name)}</b><small>${esc([a.sn,a.customer].filter(Boolean).join(' · ')||'No details yet')} · ${h.pct}%</small><div class="pg"><i style="width:${h.pct}%"></i></div></button>`}).join('')+
+    `<button class="btn ghost" data-act="addShip">+ Add aircraft</button>`;
+  document.querySelectorAll('#tabs button').forEach(b=>{if(b.dataset.tab===tab)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')});
+  $('view').innerHTML=({dash:vDash,gantt:vGantt,wbs:vWbs,parts:vParts,raid:vRaid,deliv:vDeliv,setup:vSetup})[tab]();
+  if(tab==='gantt')scrollGanttToday();
+}
+const needShip=()=>`<p class="empty">Add an aircraft to start planning its build. <button class="btn pri sm" data-act="addShip">+ Add aircraft</button></p>`;
+const needStart=a=>`<p class="empty">Set the project start date for ${esc(a.name)} to build its schedule. <button class="btn pri sm" data-editship="${esc(a.id)}">Set dates</button></p>`;
+const RAGN={G:'On track',A:'At risk',R:'Off track',N:'Not scheduled'};
+function wbsNo(){const m={};B.phases.forEach((p,i)=>{m[p.id]=String(i+1);B.steps.filter(s=>s.ph===p.id).forEach((s,j)=>m[s.id]=(i+1)+'.'+(j+1))});return m}
+
+function vDash(){
+  const a=cur();
+  const port=B.aircraft.length?`<div class="card"><header><h3>Program portfolio</h3><button class="btn sm" data-act="print">Print status report</button></header><table class="stack"><thead><tr><th>Aircraft</th><th>Status</th><th>Complete</th><th>Forecast delivery</th><th>Delivery date</th><th>Margin</th><th>Late parts</th><th>High risks</th></tr></thead><tbody>${B.aircraft.map(x=>{const h=health(x);return `<tr><td data-l="Aircraft"><button class="x" data-ship="${esc(x.id)}" style="padding:0">${esc(x.name)}</button></td><td data-l="Status"><span class="rag ${h.rag}"></span>${RAGN[h.rag]}</td><td data-l="Complete">${h.pct}%</td><td data-l="Forecast">${h.sc?fmtD(h.sc.finishDate):'—'}</td><td data-l="Delivery date">${fmtD(parseD(x.due))}</td><td data-l="Margin">${h.toDue==null?'—':h.toDue+' wd'}</td><td data-l="Late parts">${h.late?h.late.length:'—'}</td><td data-l="High risks">${h.hi?h.hi.length:'—'}</td></tr>`}).join('')}</tbody></table></div>`:'';
+  if(!a)return port+needShip();
+  const h=health(a),sc=h.sc;
+  if(!sc)return port+needStart(a);
+  const ms=B.steps.filter(s=>s.ms).map(s=>({s,d:stepDates(sc,s.id),b:a.baseline&&a.baseline.dates[s.id]}));
+  const nxt=B.steps.filter(s=>{const x=sc.S[s.id];return x&&!s.ms&&!['done','na'].includes(x.st)}).sort((p,q)=>sc.S[p.id].es-sc.S[q.id].es).slice(0,8);
+  const crit=B.steps.filter(s=>sc.S[s.id]&&sc.S[s.id].crit&&!s.ms);
+  return port+`<div class="kpis">
+    <div class="${h.rag}"><b><span class="rag ${h.rag}"></span>${RAGN[h.rag]}</b><small>${esc(a.name)} overall</small></div>
+    <div><b>${h.pct}%</b><small>complete (by duration)</small></div>
+    <div><b>${fmtS(sc.finishDate)}</b><small>forecast delivery</small></div>
+    <div class="${h.toDue==null?'':h.toDue<0?'R':h.toDue<10?'A':'G'}"><b>${h.toDue==null?'—':h.toDue+' wd'}</b><small>margin to delivery date</small></div>
+    <div class="${h.slipBase>0?'A':''}"><b>${h.slipBase==null?'No baseline':(h.slipBase>0?'+':'')+h.slipBase+' wd'}</b><small>variance to baseline</small></div>
+    <div class="${h.late.length?'R':''}"><b>${h.late.length}</b><small>parts past order-by date</small></div>
+    <div class="${h.hi.length?'A':''}"><b>${h.risks.length} / ${h.hi.length}</b><small>open risks / high</small></div>
+    <div><b>${h.issues.length}</b><small>open issues</small></div>
+  </div>
+  ${h.why.length?`<div class="card"><div class="in"><b>Why:</b> ${h.why.map(esc).join(' ')}${h.est?` <span class="tag est">${h.est} durations are assumptions</span> Replace them with your estimates in Work breakdown.`:''}</div></div>`:''}
+  ${sc.cycle?`<div class="card"><div class="in" style="color:var(--warn)">The dependencies loop back on themselves around “${esc(sc.cycle.t)}”. Fix its predecessors in Work breakdown.</div></div>`:''}
+  <div class="cols">
+   <div class="card"><header><h3>Milestones</h3></header><table class="stack"><thead><tr><th>Milestone</th><th>Forecast</th><th>Baseline</th><th>Variance</th></tr></thead><tbody>${ms.map(m=>{const v=m.b?wdBetween(parseD(m.b[1]),m.d.f):null;const done=sst(a,m.s)==='done';return `<tr><td data-l="Milestone">${done?'<span class="tag ok">Done</span>':''}${esc(msName(m.s))}</td><td data-l="Forecast">${fmtD(m.d.f)}</td><td data-l="Baseline">${m.b?fmtD(parseD(m.b[1])):'—'}</td><td data-l="Variance">${v==null?'—':(v>0?`<span class="tag late">+${v} wd</span>`:v<0?`<span class="tag ok">${v} wd</span>`:'0')}</td></tr>`}).join('')}</tbody></table></div>
+   <div class="card"><header><h3>Next up</h3><small class="note">Earliest unfinished work</small></header><table class="stack"><tbody>${nxt.map(s=>{const d=stepDates(sc,s.id);return `<tr><td data-l="Step"><button class="x" data-editstep="${esc(s.id)}" style="padding:0;text-align:left">${esc(s.t)}</button>${d.x.crit?' <span class="tag crit">Critical</span>':''}<div class="meta">${esc(s.who||'No owner')}</div></td><td data-l="Dates">${fmtS(d.s)} – ${fmtS(d.f)}</td><td data-l="Status">${STEP_ST[d.x.st]}</td></tr>`}).join('')||'<tr><td class="empty">Everything is done.</td></tr>'}</tbody></table></div>
+   <div class="card"><header><h3>Critical path (${crit.length} steps)</h3><small class="note">Zero float: any slip moves delivery</small></header><div class="in" style="font-size:14px">${crit.map(s=>esc(s.t)).join(' → ')||'None remaining.'}</div></div>
+   <div class="card"><header><h3>Top risks</h3><button class="x" data-tab="raid">Open RAID log</button></header><table class="stack"><tbody>${h.risks.sort((p,q)=>(q.l*q.i)-(p.l*p.i)).slice(0,5).map(r=>`<tr><td data-l="Risk">${esc(r.t)}<div class="meta">${esc(r.resp||'No response planned')}</div></td><td data-l="Score">${scoreTag(r)}</td></tr>`).join('')||'<tr><td class="empty">No open risks. Add them in the RAID log.</td></tr>'}</tbody></table></div>
+  </div>`;
+}
+const msName=s=>{const t=s.t.replace(/^Milestone: /,'');return t.charAt(0).toUpperCase()+t.slice(1)};
+const scoreTag=r=>{const s=(r.l||0)*(r.i||0);return `<span class="tag ${s>=15?'s3':s>=8?'s2':'s1'}">${s||'—'}</span>`};
+
+function vGantt(){
+  const a=cur();if(!a)return needShip();const sc=schedule(a);if(!sc)return needStart(a);
+  const W=wbsNo(),px=16;
+  const base=a.baseline&&ui.base?a.baseline.dates:null;
+  let lo=today()<sc.start?today():sc.start,hi=sc.finishDate;const due=a.due?parseD(a.due):null;if(due&&due>hi)hi=due;
+  if(base)for(const k in base){const s=parseD(base[k][0]),f=parseD(base[k][1]);if(s<lo)lo=s;if(f>hi)hi=f}
+  lo=new Date(lo.getTime()-((lo.getDay()+6)%7)*DAY);hi=new Date(hi.getTime()+14*DAY);
+  const days=Math.round((hi-lo)/DAY),Wd=days*px,X=d=>Math.round((d-lo)/DAY)*px;
+  let months='',weeks='',shade='';
+  for(let i=0;i<days;i++){const d=new Date(lo.getTime()+i*DAY);if(d.getDate()===1||i===0)months+=`<span style="left:${i*px}px">${d.toLocaleDateString('en-US',{month:'short',year:'numeric'})}</span>`;if(d.getDay()===1)weeks+=`<span style="left:${i*px}px">${d.getDate()}</span>`;if(d.getDay()===6)shade+=`<div class="gwkend" style="left:${i*px}px;width:${2*px}px"></div>`}
+  const rows=[];
+  for(const ph of B.phases){
+    const ss=B.steps.filter(s=>s.ph===ph.id&&sc.S[s.id]&&(!ui.crit||sc.S[s.id].crit));if(!ss.length)continue;
+    const ds=ss.map(s=>stepDates(sc,s.id));const ps=new Date(Math.min(...ds.map(d=>d.s))),pf=new Date(Math.max(...ds.map(d=>d.f)));
+    const col=ui.collapsed[ph.id];
+    rows.push(`<div class="grow2"><div class="gname ph" data-collapse="${esc(ph.id)}" style="cursor:pointer">${col?'▸':'▾'} <span class="wbs">${W[ph.id]}</span>${esc(ph.name)}</div><div class="gtrack" style="width:${Wd}px"><div class="gbar sum" style="left:${X(ps)}px;width:${Math.max(px,X(pf)-X(ps)+px)}px"></div></div></div>`);
+    if(col)continue;
+    for(const s of ss){
+      const d=stepDates(sc,s.id),x=d.x,cls=x.st==='done'?'done':x.crit?'crit':'';const b=base&&base[s.id];
+      const pct=x.st==='done'?100:x.st==='doing'?((a.steps[s.id]||{}).pct??50):0;
+      const title=`${s.t} · ${fmtS(d.s)} – ${fmtS(d.f)} · ${x.dur} wd${s.est&&!s.ms?' (assumed)':''} · float ${x.tf} wd`;
+      const shape=s.ms?`<div class="gms ${cls}" style="left:${X(d.f)+px/2}px" title="${esc(title)}"></div>`:
+        `<div class="gbar ${cls} ${s.est?'est':''}" style="left:${X(d.s)}px;width:${Math.max(px/2,X(d.f)-X(d.s)+px)}px" title="${esc(title)}"><span class="pc" style="width:${pct}%"></span></div>`;
+      const bl=b?`<div class="gbase" style="left:${X(parseD(b[0]))}px;width:${Math.max(px/2,X(parseD(b[1]))-X(parseD(b[0]))+px)}px" title="Baseline ${fmtS(parseD(b[0]))} – ${fmtS(parseD(b[1]))}"></div>`:'';
+      rows.push(`<div class="grow2"><div class="gname" data-editstep="${esc(s.id)}" title="${esc(title)}"><span class="wbs">${W[s.id]}</span>${esc(s.t)}</div><div class="gtrack" style="width:${Wd}px">${bl}${shape}</div></div>`);
+    }
+  }
+  const tl=X(today()),dl=due?X(due):null;
+  return `<div class="gtools"><label><input type="checkbox" data-ui="crit"${ui.crit?' checked':''}> Critical path only</label><label><input type="checkbox" data-ui="base"${ui.base?' checked':''}${a.baseline?'':' disabled'}> Show baseline${a.baseline?'':' (none set)'}</label>
+    <span class="legend"><span><i style="background:#7aa2e8"></i>Planned</span><span><i style="background:#e0673a"></i>Critical</span><span><i style="background:#62b07f"></i>Done</span><span><i style="background:#7aa2e8;background-image:repeating-linear-gradient(135deg,rgba(255,255,255,.55) 0 3px,transparent 3px 6px)"></i>Assumed duration</span><span><i style="background:#9aa3ad;height:4px"></i>Baseline</span><span>◆ Milestone</span></span>
+    <span class="grow"></span><span class="note">Forecast delivery <b>${fmtD(sc.finishDate)}</b>${due?' · Delivery date '+fmtD(due):''}</span></div>
+   <div class="gantt" id="gantt"><div class="gin" style="width:${300+Wd}px">
+    <div class="ghead"><div class="grow2" style="border:0"><div class="gname">Task</div><div class="gtrack" style="width:${Wd}px"><div class="gmon">${months}</div><div class="gwk">${weeks}</div></div></div></div>
+    <div style="position:relative">${rows.join('')}<div style="position:absolute;left:300px;top:0;bottom:0;width:${Wd}px;pointer-events:none">${shade}${tl>=0&&tl<=Wd?`<div class="gline" style="left:${tl}px"></div>`:''}${dl!=null?`<div class="gline due" style="left:${dl+px}px" title="Delivery date"></div>`:''}</div></div>
+   </div></div>
+   <p class="note">Click a task to edit its duration, predecessors, status or actual dates. Weekends are shaded; durations are in working days.</p>`;
+}
+function scrollGanttToday(){const g=$('gantt');if(!g)return;const line=g.querySelector('.gline:not(.due)');g.scrollLeft=line?Math.max(0,line.offsetLeft-200):0}
+
+function vWbs(){
+  const a=cur();const sc=a?schedule(a):null;const W=wbsNo();
+  return (a?'':`<p class="note" style="margin-bottom:10px">Add an aircraft to track status. You can still edit the work breakdown.</p>`)+B.phases.map(ph=>{
+    const ss=B.steps.filter(s=>s.ph===ph.id),live=ss.filter(s=>sst(a,s)!=='na'&&!s.ms),d=live.filter(s=>sst(a,s)==='done').length;
+    return `<section class="card"><header><h3><span class="wbs" style="color:var(--mute)">${W[ph.id]}</span> ${esc(ph.name)}</h3><small class="note">${a?d+' / '+live.length+' done':''}</small></header>
+      ${ss.map(s=>{const st=sst(a,s),as=(a&&a.steps[s.id])||{},dd=sc?stepDates(sc,s.id):null;
+        const meta=[s.ms?'Milestone':(effDur(a,s)+' working days'+(s.est?' (assumed)':'')),s.who&&'Owner: '+s.who,dd&&(s.ms?fmtD(dd.f):fmtS(dd.s)+' – '+fmtS(dd.f)),dd&&!['done','na'].includes(st)&&('Float '+dd.x.tf+' wd'),s.deps.length&&('After: '+s.deps.map(x=>W[x]||x).join(', ')),s.n].filter(Boolean);
+        return `<div class="row ${st}">
+        ${a?`<select class="sm" data-stepst="${esc(s.id)}" aria-label="Status of ${esc(s.t)}">${Object.entries(STEP_ST).map(([k,v])=>`<option value="${k}"${k===st?' selected':''}>${v}</option>`).join('')}</select>`:'<span></span>'}
+        <div><div class="tt"><span style="color:var(--mute);font-weight:500">${W[s.id]}</span> ${esc(s.t)} ${dd&&dd.x.crit?'<span class="tag crit">Critical</span>':''}${s.est&&!s.ms?'<span class="tag est">Assumed</span>':''}</div>
+          <div class="meta">${meta.map(lnk).join(' · ')}</div>
+          ${as.n?`<div class="meta"><b>${esc(a.name)}:</b> ${esc(as.n)}</div>`:''}
+          ${s.lesson?`<div class="lesson">${lnk(s.lesson)}</div>`:''}</div>
+        <button class="x" data-editstep="${esc(s.id)}">Edit</button></div>`}).join('')||'<p class="empty">No steps in this phase.</p>'}
+      <div style="padding:8px 14px;border-top:1px solid var(--line)"><button class="x" data-addstep="${esc(ph.id)}">+ Add step</button></div></section>`}).join('');
+}
+
+function partRow(a,p,sc){
+  const st=pst(a,p),ap=(a&&a.parts[p.id])||{},ob=a?orderBy(a,p,sc):null,late=ob&&ob<today()&&!ORDERED.includes(st);
+  return `<tr><td data-l="Part"><b>${esc(p.name)}</b>${p.n?`<div class="meta">${lnk(p.n)}</div>`:''}${p.src?`<div class="meta">Source: ${lnk(p.src)}</div>`:''}${ui.partsBy==='lead'?`<div class="meta">${esc(stcName(p.stc))}</div>`:''}</td>
+    <td data-l="P/N">${esc(p.pn)}</td><td data-l="Vendor">${esc(p.vendor)}</td><td data-l="Qty">${esc(p.qty)}</td>
+    <td data-l="Lead">${p.lk?`<span class="tag ${p.lk}">${p.lk==='long'?'Long lead':'Short lead'}</span>`:''}${p.lead?esc(p.lead)+' wk':'<span class="note">Not known</span>'}</td>
+    ${a?`<td data-l="Order by">${ob?fmtS(ob):'—'}${late?' <span class="tag late">Late</span>':''}</td>
+    <td data-l="Status"><select class="sm" data-partst="${esc(p.id)}">${Object.entries(PART_ST).map(([k,v])=>`<option value="${k}"${k===st?' selected':''}>${v}</option>`).join('')}</select></td>
+    <td data-l="PO"><input class="sm" type="text" data-partpo="${esc(p.id)}" value="${esc(ap.po||'')}" placeholder="PO number" aria-label="PO number"></td>
+    <td data-l="ETA"><input class="sm" type="date" data-parteta="${esc(p.id)}" value="${esc(ap.eta||'')}" aria-label="Expected delivery"></td>`:''}
+    <td><button class="x" data-editpart="${esc(p.id)}">Edit</button></td></tr>`;
+}
+const stcName=id=>{const s=B.stcs.find(x=>x.id===id);return s?(s.no?s.no+' · ':'')+s.title:'Not tied to an STC'};
+function vParts(){
+  const a=cur(),sc=a?schedule(a):null;
+  const head=`<thead><tr><th>Part</th><th>P/N</th><th>Vendor</th><th>Qty</th><th>Lead</th>${a?'<th>Order by</th><th>Status</th><th>PO</th><th>ETA</th>':''}<th></th></tr></thead>`;
+  const tools=`<div class="bar" style="margin-bottom:12px"><button class="btn pri sm" data-act="addPart">+ Add part</button><button class="btn sm" data-act="addStc">+ Add STC</button>
+    <label style="display:flex;gap:6px;align-items:center">View <select class="sm" data-ui="partsBy"><option value="stc"${ui.partsBy==='stc'?' selected':''}>Grouped by STC</option><option value="lead"${ui.partsBy==='lead'?' selected':''}>Longest lead first</option></select></label>
+    <span class="note">${a?'Order-by date = when the work that needs the part starts, minus its lead time.':'Add an aircraft to track ordering.'}</span></div>`;
+  if(ui.partsBy==='lead'){
+    const ps=[...B.parts].sort((p,q)=>(parseFloat(q.lead)||-1)-(parseFloat(p.lead)||-1));
+    return tools+`<div class="card"><table class="stack">${head}<tbody>${ps.map(p=>partRow(a,p,sc)).join('')}</tbody></table></div>`;
+  }
+  return tools+(B.stcs.length?'':`<p class="note" style="margin-bottom:12px">No STCs yet. Add them here, or import the 412ASW template in Setup.</p>`)+
+    [...B.stcs.map(s=>({id:s.id,s})),{id:'',s:null}].map(g=>{const ps=B.parts.filter(p=>(p.stc||'')===g.id);if(!g.s&&!ps.length)return '';
+      return `<div class="card"><header><div><h3>${g.s?esc((g.s.no?g.s.no+' · ':'')+g.s.title):'Not tied to an STC'}</h3>${g.s?`<p class="note">${lnk([g.s.holder&&'Holder: '+g.s.holder,g.s.covers,g.s.src&&'Source: '+g.s.src].filter(Boolean).join(' · '))}</p>`:''}</div>${g.s?`<button class="x" data-editstc="${esc(g.s.id)}">Edit STC</button>`:''}</header>
+      ${ps.length?`<table class="stack">${head}<tbody>${ps.map(p=>partRow(a,p,sc)).join('')}</tbody></table>`:'<p class="empty">No parts listed for this STC yet.</p>'}</div>`}).join('');
+}
+
+function vRaid(){
+  const a=cur();if(!a)return needShip();
+  const items=a.raid.filter(x=>(!ui.raidType||x.type===ui.raidType)&&(!ui.raidOpen||x.st!=='closed')).sort((p,q)=>(p.type>q.type?1:p.type<q.type?-1:0)||((q.l||0)*(q.i||0)-(p.l||0)*(p.i||0)));
+  const risks=a.raid.filter(x=>x.type==='R'&&x.st!=='closed');
+  const cell=(l,i)=>{const n=risks.filter(r=>+r.l===l&&+r.i===i).length,s=l*i;return `<td class="c" style="background:${s>=15?'#f8d4cf':s>=8?'#fbecc2':'#d7eedf'}">${n||''}</td>`};
+  return `<div class="bar" style="margin-bottom:12px"><button class="btn pri sm" data-act="addRaid">+ Add entry</button>
+    <select class="sm" data-ui="raidType"><option value="">All types</option>${Object.entries(RAID_T).map(([k,v])=>`<option value="${k}"${ui.raidType===k?' selected':''}>${v}s</option>`).join('')}</select>
+    <label style="display:flex;gap:6px;align-items:center;font-weight:500;color:var(--ink)"><input type="checkbox" data-ui="raidOpen"${ui.raidOpen?' checked':''}> Open only</label>
+    <span class="note">Risks: score = likelihood × impact (1–5 each). Review weekly.</span></div>
+   <div class="cols"><div class="card"><header><h3>Risk heat map (${risks.length} open)</h3></header><div class="in"><table class="heat" style="width:auto"><tbody>${[5,4,3,2,1].map(l=>`<tr><th style="font-weight:600">${l}</th>${[1,2,3,4,5].map(i=>cell(l,i)).join('')}</tr>`).join('')}<tr><th></th>${[1,2,3,4,5].map(i=>`<th style="text-align:center">${i}</th>`).join('')}</tr></tbody></table><p class="note">Rows: likelihood. Columns: impact.</p></div></div></div>
+   <div class="card"><table class="stack"><thead><tr><th>Type</th><th>Description</th><th>Score</th><th>Owner</th><th>Response / mitigation</th><th>Due</th><th>Status</th><th></th></tr></thead><tbody>${items.map(r=>`<tr><td data-l="Type">${RAID_T[r.type]}</td><td data-l="Description">${esc(r.t)}${r.step?`<div class="meta">Step: ${esc((B.steps.find(s=>s.id===r.step)||{}).t||'')}</div>`:''}</td><td data-l="Score">${r.type==='R'?scoreTag(r):''}</td><td data-l="Owner">${esc(r.who)}</td><td data-l="Response">${esc(r.resp)}</td><td data-l="Due">${r.due?fmtS(parseD(r.due))+(parseD(r.due)<today()&&r.st!=='closed'?' <span class="tag late">Overdue</span>':''):''}</td><td data-l="Status">${r.st==='closed'?'Closed':'Open'}</td><td><button class="x" data-editraid="${esc(r.id)}">Edit</button></td></tr>`).join('')||'<tr><td colspan="8" class="empty">Nothing here yet.</td></tr>'}</tbody></table></div>`;
+}
+
+function vDeliv(){
+  const a=cur(),sc=a?schedule(a):null;
+  return `<div class="bar" style="margin-bottom:12px"><button class="btn pri sm" data-act="addDeliv">+ Add deliverable</button><span class="note">Each deliverable is due when its linked step finishes. Paste a Drive link once it exists.</span></div>`+
+   B.phases.map(ph=>{const ds=B.delivs.filter(d=>d.ph===ph.id);if(!ds.length)return '';
+    return `<div class="card"><header><h3>${esc(ph.name)}</h3></header><table class="stack"><thead><tr><th>Deliverable</th><th>Owner</th><th>Due</th>${a?'<th>Status</th><th>Link</th>':''}<th></th></tr></thead><tbody>${ds.map(d=>{const ad=(a&&a.delivs[d.id])||{},dd=sc&&d.step?stepDates(sc,d.step):null,st=ad.st||'ns';
+      const late=dd&&dd.f<today()&&!['acc','sub','na'].includes(st);
+      return `<tr><td data-l="Deliverable"><b>${esc(d.t)}</b>${d.n?`<div class="meta">${lnk(d.n)}</div>`:''}</td><td data-l="Owner">${esc(d.who)}</td><td data-l="Due">${dd?fmtS(dd.f):'—'}${late?' <span class="tag late">Late</span>':''}</td>
+      ${a?`<td data-l="Status"><select class="sm" data-delivst="${esc(d.id)}">${Object.entries(DELIV_ST).map(([k,v])=>`<option value="${k}"${k===st?' selected':''}>${v}</option>`).join('')}</select></td><td data-l="Link">${ad.link?`<a href="${esc(ad.link)}" target="_blank" rel="noopener">Open</a> `:''}<button class="x" data-delivlink="${esc(d.id)}">${ad.link?'Change':'Add link'}</button></td>`:''}
+      <td><button class="x" data-editdeliv="${esc(d.id)}">Edit</button></td></tr>`}).join('')}</tbody></table></div>`}).join('');
+}
+
+function vSetup(){
+  const a=cur();
+  return `<div class="card"><header><h3>Aircraft</h3><button class="btn pri sm" data-act="addShip">+ Add aircraft</button></header>
+    ${B.aircraft.length?`<table class="stack"><thead><tr><th>Name</th><th>Serial</th><th>Customer</th><th>Project start</th><th>Delivery date</th><th>Baseline</th><th></th></tr></thead><tbody>${B.aircraft.map(x=>`<tr><td data-l="Name"><b>${esc(x.name)}</b></td><td data-l="Serial">${esc(x.sn)}</td><td data-l="Customer">${esc(x.customer)}</td><td data-l="Start">${fmtD(parseD(x.start))}</td><td data-l="Delivery">${fmtD(parseD(x.due))}</td><td data-l="Baseline">${x.baseline?'Set '+fmtD(parseD(x.baseline.at)):'None'}</td><td><button class="x" data-editship="${esc(x.id)}">Edit</button></td></tr>`).join('')}</tbody></table>`:'<p class="empty">No aircraft yet.</p>'}</div>
+   ${a?`<div class="card"><header><h3>Baseline for ${esc(a.name)}</h3></header><div class="in">
+    <p class="note">A baseline is a snapshot of the agreed schedule. The Gantt chart shows it under each bar, and the Dashboard reports variance against it. Set it once the plan is approved; reset it only after an approved change.</p>
+    <div class="bar" style="margin-top:8px"><button class="btn sm" data-act="setBase"${a.start?'':' disabled'}>${a.baseline?'Reset baseline to the current schedule':'Set baseline'}</button>${a.baseline?'<button class="btn sm ghost warn" data-act="clearBase">Clear baseline</button>':''}</div></div></div>`:''}
+   <div class="card"><header><h3>Import a template</h3></header><div class="in">
+    <p class="note">A template adds or updates phases, steps, STCs, parts and deliverables (matched by their ids). It never changes an aircraft’s progress.</p>
+    <div class="bar" style="margin-top:8px"><input type="file" id="tplFile" accept=".json,application/json"><button class="btn sm" data-act="tplFile">Import file</button></div>
+    <textarea id="tplText" rows="3" placeholder="…or paste the template text here" style="margin-top:8px"></textarea>
+    <div class="bar" style="margin-top:8px"><button class="btn sm" data-act="tplPaste">Import pasted text</button></div></div></div>
+   <div class="card"><header><h3>Back up and structure</h3></header><div class="in">
+    <p class="note">Copy backup puts everything (template and every aircraft) on the clipboard. Paste it into “Import a template” to restore it.</p>
+    <div class="bar" style="margin-top:8px"><button class="btn sm" data-act="backup">Copy backup</button><button class="btn sm ghost" data-act="addPhase">+ Add phase</button><button class="btn sm ghost" data-act="resetTpl">Restore default steps</button></div></div></div>`;
+}
+
+/* ---------- dialogs ---------- */
+function dialog(title,fields,onSave,onDelete,extra){
+  const f=$('dlgForm');
+  f.innerHTML=`<h2>${esc(title)}</h2>`+fields.map(x=>{
+    if(x.type==='html')return x.html;
+    const v=esc(x.v??'');const id='f_'+x.k;
+    const inp=x.type==='select'?`<select id="${id}">${x.opts.map(([k,l])=>`<option value="${esc(k)}"${String(k)===String(x.v??'')?' selected':''}>${esc(l)}</option>`).join('')}</select>`:
+      x.type==='area'?`<textarea id="${id}" rows="3">${v}</textarea>`:x.type==='check'?`<label style="display:flex;gap:8px;align-items:center;color:var(--ink);font-weight:500"><input type="checkbox" id="${id}"${x.v?' checked':''}> ${esc(x.l)}</label>`:
+      `<input id="${id}" type="${x.type||'text'}" value="${v}"${x.req?' required':''}${x.type==='number'?` step="any" min="${x.min??0}"${x.max?' max="'+x.max+'"':''}`:''}>`;
+    return x.type==='check'?`<div class="fld">${inp}</div>`:`<div class="fld"><label for="${id}">${esc(x.l)}</label>${inp}${x.hint?`<span class="note">${esc(x.hint)}</span>`:''}</div>`}).join('')+
+    `<div class="acts"><div>${onDelete?'<button type="button" class="btn ghost warn" id="dlgDel">Delete</button>':''}</div><div class="bar"><button type="button" class="btn ghost" id="dlgCancel">Cancel</button><button class="btn pri" value="ok">Save</button></div></div>`;
+  $('dlgCancel').onclick=()=>$('dlg').close();
+  if(onDelete)$('dlgDel').onclick=()=>{if(confirm('Delete this? It can’t be undone here.')){$('dlg').close();onDelete()}};
+  f.onsubmit=e=>{e.preventDefault();const o={};fields.forEach(x=>{if(x.type==='html')return;const el=$('f_'+x.k);o[x.k]=x.type==='check'?el.checked:el.value.trim()});if(extra)extra(o);if(onSave(o)===false)return;$('dlg').close()};
+  $('dlg').showModal();
+}
+const phaseOpts=()=>B.phases.map(p=>[p.id,p.name]);
+const stepOpts=()=>{const W=wbsNo();return [['','None'],...B.steps.map(s=>[s.id,W[s.id]+' '+s.t])]};
+const stcOpts=()=>[['','Not tied to an STC'],...B.stcs.map(s=>[s.id,(s.no?s.no+' · ':'')+s.title])];
+function wouldCycle(id,deps){const byId=Object.fromEntries(B.steps.map(s=>[s.id,s]));const seen=new Set();const st=[...deps];while(st.length){const d=st.pop();if(d===id)return true;if(seen.has(d))continue;seen.add(d);(byId[d]?.deps||[]).forEach(x=>st.push(x))}return false}
+function editStep(id,ph){
+  const s=id?B.steps.find(x=>x.id===id):{id:uid('s-'),ph,t:'',dur:5,est:false,deps:[],who:'',n:'',lesson:'',ms:false},a=cur(),as=(a&&a.steps[s.id])||{};
+  const W=wbsNo();
+  const depBox=`<div class="fld"><label>Predecessors (finish-to-start: this step starts after these finish)</label><div class="deps">${B.phases.map(p=>{const ss=B.steps.filter(x=>x.ph===p.id&&x.id!==s.id);return ss.length?`<h4>${esc(p.name)}</h4>`+ss.map(x=>`<label><input type="checkbox" name="dep" value="${esc(x.id)}"${s.deps.includes(x.id)?' checked':''}> ${W[x.id]} ${esc(x.t)}</label>`).join(''):''}).join('')}</div></div>`;
+  const fields=[{k:'t',l:'Step',v:s.t,req:1},{k:'ph',l:'Phase',type:'select',opts:phaseOpts(),v:s.ph},
+    {k:'dur',l:'Duration (working days)',type:'number',v:s.dur,hint:s.est?'This duration is a planning assumption. Saving a value here marks it as your estimate.':'Use 0 for a milestone.'},
+    {k:'who',l:'Owner',v:s.who},{type:'html',html:depBox},{k:'n',l:'Notes for every aircraft',type:'area',v:s.n},{k:'lesson',l:'Lesson learned',type:'area',v:s.lesson}];
+  if(a)fields.push({type:'html',html:`<h3 style="margin-top:6px">${esc(a.name)}</h3>`},{k:'st',l:'Status',type:'select',opts:Object.entries(STEP_ST),v:sst(a,s)},{k:'pct',l:'Percent complete (when in progress)',type:'number',max:100,v:as.pct??''},
+    {k:'as',l:'Actual start',type:'date',v:as.as},{k:'af',l:'Actual finish',type:'date',v:as.af},{k:'date',l:'Committed date (flags the step when it passes)',type:'date',v:as.date},{k:'an',l:'Notes for '+a.name,type:'area',v:as.n});
+  dialog(id?'Edit step':'Add step',fields,o=>{
+    const deps=[...document.querySelectorAll('#dlgForm input[name=dep]:checked')].map(x=>x.value);
+    if(wouldCycle(s.id,deps)){toast('Those predecessors would make a loop. Remove one.');return false}
+    const dur=Math.max(0,Math.round(parseFloat(o.dur)||0));
+    mut(()=>{
+      const changed=dur!==+s.dur;Object.assign(s,{t:o.t,ph:o.ph,who:o.who,n:o.n,lesson:o.lesson,deps,dur,ms:dur===0});if(changed)s.est=false;if(!id)B.steps.push(s);
+      if(a){const x=a.steps[s.id]=Object.assign(a.steps[s.id]||{},{st:o.st,as:o.as,af:o.af,date:o.date,n:o.an,pct:o.pct===''?undefined:Math.min(100,Math.max(0,+o.pct))});if(o.st==='done'&&!x.af)x.af=isoD(today());if(o.st==='doing'&&!x.as)x.as=isoD(today())}
+    },id?'Step saved':'Step added');
+  },id?()=>mut(()=>{B.steps=B.steps.filter(x=>x.id!==id);B.steps.forEach(x=>x.deps=x.deps.filter(d=>d!==id));B.aircraft.forEach(x=>delete x.steps[id])},'Step deleted'):null);
+}
+function editPart(id){
+  const p=id?B.parts.find(x=>x.id===id):{id:uid('pt-'),stc:'',name:'',pn:'',vendor:'',qty:'',lead:'',lk:'',drives:'l-pkg',n:'',src:''};
+  dialog(id?'Edit part':'Add part',[{k:'name',l:'Part',v:p.name,req:1},{k:'stc',l:'STC',type:'select',opts:stcOpts(),v:p.stc},{k:'pn',l:'Part number',v:p.pn},{k:'vendor',l:'Vendor',v:p.vendor},{k:'qty',l:'Quantity per aircraft',v:p.qty},
+    {k:'lead',l:'Lead time (weeks)',type:'number',v:p.lead,hint:'From the vendor’s quote. Leave empty if not known.'},{k:'lk',l:'Lead class',type:'select',opts:[['','Not marked'],['long','Long lead'],['short','Short lead']],v:p.lk},
+    {k:'drives',l:'Procurement step it belongs to',type:'select',opts:stepOpts(),v:p.drives||'',hint:'That step lasts at least this lead time, so the Gantt chart moves with it.'},{k:'n',l:'Notes',type:'area',v:p.n},{k:'src',l:'Source document',v:p.src}],
+    o=>mut(()=>{Object.assign(p,o);if(!id)B.parts.push(p)},id?'Part saved':'Part added'),
+    id?()=>mut(()=>{B.parts=B.parts.filter(x=>x.id!==id);B.aircraft.forEach(x=>delete x.parts[id])},'Part deleted'):null);
+}
+function editStc(id){
+  const s=id?B.stcs.find(x=>x.id===id):{id:uid('stc-'),no:'',title:'',holder:'',covers:'',src:''};
+  dialog(id?'Edit STC':'Add STC',[{k:'no',l:'STC number',v:s.no},{k:'title',l:'Title',v:s.title,req:1},{k:'holder',l:'Holder',v:s.holder},{k:'covers',l:'What it covers',type:'area',v:s.covers},{k:'src',l:'Source document',v:s.src}],
+    o=>mut(()=>{Object.assign(s,o);if(!id)B.stcs.push(s)},id?'STC saved':'STC added'),
+    id?()=>mut(()=>{B.stcs=B.stcs.filter(x=>x.id!==id);B.parts.forEach(p=>{if(p.stc===id)p.stc=''})},'STC deleted; its parts are kept'):null);
+}
+function editShip(id){
+  const a=id?B.aircraft.find(x=>x.id===id):{id:uid('ac-'),name:'412ASW #'+(B.aircraft.length+1),sn:'',customer:'',start:'',due:'',n:'',steps:{},parts:{},raid:[],delivs:{}};
+  dialog(id?'Edit aircraft':'Add aircraft',[{k:'name',l:'Name',v:a.name,req:1},{k:'sn',l:'Serial number',v:a.sn},{k:'customer',l:'Customer',v:a.customer},
+    {k:'start',l:'Project start',type:'date',v:a.start,hint:'The schedule is built forward from this date.'},{k:'due',l:'Contract delivery date',type:'date',v:a.due,hint:'The Dashboard measures margin against it.'},{k:'n',l:'Notes',type:'area',v:a.n}],
+    o=>mut(()=>{Object.assign(a,o);if(!id){B.aircraft.push(a);ship=a.id;lss(SHIPK,ship)}},id?'Aircraft saved':'Aircraft added'),
+    id?()=>mut(()=>{B.aircraft=B.aircraft.filter(x=>x.id!==id);if(ship===id)ship=B.aircraft[0]?.id||''},'Aircraft deleted'):null);
+}
+function editRaid(id){
+  const a=cur();const r=id?a.raid.find(x=>x.id===id):{id:uid('r-'),type:'R',t:'',l:3,i:3,who:'',resp:'',due:'',st:'open',step:''};
+  dialog(id?'Edit RAID entry':'Add RAID entry',[{k:'type',l:'Type',type:'select',opts:Object.entries(RAID_T),v:r.type},{k:'t',l:'Description',type:'area',v:r.t},
+    {k:'l',l:'Likelihood 1–5 (risks)',type:'number',min:1,max:5,v:r.l},{k:'i',l:'Impact 1–5 (risks)',type:'number',min:1,max:5,v:r.i},{k:'who',l:'Owner',v:r.who},
+    {k:'resp',l:'Response, mitigation or decision detail',type:'area',v:r.resp},{k:'step',l:'Related step',type:'select',opts:stepOpts(),v:r.step},{k:'due',l:'Due',type:'date',v:r.due},{k:'st',l:'Status',type:'select',opts:[['open','Open'],['closed','Closed']],v:r.st}],
+    o=>{if(!o.t){toast('Add a description.');return false}mut(()=>{Object.assign(r,o,{l:+o.l||0,i:+o.i||0});if(!id)a.raid.push(r)},id?'Entry saved':'Entry added')},
+    id?()=>mut(()=>{a.raid=a.raid.filter(x=>x.id!==id)},'Entry deleted'):null);
+}
+function editDeliv(id){
+  const d=id?B.delivs.find(x=>x.id===id):{id:uid('d-'),t:'',ph:B.phases[0]?.id||'',step:'',who:'',n:''};
+  dialog(id?'Edit deliverable':'Add deliverable',[{k:'t',l:'Deliverable',v:d.t,req:1},{k:'ph',l:'Phase',type:'select',opts:phaseOpts(),v:d.ph},{k:'step',l:'Due when this step finishes',type:'select',opts:stepOpts(),v:d.step},{k:'who',l:'Owner',v:d.who},{k:'n',l:'Notes',type:'area',v:d.n}],
+    o=>mut(()=>{Object.assign(d,o);if(!id)B.delivs.push(d)},id?'Deliverable saved':'Deliverable added'),
+    id?()=>mut(()=>{B.delivs=B.delivs.filter(x=>x.id!==id);B.aircraft.forEach(x=>delete x.delivs[id])},'Deliverable deleted'):null);
+}
+function importText(txt){
+  let d;try{d=JSON.parse(txt)}catch(e){toast('That isn’t a template or backup.');return}
+  if(d&&Array.isArray(d.aircraft)&&Array.isArray(d.steps)){if(!confirm('This is a full backup. Replace everything here with it?'))return;mut(()=>{B=upgrade(d)},'Backup restored');return}
+  const K=['phases','steps','stcs','parts','delivs'];
+  if(!d||!K.some(k=>Array.isArray(d[k]))){toast('That isn’t a template or backup.');return}
+  mut(()=>{for(const k of K)for(const it of d[k]||[]){if(!it||!it.id)continue;const ex=B[k].find(x=>x.id===it.id);if(ex)Object.assign(ex,it);else B[k].push(clone(it))}upgrade(B)},null);
+  toast('Imported '+K.filter(k=>(d[k]||[]).length).map(k=>(d[k]||[]).length+' '+({phases:'phases',steps:'steps',stcs:'STCs',parts:'parts',delivs:'deliverables'})[k]).join(', ')+'.');
+}
+
+/* ---------- status report (print) ---------- */
+function printReport(){
+  const a=cur();const rows=B.aircraft.map(x=>{const h=health(x);return `<tr><td>${esc(x.name)}</td><td>${RAGN[h.rag]}</td><td>${h.pct}%</td><td>${h.sc?fmtD(h.sc.finishDate):'—'}</td><td>${fmtD(parseD(x.due))}</td><td>${h.toDue==null?'—':h.toDue+' wd'}</td></tr>`}).join('');
+  let body=`<h1>412ASW build program · status report</h1><p>${fmtD(today())}</p><h2>Portfolio</h2><table><tr><th>Aircraft</th><th>Status</th><th>Complete</th><th>Forecast delivery</th><th>Delivery date</th><th>Margin</th></tr>${rows}</table>`;
+  if(a){const h=health(a),sc=h.sc;
+    body+=`<h2>${esc(a.name)}: ${RAGN[h.rag]}</h2><p>${h.why.map(esc).join(' ')}</p>`;
+    if(sc){body+=`<h2>Milestones</h2><table><tr><th>Milestone</th><th>Forecast</th><th>Baseline</th></tr>${B.steps.filter(s=>s.ms).map(s=>{const d=stepDates(sc,s.id),b=a.baseline&&a.baseline.dates[s.id];return `<tr><td>${esc(msName(s))}</td><td>${fmtD(d.f)}${sst(a,s)==='done'?' (done)':''}</td><td>${b?fmtD(parseD(b[1])):'—'}</td></tr>`}).join('')}</table>`;
+      const nxt=B.steps.filter(s=>{const x=sc.S[s.id];return x&&!s.ms&&!['done','na'].includes(x.st)&&sc.date(x.es)<=new Date(today().getTime()+14*DAY)});
+      body+=`<h2>Work in the next two weeks</h2><table><tr><th>Step</th><th>Owner</th><th>Dates</th><th>Critical</th></tr>${nxt.map(s=>{const d=stepDates(sc,s.id);return `<tr><td>${esc(s.t)}</td><td>${esc(s.who)}</td><td>${fmtS(d.s)} – ${fmtS(d.f)}</td><td>${d.x.crit?'Yes':''}</td></tr>`}).join('')}</table>`}
+    if(h.late&&h.late.length)body+=`<h2>Parts past their order-by date</h2><table><tr><th>Part</th><th>Lead</th><th>Status</th></tr>${h.late.map(p=>`<tr><td>${esc(p.name)}</td><td>${esc(p.lead)} wk</td><td>${PART_ST[pst(a,p)]}</td></tr>`).join('')}</table>`;
+    const open=a.raid.filter(x=>x.st!=='closed'&&(x.type==='I'||x.type==='R'));
+    if(open.length)body+=`<h2>Open risks and issues</h2><table><tr><th>Type</th><th>Description</th><th>Score</th><th>Owner</th><th>Response</th></tr>${open.map(r=>`<tr><td>${RAID_T[r.type]}</td><td>${esc(r.t)}</td><td>${r.type==='R'?(r.l*r.i):''}</td><td>${esc(r.who)}</td><td>${esc(r.resp)}</td></tr>`).join('')}</table>`;
+  }
+  $('printArea').innerHTML=body;setTimeout(()=>window.print(),50);
+}
+
+/* ---------- events ---------- */
+document.addEventListener('click',e=>{
+  const t=e.target.closest('button,[data-ship],[data-editstep],[data-collapse]');if(!t)return;
+  if(t.dataset.ship){ship=t.dataset.ship;lss(SHIPK,ship);render();return}
+  if(t.dataset.tab){tab=t.dataset.tab;lss(TABK,tab);render();window.scrollTo(0,0);return}
+  if(t.dataset.collapse){ui.collapsed[t.dataset.collapse]=!ui.collapsed[t.dataset.collapse];render();return}
+  if(t.dataset.editship)return editShip(t.dataset.editship);
+  if(t.dataset.editstep)return editStep(t.dataset.editstep);
+  if(t.dataset.addstep)return editStep(null,t.dataset.addstep);
+  if(t.dataset.editpart)return editPart(t.dataset.editpart);
+  if(t.dataset.editstc)return editStc(t.dataset.editstc);
+  if(t.dataset.editraid)return editRaid(t.dataset.editraid);
+  if(t.dataset.editdeliv)return editDeliv(t.dataset.editdeliv);
+  if(t.dataset.delivlink){const a=cur(),id=t.dataset.delivlink,ad=a.delivs[id]||{};const v=prompt('Link to the document (for example a Google Drive link)',ad.link||'');if(v==null)return;mut(()=>{(a.delivs[id]=a.delivs[id]||{}).link=v.trim()});return}
+  const act=t.dataset.act;if(!act)return;
+  if(act==='addShip')return editShip();
+  if(act==='addPart')return editPart();
+  if(act==='addStc')return editStc();
+  if(act==='addRaid')return editRaid();
+  if(act==='addDeliv')return editDeliv();
+  if(act==='print')return printReport();
+  if(act==='addPhase'){const n=prompt('Name of the new phase');if(n&&n.trim())mut(()=>B.phases.push({id:uid('ph-'),name:n.trim()}),'Phase added');return}
+  if(act==='setBase'){const a=cur(),sc=schedule(a);if(!sc)return;if(a.baseline&&!confirm('Replace the current baseline with today’s schedule?'))return;
+    mut(()=>{const dates={};for(const s of B.steps){const d=stepDates(sc,s.id);if(d)dates[s.id]=[isoD(d.s),isoD(d.f)]}a.baseline={at:isoD(today()),finish:isoD(sc.finishDate),dates}},'Baseline set');return}
+  if(act==='clearBase'){if(confirm('Clear the baseline?'))mut(()=>{delete cur().baseline},'Baseline cleared');return}
+  if(act==='resetTpl'){if(!confirm('Add back any default steps, phases and deliverables you deleted, and restore their default wording? Your own steps and every aircraft’s progress are kept.'))return;importText(JSON.stringify({phases:DEFAULT_TEMPLATE.phases,steps:DEFAULT_TEMPLATE.steps,delivs:DEFAULT_TEMPLATE.delivs}));return}
+  if(act==='tplPaste')return importText($('tplText').value);
+  if(act==='tplFile'){const f=$('tplFile').files[0];if(!f){toast('Choose a file first.');return}f.text().then(importText);return}
+  if(act==='backup'){const txt=JSON.stringify(B);navigator.clipboard.writeText(txt).then(()=>toast('Backup copied.'),()=>{$('tplText').value=txt;$('tplText').select();toast('Copy was blocked. The backup is selected below: press Ctrl+C (⌘C on Mac).')});return}
+});
+document.addEventListener('change',e=>{
+  const t=e.target;
+  if(t.dataset.ui){ui[t.dataset.ui]=t.type==='checkbox'?t.checked:t.value;render();return}
+  if(!B)return;const a=cur();if(!a)return;
+  if(t.dataset.stepst){const id=t.dataset.stepst;mut(()=>{const o=a.steps[id]=a.steps[id]||{};o.st=t.value;if(t.value==='done'&&!o.af)o.af=isoD(today());if(t.value==='doing'&&!o.as)o.as=isoD(today())})}
+  else if(t.dataset.partst){const id=t.dataset.partst;mut(()=>{(a.parts[id]=a.parts[id]||{}).st=t.value})}
+  else if(t.dataset.partpo){const id=t.dataset.partpo;(a.parts[id]=a.parts[id]||{}).po=t.value.trim();save()}
+  else if(t.dataset.parteta){const id=t.dataset.parteta;(a.parts[id]=a.parts[id]||{}).eta=t.value;save()}
+  else if(t.dataset.delivst){const id=t.dataset.delivst;mut(()=>{(a.delivs[id]=a.delivs[id]||{}).st=t.value})}
+});
+$('lockForm').addEventListener('submit',e=>{e.preventDefault();const v=$('lockPass').value.trim();if(!v)return;lss(PASS,v);$('lockMsg').textContent='Checking…';$('lockPass').value='';load()});
+load();
+</script>
+</body>
+</html>
