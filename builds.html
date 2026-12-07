@@ -72,6 +72,7 @@ main{padding-top:16px;padding-bottom:60px}
 .tag.late,.tag.crit{background:var(--warnsoft);color:var(--warn)}.tag.ok{background:var(--oksoft);color:var(--ok)}.tag.est{background:#f1f1f1;color:#555;border:1px dashed #aaa}
 .tag.s1{background:var(--oksoft);color:var(--ok)}.tag.s2{background:#fdf3d0;color:#7a5b00}.tag.s3{background:var(--warnsoft);color:var(--warn)}
 .kits{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:8px;padding:10px 14px;border-top:1px solid var(--line)}.kit{display:flex;flex-direction:column;gap:4px;border:1px solid var(--line);border-radius:8px;padding:8px 10px}.kit.done{background:var(--oksoft)}.kit small{color:var(--mute);font-size:12px}.kit select{max-width:none}
+.rowact{display:flex;flex-direction:column;gap:4px;align-items:flex-end}select.who{max-width:220px}
 .x{border:0;background:none;color:var(--acc);font-weight:600;padding:4px 6px;font-size:14px}
 table{width:100%;border-collapse:collapse;background:var(--card)}
 th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top;font-size:15px}
@@ -122,7 +123,7 @@ dialog form{padding:20px;display:grid;gap:12px;max-height:calc(100vh - 40px);ove
 @media print{body>*:not(#printArea){display:none!important}#printArea{display:block!important;font:11px/1.35 system-ui,sans-serif;color:#000}
   #printArea h1{font-size:18px}#printArea h2{font-size:13px;margin:10px 0 4px;border-bottom:1px solid #000}#printArea table{font-size:10.5px}#printArea th,#printArea td{padding:3px 5px;border-bottom:.5px solid #bbb}
   @page{size:letter portrait;margin:.5in}}
-@media(max-width:700px){.row{grid-template-columns:minmax(0,1fr) auto}.row>select{grid-column:1/-1;max-width:200px}.f2{grid-template-columns:minmax(0,1fr)}.gname{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;line-height:1.3;padding:5px 8px 0}:root{--nw:160px}
+@media(max-width:700px){.row{grid-template-columns:minmax(0,1fr) auto}.row>select{grid-column:1/-1;max-width:200px}.rowact{grid-column:1/-1;flex-direction:row;justify-content:space-between;align-items:center}.f2{grid-template-columns:minmax(0,1fr)}.gname{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;line-height:1.3;padding:5px 8px 0}:root{--nw:160px}
   .stack thead{display:none}.stack tr{display:grid;padding:8px 0;border-bottom:1px solid var(--line)}.stack td{display:flex;justify-content:space-between;gap:12px;border:0;padding:3px 12px}.stack td::before{content:attr(data-l);font-size:13px;color:var(--mute);font-weight:600}.stack td:empty{display:none}}
 </style>
 </head>
@@ -147,6 +148,7 @@ dialog form{padding:20px;display:grid;gap:12px;max-height:calc(100vh - 40px);ove
       <button data-tab="parts">Parts &amp; STCs</button>
       <button data-tab="raid">RAID log</button>
       <button data-tab="deliv">Deliverables</button>
+      <button data-tab="team">Team</button>
       <button data-tab="setup">Setup</button>
     </nav>
   </div>
@@ -310,7 +312,7 @@ async function api(method,body){
   let j=null;try{j=await r.json()}catch(e){}
   return {status:r.status,body:j};
 }
-function fresh(){return Object.assign({v:2,aircraft:[]},clone(DEFAULT_TEMPLATE))}
+function fresh(){return upgrade(Object.assign({v:2,aircraft:[]},clone(DEFAULT_TEMPLATE)))}
 /* Every STC gets its own kit steps: order, install, wiring quality check (when the STC has wiring) and test.
    They are generated from the STC list; their durations, owners and status stay editable like any step. */
 const KIT=[['order','long','Order kit',10,()=>['l-quotes','m-contract'],'m-parts'],['install','install','Install kit',10,k=>[k('order'),'a-induct','e-wo'],'m-install'],
@@ -340,6 +342,11 @@ function syncKits(d){
   return ch;
 }
 function upgrade(d){ // fill fields added in later versions
+  d.people=d.people||[];
+  const pid=v=>{if(!v||typeof v!=='string'||v==='-')return v||'';if(d.people.some(p=>p.id===v))return v;const t=v.trim();if(!t)return '';
+    let p=d.people.find(x=>x.name.toLowerCase()===t.toLowerCase());if(!p){p={id:'p-'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),name:t,role:''};d.people.push(p)}return p.id};
+  (d.steps||[]).forEach(s=>{s.who=pid(s.who)});(d.delivs||[]).forEach(x=>{x.who=pid(x.who)});
+  (d.aircraft||[]).forEach(a=>{(a.raid||[]).forEach(r=>{r.who=pid(r.who)});Object.values(a.steps||{}).forEach(x=>{if(x.who)x.who=pid(x.who)});Object.values(a.delivs||{}).forEach(x=>{if(x.who)x.who=pid(x.who)})});
   d.delivs=d.delivs||clone(DEFAULT_TEMPLATE.delivs);d.stcs=d.stcs||[];d.parts=d.parts||[];d.phases=d.phases||[];
   d.steps.forEach(s=>{if(!Array.isArray(s.deps))s.deps=[];if(s.dur==null){s.dur=5;s.est=true}});
   d.aircraft.forEach(a=>{a.steps=a.steps||{};a.parts=a.parts||{};a.raid=a.raid||[];a.delivs=a.delivs||{}});
@@ -383,6 +390,11 @@ function mut(fn,msg){fn();save();render();if(msg)toast(msg)}
    Forward pass gives early start/finish, backward pass gives late start/finish, total float = LS − ES.
    Unfinished work cannot be scheduled before today (status date). Actual dates override the plan. */
 const cur=()=>B.aircraft.find(a=>a.id===ship)||null;
+// Responsibility: each step has a default owner for every aircraft; an aircraft can assign someone else.
+const pname=id=>{if(!id||id==='-')return '';const p=B.people.find(x=>x.id===id);return p?p.name:String(id)};
+const ownerOf=(a,s)=>{const w=a&&a.steps[s.id]&&a.steps[s.id].who;return w==='-'?'':(w||s.who||'')};
+const personOpts=(none)=>[['',none||'Unassigned'],...[...B.people].sort((p,q)=>p.name.localeCompare(q.name)).map(p=>[p.id,p.name+(p.role?' · '+p.role:'')])];
+const whoSelect=(attr,id,val,label)=>`<select class="sm who" ${attr}="${esc(id)}" aria-label="${esc(label)}">${personOpts().map(([k,l])=>`<option value="${esc(k)}"${k===val?' selected':''}>${esc(l)}</option>`).join('')}<option value="__new">+ Add a person…</option></select>`;
 const sst=(a,s)=>(a&&a.steps[s.id]&&a.steps[s.id].st)||'todo';
 const pst=(a,p)=>(a&&a.parts[p.id]&&a.parts[p.id].st)||'need';
 function topo(){
@@ -457,7 +469,7 @@ function render(){
   $('ships').innerHTML=B.aircraft.map(a=>{const h=health(a);return `<button class="ship" data-ship="${esc(a.id)}" aria-pressed="${a.id===ship}"><b><span class="rag ${h.rag}"></span>${esc(a.name)}</b><small>${esc([a.sn,a.customer].filter(Boolean).join(' · ')||'No details yet')} · ${h.pct}%</small><div class="pg"><i style="width:${h.pct}%"></i></div></button>`}).join('')+
     `<button class="btn ghost" data-act="addShip">+ Add aircraft</button>`;
   document.querySelectorAll('#tabs button').forEach(b=>{if(b.dataset.tab===tab)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')});
-  $('view').innerHTML=({dash:vDash,gantt:vGantt,wbs:vWbs,parts:vParts,raid:vRaid,deliv:vDeliv,setup:vSetup})[tab]();
+  $('view').innerHTML=({dash:vDash,gantt:vGantt,wbs:vWbs,parts:vParts,raid:vRaid,deliv:vDeliv,team:vTeam,setup:vSetup})[tab]();
   if(tab==='gantt')scrollGanttToday();
 }
 const needShip=()=>`<p class="empty">Add an aircraft to start planning its build. <button class="btn pri sm" data-act="addShip">+ Add aircraft</button></p>`;
@@ -488,7 +500,7 @@ function vDash(){
   ${sc.cycle?`<div class="card"><div class="in" style="color:var(--warn)">The dependencies loop back on themselves around “${esc(sc.cycle.t)}”. Fix its predecessors in Work breakdown.</div></div>`:''}
   <div class="cols">
    <div class="card"><header><h3>Milestones</h3></header><table class="stack"><thead><tr><th>Milestone</th><th>Forecast</th><th>Baseline</th><th>Variance</th></tr></thead><tbody>${ms.map(m=>{const v=m.b?wdBetween(parseD(m.b[1]),m.d.f):null;const done=sst(a,m.s)==='done';return `<tr><td data-l="Milestone">${done?'<span class="tag ok">Done</span>':''}${esc(msName(m.s))}</td><td data-l="Forecast">${fmtD(m.d.f)}</td><td data-l="Baseline">${m.b?fmtD(parseD(m.b[1])):'—'}</td><td data-l="Variance">${v==null?'—':(v>0?`<span class="tag late">+${v} wd</span>`:v<0?`<span class="tag ok">${v} wd</span>`:'0')}</td></tr>`}).join('')}</tbody></table></div>
-   <div class="card"><header><h3>Next up</h3><small class="note">Earliest unfinished work</small></header><table class="stack"><tbody>${nxt.map(s=>{const d=stepDates(sc,s.id);return `<tr><td data-l="Step"><button class="x" data-editstep="${esc(s.id)}" style="padding:0;text-align:left">${esc(s.t)}</button>${d.x.crit?' <span class="tag crit">Critical</span>':''}<div class="meta">${esc(s.who||'No owner')}</div></td><td data-l="Dates">${fmtS(d.s)} – ${fmtS(d.f)}</td><td data-l="Status">${STEP_ST[d.x.st]}</td></tr>`}).join('')||'<tr><td class="empty">Everything is done.</td></tr>'}</tbody></table></div>
+   <div class="card"><header><h3>Next up</h3><small class="note">Earliest unfinished work</small></header><table class="stack"><tbody>${nxt.map(s=>{const d=stepDates(sc,s.id);return `<tr><td data-l="Step"><button class="x" data-editstep="${esc(s.id)}" style="padding:0;text-align:left">${esc(s.t)}</button>${d.x.crit?' <span class="tag crit">Critical</span>':''}<div class="meta">${esc(pname(ownerOf(a,s))||'Unassigned')}</div></td><td data-l="Dates">${fmtS(d.s)} – ${fmtS(d.f)}</td><td data-l="Status">${STEP_ST[d.x.st]}</td></tr>`}).join('')||'<tr><td class="empty">Everything is done.</td></tr>'}</tbody></table></div>
    <div class="card"><header><h3>Critical path (${crit.length} steps)</h3><small class="note">Zero float: any slip moves delivery</small></header><div class="in" style="font-size:14px">${crit.map(s=>esc(s.t)).join(' → ')||'None remaining.'}</div></div>
    <div class="card"><header><h3>Top risks</h3><button class="x" data-tab="raid">Open RAID log</button></header><table class="stack"><tbody>${h.risks.sort((p,q)=>(q.l*q.i)-(p.l*p.i)).slice(0,5).map(r=>`<tr><td data-l="Risk">${esc(r.t)}<div class="meta">${esc(r.resp||'No response planned')}</div></td><td data-l="Score">${scoreTag(r)}</td></tr>`).join('')||'<tr><td class="empty">No open risks. Add them in the RAID log.</td></tr>'}</tbody></table></div>
   </div>`;
@@ -542,14 +554,14 @@ function vWbs(){
     const ss=B.steps.filter(s=>s.ph===ph.id),live=ss.filter(s=>sst(a,s)!=='na'&&!s.ms),d=live.filter(s=>sst(a,s)==='done').length;
     return `<section class="card"><header><h3><span class="wbs" style="color:var(--mute)">${W[ph.id]}</span> ${esc(ph.name)}</h3><small class="note">${a?d+' / '+live.length+' done':''}</small></header>
       ${ss.map(s=>{const st=sst(a,s),as=(a&&a.steps[s.id])||{},dd=sc?stepDates(sc,s.id):null;
-        const meta=[s.ms?'Milestone':(effDur(a,s)+' working days'+(s.est?' (assumed)':'')),s.who&&'Owner: '+s.who,dd&&(s.ms?fmtD(dd.f):fmtS(dd.s)+' – '+fmtS(dd.f)),dd&&!['done','na'].includes(st)&&('Float '+dd.x.tf+' wd'),s.deps.length&&('After: '+s.deps.map(x=>W[x]||x).join(', ')),(n=>n&&(n+' deliverable'+(n>1?'s':'')))(B.delivs.filter(d=>d.step===s.id).length),s.n].filter(Boolean);
+        const meta=[s.ms?'Milestone':(effDur(a,s)+' working days'+(s.est?' (assumed)':'')),dd&&(s.ms?fmtD(dd.f):fmtS(dd.s)+' – '+fmtS(dd.f)),dd&&!['done','na'].includes(st)&&('Float '+dd.x.tf+' wd'),s.deps.length&&('After: '+s.deps.map(x=>W[x]||x).join(', ')),(n=>n&&(n+' deliverable'+(n>1?'s':'')))(B.delivs.filter(d=>d.step===s.id).length),s.n].filter(Boolean);
         return `<div class="row ${st}">
         ${a?`<select class="sm" data-stepst="${esc(s.id)}" aria-label="Status of ${esc(s.t)}">${Object.entries(STEP_ST).map(([k,v])=>`<option value="${k}"${k===st?' selected':''}>${v}</option>`).join('')}</select>`:'<span></span>'}
         <div><div class="tt"><span style="color:var(--mute);font-weight:500">${W[s.id]}</span> ${esc(s.t)} ${dd&&dd.x.crit?'<span class="tag crit">Critical</span>':''}${s.est&&!s.ms?'<span class="tag est">Assumed</span>':''}</div>
           <div class="meta">${meta.map(lnk).join(' · ')}</div>
           ${as.n?`<div class="meta"><b>${esc(a.name)}:</b> ${esc(as.n)}</div>`:''}
           ${s.lesson?`<div class="lesson">${lnk(s.lesson)}</div>`:''}</div>
-        <button class="x" data-editstep="${esc(s.id)}">Edit</button></div>`}).join('')||'<p class="empty">No steps in this phase.</p>'}
+        <div class="rowact">${s.ms?'':whoSelect(a?'data-stepwho':'data-stepwhodef',s.id,a?ownerOf(a,s):s.who,'Responsible for '+s.t)}<button class="x" data-editstep="${esc(s.id)}">Edit</button></div></div>`}).join('')||'<p class="empty">No steps in this phase.</p>'}
       <div style="padding:8px 14px;border-top:1px solid var(--line)"><button class="x" data-addstep="${esc(ph.id)}">+ Add step</button></div></section>`}).join('');
 }
 
@@ -566,7 +578,7 @@ function partRow(a,p,sc){
 }
 function kitRow(a,x,sc){
   const ks=B.steps.filter(s=>s.kit&&s.stc===x.id);if(!ks.length)return '';
-  return `<div class="kits">${ks.map(s=>{const st=sst(a,s),d=sc&&stepDates(sc,s.id);return `<div class="kit ${st}"><b>${esc(s.t.split(':')[0])}</b>${a?`<select class="sm" data-stepst="${esc(s.id)}" aria-label="${esc(s.t)}">${Object.entries(STEP_ST).map(([k,v])=>`<option value="${k}"${k===st?' selected':''}>${v}</option>`).join('')}</select>`:''}<small>${d?(st==='done'?'Done':fmtS(d.s)+' – '+fmtS(d.f)):''}${d&&d.x.crit?' · <span style="color:var(--warn)">critical</span>':''} · <button class="x" data-editstep="${esc(s.id)}" style="padding:0">Edit</button></small></div>`}).join('')}</div>`;
+  return `<div class="kits">${ks.map(s=>{const st=sst(a,s),d=sc&&stepDates(sc,s.id);return `<div class="kit ${st}"><b>${esc(s.t.split(':')[0])}</b>${a?`<select class="sm" data-stepst="${esc(s.id)}" aria-label="${esc(s.t)}">${Object.entries(STEP_ST).map(([k,v])=>`<option value="${k}"${k===st?' selected':''}>${v}</option>`).join('')}</select>${whoSelect('data-stepwho',s.id,ownerOf(a,s),'Responsible for '+s.t)}`:''}<small>${d?(st==='done'?'Done':fmtS(d.s)+' – '+fmtS(d.f)):''}${d&&d.x.crit?' · <span style="color:var(--warn)">critical</span>':''} · <button class="x" data-editstep="${esc(s.id)}" style="padding:0">Edit</button></small></div>`}).join('')}</div>`;
 }
 const stcName=id=>{const s=B.stcs.find(x=>x.id===id);return s?(s.no?s.no+' · ':'')+s.title:'Not tied to an STC'};
 function vParts(){
@@ -595,7 +607,7 @@ function vRaid(){
     <label style="display:flex;gap:6px;align-items:center;font-weight:500;color:var(--ink)"><input type="checkbox" data-ui="raidOpen"${ui.raidOpen?' checked':''}> Open only</label>
     <span class="note">Risks: score = likelihood × impact (1–5 each). Review weekly.</span></div>
    <div class="cols"><div class="card"><header><h3>Risk heat map (${risks.length} open)</h3></header><div class="in"><table class="heat" style="width:auto"><tbody>${[5,4,3,2,1].map(l=>`<tr><th style="font-weight:600">${l}</th>${[1,2,3,4,5].map(i=>cell(l,i)).join('')}</tr>`).join('')}<tr><th></th>${[1,2,3,4,5].map(i=>`<th style="text-align:center">${i}</th>`).join('')}</tr></tbody></table><p class="note">Rows: likelihood. Columns: impact.</p></div></div></div>
-   <div class="card"><table class="stack"><thead><tr><th>Type</th><th>Description</th><th>Score</th><th>Owner</th><th>Response / mitigation</th><th>Due</th><th>Status</th><th></th></tr></thead><tbody>${items.map(r=>`<tr><td data-l="Type">${RAID_T[r.type]}</td><td data-l="Description">${esc(r.t)}${r.step?`<div class="meta">Step: ${esc((B.steps.find(s=>s.id===r.step)||{}).t||'')}</div>`:''}</td><td data-l="Score">${r.type==='R'?scoreTag(r):''}</td><td data-l="Owner">${esc(r.who)}</td><td data-l="Response">${esc(r.resp)}</td><td data-l="Due">${r.due?fmtS(parseD(r.due))+(parseD(r.due)<today()&&r.st!=='closed'?' <span class="tag late">Overdue</span>':''):''}</td><td data-l="Status">${r.st==='closed'?'Closed':'Open'}</td><td><button class="x" data-editraid="${esc(r.id)}">Edit</button></td></tr>`).join('')||'<tr><td colspan="8" class="empty">Nothing here yet.</td></tr>'}</tbody></table></div>`;
+   <div class="card"><table class="stack"><thead><tr><th>Type</th><th>Description</th><th>Score</th><th>Owner</th><th>Response / mitigation</th><th>Due</th><th>Status</th><th></th></tr></thead><tbody>${items.map(r=>`<tr><td data-l="Type">${RAID_T[r.type]}</td><td data-l="Description">${esc(r.t)}${r.step?`<div class="meta">Step: ${esc((B.steps.find(s=>s.id===r.step)||{}).t||'')}</div>`:''}</td><td data-l="Score">${r.type==='R'?scoreTag(r):''}</td><td data-l="Owner">${esc(pname(r.who))}</td><td data-l="Response">${esc(r.resp)}</td><td data-l="Due">${r.due?fmtS(parseD(r.due))+(parseD(r.due)<today()&&r.st!=='closed'?' <span class="tag late">Overdue</span>':''):''}</td><td data-l="Status">${r.st==='closed'?'Closed':'Open'}</td><td><button class="x" data-editraid="${esc(r.id)}">Edit</button></td></tr>`).join('')||'<tr><td colspan="8" class="empty">Nothing here yet.</td></tr>'}</tbody></table></div>`;
 }
 
 function vDeliv(){
@@ -604,11 +616,29 @@ function vDeliv(){
    B.phases.map(ph=>{const ds=B.delivs.filter(d=>d.ph===ph.id);
     return `<div class="card"><header><h3>${esc(ph.name)}</h3><button class="btn sm" data-adddeliv="${esc(ph.id)}">+ Add deliverable</button></header>${ds.length?'':'<p class="empty">No deliverables in this phase yet.</p>'}<table${ds.length?'':' hidden'} class="stack"><thead><tr><th>Deliverable</th><th>Owner</th><th>Due</th>${a?'<th>Status</th><th>Link</th>':''}<th></th></tr></thead><tbody>${ds.map(d=>{const ad=(a&&a.delivs[d.id])||{},dd=sc&&d.step?stepDates(sc,d.step):null,st=ad.st||'ns';
       const late=dd&&dd.f<today()&&!['acc','sub','na'].includes(st);
-      return `<tr><td data-l="Deliverable"><b>${esc(d.t)}</b>${d.n?`<div class="meta">${lnk(d.n)}</div>`:''}</td><td data-l="Owner">${esc(d.who)}</td><td data-l="Due">${dd?fmtS(dd.f):'—'}${late?' <span class="tag late">Late</span>':''}</td>
+      return `<tr><td data-l="Deliverable"><b>${esc(d.t)}</b>${d.n?`<div class="meta">${lnk(d.n)}</div>`:''}</td><td data-l="Owner">${a?whoSelect('data-delivwho',d.id,ad.who||d.who,'Responsible for '+d.t):esc(pname(d.who))}</td><td data-l="Due">${dd?fmtS(dd.f):'—'}${late?' <span class="tag late">Late</span>':''}</td>
       ${a?`<td data-l="Status"><select class="sm" data-delivst="${esc(d.id)}">${Object.entries(DELIV_ST).map(([k,v])=>`<option value="${k}"${k===st?' selected':''}>${v}</option>`).join('')}</select></td><td data-l="Link">${ad.link?`<a href="${esc(ad.link)}" target="_blank" rel="noopener">Open</a> `:''}<button class="x" data-delivlink="${esc(d.id)}">${ad.link?'Change':'Add link'}</button></td>`:''}
       <td><button class="x" data-editdeliv="${esc(d.id)}">Edit</button></td></tr>`}).join('')}</tbody></table></div>`}).join('');
 }
 
+function vTeam(){
+  const a=cur(),sc=a?schedule(a):null,t0=today();
+  const open=B.aircraft.flatMap(x=>{const xs=schedule(x);return B.steps.filter(s=>!s.ms&&!['done','na'].includes(sst(x,s))).map(s=>({a:x,s,who:ownerOf(x,s),d:xs&&stepDates(xs,s.id)}))});
+  const card=(id,name,role)=>{const mine=open.filter(o=>o.who===id).sort((p,q)=>(p.d?p.d.s:0)-(q.d?q.d.s:0));
+    const late=mine.filter(o=>o.d&&o.d.f<t0).length,crit=mine.filter(o=>o.d&&o.d.x.crit).length;
+    return `<div class="card"><header><div><h3>${esc(name)}</h3>${role?`<p class="note">${esc(role)}</p>`:''}</div><div class="bar">${mine.length} open${crit?` <span class="tag crit">${crit} critical</span>`:''}${late?` <span class="tag late">${late} past finish</span>`:''}${id?`<button class="x" data-editperson="${esc(id)}">Edit</button>`:''}</div></header>
+      ${mine.length?`<table class="stack"><thead><tr><th>Task</th><th>Aircraft</th><th>Dates</th><th>Status</th></tr></thead><tbody>${mine.slice(0,id?50:200).map(o=>`<tr><td data-l="Task"><button class="x" data-editstep="${esc(o.s.id)}" data-ship2="${esc(o.a.id)}" style="padding:0;text-align:left">${esc(o.s.t)}</button>${o.d&&o.d.x.crit?' <span class="tag crit">Critical</span>':''}</td><td data-l="Aircraft">${esc(o.a.name)}</td><td data-l="Dates">${o.d?fmtS(o.d.s)+' – '+fmtS(o.d.f):'—'}${o.d&&o.d.f<t0?' <span class="tag late">Late</span>':''}</td><td data-l="Status">${STEP_ST[sst(o.a,o.s)]}</td></tr>`).join('')}</tbody></table>`:'<p class="empty">No open tasks.</p>'}</div>`};
+  return `<div class="bar" style="margin-bottom:12px"><button class="btn pri sm" data-act="addPerson">+ Add person</button><span class="note">Assign people to tasks in Work breakdown (or in a task’s Edit form). Each person’s open tasks across every aircraft are listed here.</span></div>`+
+    (B.people.length?'':'<p class="empty">No people yet. Add your team, then assign them to tasks.</p>')+
+    [...B.people].sort((p,q)=>p.name.localeCompare(q.name)).map(p=>card(p.id,p.name,p.role)).join('')+
+    (B.aircraft.length?card('','Unassigned',''):'');
+}
+function editPerson(id,after){
+  const p=id?B.people.find(x=>x.id===id):{id:uid('p-'),name:'',role:''};
+  dialog(id?'Edit person':'Add person',[{k:'name',l:'Name',v:p.name,req:1},{k:'role',l:'Role (for example program manager, lead technician, avionics, QA)',v:p.role}],
+    o=>{if(!id&&B.people.some(x=>x.name.toLowerCase()===o.name.toLowerCase())){toast('That name is already on the team.');return false}mut(()=>{Object.assign(p,o);if(!id)B.people.push(p);if(after)after(p.id)},id?'Saved':o.name+' added')},
+    id?()=>mut(()=>{B.people=B.people.filter(x=>x.id!==id);const clr=o=>{if(o&&o.who===id)o.who=''};B.steps.forEach(clr);B.delivs.forEach(clr);B.aircraft.forEach(a=>{a.raid.forEach(clr);Object.values(a.steps).forEach(clr);Object.values(a.delivs).forEach(clr)})},'Removed; their tasks are now unassigned'):null);
+}
 function vSetup(){
   const a=cur();
   return `<div class="card"><header><h3>Aircraft</h3><button class="btn pri sm" data-act="addShip">+ Add aircraft</button></header>
@@ -652,9 +682,9 @@ function editStep(id,ph){
   const depBox=`<div class="fld"><label>Predecessors (finish-to-start: this step starts after these finish)</label><div class="deps">${B.phases.map(p=>{const ss=B.steps.filter(x=>x.ph===p.id&&x.id!==s.id);return ss.length?`<h4>${esc(p.name)}</h4>`+ss.map(x=>`<label><input type="checkbox" name="dep" value="${esc(x.id)}"${s.deps.includes(x.id)?' checked':''}> ${W[x.id]} ${esc(x.t)}</label>`).join(''):''}).join('')}</div></div>`;
   const fields=[{k:'t',l:'Step',v:s.t,req:1},{k:'ph',l:'Phase',type:'select',opts:phaseOpts(),v:s.ph},
     {k:'dur',l:'Duration (working days)',type:'number',v:s.dur,hint:s.est?'This duration is a planning assumption. Saving a value here marks it as your estimate.':'Use 0 for a milestone.'},
-    {k:'who',l:'Owner',v:s.who},{type:'html',html:depBox},{k:'n',l:'Notes for every aircraft',type:'area',v:s.n},{k:'lesson',l:'Lesson learned',type:'area',v:s.lesson}];
+    {k:'who',l:a?'Default owner for new aircraft':'Owner',type:'select',opts:personOpts(),v:s.who},{type:'html',html:depBox},{k:'n',l:'Notes for every aircraft',type:'area',v:s.n},{k:'lesson',l:'Lesson learned',type:'area',v:s.lesson}];
   if(id){const ds=B.delivs.filter(d=>d.step===s.id);fields.push({type:'html',html:`<div class="fld"><label>Deliverables due when this step finishes</label>${ds.length?`<ul style="margin:0;padding-left:20px">${ds.map(d=>`<li>${esc(d.t)}</li>`).join('')}</ul>`:'<span class="note">None yet.</span>'}<div><button type="button" class="btn sm" data-adddelivstep="${esc(s.id)}">+ Add a deliverable for this step</button></div><span class="note">Save your step changes first: this opens a new form.</span></div>`})}
-  if(a)fields.push({type:'html',html:`<h3 style="margin-top:6px">${esc(a.name)}</h3>`},{k:'st',l:'Status',type:'select',opts:Object.entries(STEP_ST),v:sst(a,s)},{k:'pct',l:'Percent complete (when in progress)',type:'number',max:100,v:as.pct??''},
+  if(a)fields.push({type:'html',html:`<h3 style="margin-top:6px">${esc(a.name)}</h3>`},{k:'awho',l:'Responsible on '+a.name,type:'select',opts:personOpts('Use the default owner'),v:as.who||''},{k:'st',l:'Status',type:'select',opts:Object.entries(STEP_ST),v:sst(a,s)},{k:'pct',l:'Percent complete (when in progress)',type:'number',max:100,v:as.pct??''},
     {k:'as',l:'Actual start',type:'date',v:as.as},{k:'af',l:'Actual finish',type:'date',v:as.af},{k:'date',l:'Committed date (flags the step when it passes)',type:'date',v:as.date},{k:'an',l:'Notes for '+a.name,type:'area',v:as.n});
   dialog(id?'Edit step':'Add step',fields,o=>{
     const deps=[...document.querySelectorAll('#dlgForm input[name=dep]:checked')].map(x=>x.value);
@@ -662,7 +692,7 @@ function editStep(id,ph){
     const dur=Math.max(0,Math.round(parseFloat(o.dur)||0));
     mut(()=>{
       const changed=dur!==+s.dur;Object.assign(s,{t:o.t,ph:o.ph,who:o.who,n:o.n,lesson:o.lesson,deps,dur,ms:dur===0});if(changed)s.est=false;if(!id)B.steps.push(s);
-      if(a){const x=a.steps[s.id]=Object.assign(a.steps[s.id]||{},{st:o.st,as:o.as,af:o.af,date:o.date,n:o.an,pct:o.pct===''?undefined:Math.min(100,Math.max(0,+o.pct))});if(o.st==='done'&&!x.af)x.af=isoD(today());if(o.st==='doing'&&!x.as)x.as=isoD(today())}
+      if(a){const x=a.steps[s.id]=Object.assign(a.steps[s.id]||{},{who:o.awho,st:o.st,as:o.as,af:o.af,date:o.date,n:o.an,pct:o.pct===''?undefined:Math.min(100,Math.max(0,+o.pct))});if(o.st==='done'&&!x.af)x.af=isoD(today());if(o.st==='doing'&&!x.as)x.as=isoD(today())}
     },id?'Step saved':'Step added');
   },id?()=>mut(()=>{B.steps=B.steps.filter(x=>x.id!==id);B.steps.forEach(x=>x.deps=x.deps.filter(d=>d!==id));B.aircraft.forEach(x=>delete x.steps[id])},'Step deleted'):null);
 }
@@ -690,14 +720,14 @@ function editShip(id){
 function editRaid(id){
   const a=cur();const r=id?a.raid.find(x=>x.id===id):{id:uid('r-'),type:'R',t:'',l:3,i:3,who:'',resp:'',due:'',st:'open',step:''};
   dialog(id?'Edit RAID entry':'Add RAID entry',[{k:'type',l:'Type',type:'select',opts:Object.entries(RAID_T),v:r.type},{k:'t',l:'Description',type:'area',v:r.t},
-    {k:'l',l:'Likelihood 1–5 (risks)',type:'number',min:1,max:5,v:r.l},{k:'i',l:'Impact 1–5 (risks)',type:'number',min:1,max:5,v:r.i},{k:'who',l:'Owner',v:r.who},
+    {k:'l',l:'Likelihood 1–5 (risks)',type:'number',min:1,max:5,v:r.l},{k:'i',l:'Impact 1–5 (risks)',type:'number',min:1,max:5,v:r.i},{k:'who',l:'Owner',type:'select',opts:personOpts(),v:r.who},
     {k:'resp',l:'Response, mitigation or decision detail',type:'area',v:r.resp},{k:'step',l:'Related step',type:'select',opts:stepOpts(),v:r.step},{k:'due',l:'Due',type:'date',v:r.due},{k:'st',l:'Status',type:'select',opts:[['open','Open'],['closed','Closed']],v:r.st}],
     o=>{if(!o.t){toast('Add a description.');return false}mut(()=>{Object.assign(r,o,{l:+o.l||0,i:+o.i||0});if(!id)a.raid.push(r)},id?'Entry saved':'Entry added')},
     id?()=>mut(()=>{a.raid=a.raid.filter(x=>x.id!==id)},'Entry deleted'):null);
 }
 function editDeliv(id,ph,step){
   const d=id?B.delivs.find(x=>x.id===id):{id:uid('d-'),t:'',ph:ph||B.phases[0]?.id||'',step:step||'',who:'',n:''};
-  dialog(id?'Edit deliverable':'Add deliverable',[{k:'t',l:'Deliverable',v:d.t,req:1},{k:'ph',l:'Phase',type:'select',opts:phaseOpts(),v:d.ph},{k:'step',l:'Due when this step finishes',type:'select',opts:stepOpts(),v:d.step},{k:'who',l:'Owner',v:d.who},{k:'n',l:'Notes',type:'area',v:d.n}],
+  dialog(id?'Edit deliverable':'Add deliverable',[{k:'t',l:'Deliverable',v:d.t,req:1},{k:'ph',l:'Phase',type:'select',opts:phaseOpts(),v:d.ph},{k:'step',l:'Due when this step finishes',type:'select',opts:stepOpts(),v:d.step},{k:'who',l:'Default owner',type:'select',opts:personOpts(),v:d.who},{k:'n',l:'Notes',type:'area',v:d.n}],
     o=>mut(()=>{Object.assign(d,o);if(!id)B.delivs.push(d)},id?'Deliverable saved':'Deliverable added'),
     id?()=>mut(()=>{B.delivs=B.delivs.filter(x=>x.id!==id);B.aircraft.forEach(x=>delete x.delivs[id])},'Deliverable deleted'):null);
 }
@@ -724,7 +754,7 @@ function printReport(){
     body+=`<h2>${esc(a.name)}: ${RAGN[h.rag]}</h2><p>${h.why.map(esc).join(' ')}</p>`;
     if(sc){body+=`<h2>Milestones</h2><table><tr><th>Milestone</th><th>Forecast</th><th>Baseline</th></tr>${B.steps.filter(s=>s.ms).map(s=>{const d=stepDates(sc,s.id),b=a.baseline&&a.baseline.dates[s.id];return `<tr><td>${esc(msName(s))}</td><td>${fmtD(d.f)}${sst(a,s)==='done'?' (done)':''}</td><td>${b?fmtD(parseD(b[1])):'—'}</td></tr>`}).join('')}</table>`;
       const nxt=B.steps.filter(s=>{const x=sc.S[s.id];return x&&!s.ms&&!['done','na'].includes(x.st)&&sc.date(x.es)<=new Date(today().getTime()+14*DAY)});
-      body+=`<h2>Work in the next two weeks</h2><table><tr><th>Step</th><th>Owner</th><th>Dates</th><th>Critical</th></tr>${nxt.map(s=>{const d=stepDates(sc,s.id);return `<tr><td>${esc(s.t)}</td><td>${esc(s.who)}</td><td>${fmtS(d.s)} – ${fmtS(d.f)}</td><td>${d.x.crit?'Yes':''}</td></tr>`}).join('')}</table>`}
+      body+=`<h2>Work in the next two weeks</h2><table><tr><th>Step</th><th>Owner</th><th>Dates</th><th>Critical</th></tr>${nxt.map(s=>{const d=stepDates(sc,s.id);return `<tr><td>${esc(s.t)}</td><td>${esc(pname(ownerOf(a,s)))}</td><td>${fmtS(d.s)} – ${fmtS(d.f)}</td><td>${d.x.crit?'Yes':''}</td></tr>`}).join('')}</table>`}
     if(h.late&&h.late.length)body+=`<h2>Parts past their order-by date</h2><table><tr><th>Part</th><th>Lead</th><th>Status</th></tr>${h.late.map(p=>`<tr><td>${esc(p.name)}</td><td>${esc(p.lead)} wk</td><td>${PART_ST[pst(a,p)]}</td></tr>`).join('')}</table>`;
     const open=a.raid.filter(x=>x.st!=='closed'&&(x.type==='I'||x.type==='R'));
     if(open.length)body+=`<h2>Open risks and issues</h2><table><tr><th>Type</th><th>Description</th><th>Score</th><th>Owner</th><th>Response</th></tr>${open.map(r=>`<tr><td>${RAID_T[r.type]}</td><td>${esc(r.t)}</td><td>${r.type==='R'?(r.l*r.i):''}</td><td>${esc(r.who)}</td><td>${esc(r.resp)}</td></tr>`).join('')}</table>`;
@@ -738,6 +768,8 @@ document.addEventListener('click',e=>{
   if(t.dataset.ship){ship=t.dataset.ship;lss(SHIPK,ship);render();return}
   if(t.dataset.tab){tab=t.dataset.tab;lss(TABK,tab);render();window.scrollTo(0,0);return}
   if(t.dataset.collapse){ui.collapsed[t.dataset.collapse]=!ui.collapsed[t.dataset.collapse];render();return}
+  if(t.dataset.ship2&&t.dataset.ship2!==ship){ship=t.dataset.ship2;lss(SHIPK,ship);render()}
+  if(t.dataset.editperson)return editPerson(t.dataset.editperson);
   if(t.dataset.editship)return editShip(t.dataset.editship);
   if(t.dataset.editstep)return editStep(t.dataset.editstep);
   if(t.dataset.addstep)return editStep(null,t.dataset.addstep);
@@ -750,6 +782,7 @@ document.addEventListener('click',e=>{
   if(t.dataset.delivlink){const a=cur(),id=t.dataset.delivlink,ad=a.delivs[id]||{};const v=prompt('Link to the document (for example a Google Drive link)',ad.link||'');if(v==null)return;mut(()=>{(a.delivs[id]=a.delivs[id]||{}).link=v.trim()});return}
   const act=t.dataset.act;if(!act)return;
   if(act==='addShip')return editShip();
+  if(act==='addPerson')return editPerson();
   if(act==='addPart')return editPart();
   if(act==='addStc')return editStc();
   if(act==='addRaid')return editRaid();
@@ -767,7 +800,15 @@ document.addEventListener('click',e=>{
 document.addEventListener('change',e=>{
   const t=e.target;
   if(t.dataset.ui){ui[t.dataset.ui]=t.type==='checkbox'?t.checked:t.value;if(t.dataset.ui==='zoom')lss('rsg-builds-zoom',t.value);render();return}
-  if(!B)return;const a=cur();if(!a)return;
+  if(!B)return;
+  if(t.classList.contains('who')){const attr=['data-stepwho','data-stepwhodef','data-delivwho'].find(k=>t.hasAttribute(k)),key=t.getAttribute(attr);
+    const apply=v=>{const a=cur();mut(()=>{
+      if(attr==='data-stepwhodef'){B.steps.find(s=>s.id===key).who=v}
+      else if(attr==='data-stepwho'){const s=B.steps.find(x=>x.id===key),o=a.steps[key]=a.steps[key]||{};o.who=v===s.who?'':(v||(s.who?'-':''))}
+      else{(a.delivs[key]=a.delivs[key]||{}).who=v}},v?pname(v)+' is responsible':'Unassigned')};
+    if(t.value==='__new'){render();editPerson(null,id=>{const a=cur();if(attr==='data-stepwhodef')B.steps.find(s=>s.id===key).who=id;else if(attr==='data-stepwho')(a.steps[key]=a.steps[key]||{}).who=id;else (a.delivs[key]=a.delivs[key]||{}).who=id});return}
+    apply(t.value);return}
+  const a=cur();if(!a)return;
   if(t.dataset.stepst){const id=t.dataset.stepst;mut(()=>{const o=a.steps[id]=a.steps[id]||{};o.st=t.value;if(t.value==='done'&&!o.af)o.af=isoD(today());if(t.value==='doing'&&!o.as)o.as=isoD(today())})}
   else if(t.dataset.partst){const id=t.dataset.partst;mut(()=>{(a.parts[id]=a.parts[id]||{}).st=t.value})}
   else if(t.dataset.partpo){const id=t.dataset.partpo;(a.parts[id]=a.parts[id]||{}).po=t.value.trim();save()}
