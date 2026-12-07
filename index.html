@@ -140,6 +140,8 @@ dialog.pdlg{width:min(1040px,calc(100vw - 24px));max-height:calc(100dvh - 24px)}
 .pd-day .btn{min-height:32px;padding:0 10px;font-size:18px;line-height:1}
 .pd-acts{display:flex;gap:6px;flex-wrap:wrap}
 #pdMail{margin:12px 20px 0}
+#pdMailT{min-height:260px}
+.mail textarea{white-space:pre-wrap}
 .pd-body{display:grid;grid-template-columns:minmax(0,1.9fr) minmax(0,1fr);gap:20px;padding:14px 20px 22px}
 .pd-sum{font-size:14px;color:var(--mute);margin-bottom:6px}
 .pd-list,.pd-late{list-style:none;margin:0;padding:0}
@@ -151,9 +153,10 @@ dialog.pdlg{width:min(1040px,calc(100vw - 24px));max-height:calc(100dvh - 24px)}
 .pd-side h3{font-size:14px;color:var(--ink);margin:0 0 6px}
 .pd-side h4{font-size:13px;margin:10px 0 2px;color:var(--ink);font-weight:650;display:flex;justify-content:space-between}
 .pd-side h4 span{font-weight:500;color:var(--mute)}
-.pd-side ul{margin:0;padding:0 0 0 14px}
-.pd-side li{margin:2px 0;line-height:1.35}
-.pd-side li.H::marker{color:var(--hi)}
+.pd-side ul{margin:0;padding:0}
+.pd-side li{margin:3px 0;line-height:1.35;list-style:none;position:relative;padding-left:12px}
+.pd-side li::before{content:'';position:absolute;left:0;top:.5em;width:5px;height:5px;border-radius:50%;background:var(--mute)}
+.pd-side li.H::before{background:var(--hi)}
 .pd-side .tt{font-size:13px;font-weight:500;color:var(--ink);display:inline}
 @media(max-width:700px){.pd-body{grid-template-columns:minmax(0,1fr)}.pd-top h2{font-size:24px}}
 .pc header{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin-bottom:8px}
@@ -857,7 +860,10 @@ let dSel=Math.max(0,todayIdx());
 const mails={};
 function firstName(w){if(/team|crew|group|dept|department|staff|squad|all|&|,|\/| and /i.test(w))return w;const p=w.trim().split(/\s+/);return p.length<=3?p[0]:w}
 function joinList(a){return a.length<2?a.join(''):a.length===2?a[0]+' and '+a[1]:a.slice(0,-1).join('; ')+'; and '+a[a.length-1]}
-function item(t,notes,me){let s=(hasRef(t)?t.ref+' ':'')+t.title.replace(/[.\s]+$/,'');const ex=[];{const co=owners(t).filter(o=>o!==me&&o!==UNASSIGNED);if(co.length)ex.push('with '+joinList(co))}if(t.pri==='H')ex.push('high priority');if(t.st==='blocked')ex.push('currently marked blocked');if(t.st==='doing')ex.push('already in progress');{const g=stage(t);if(isPrior(t))ex.push('must be done before customer arrival');if(g==='parts')ex.push(t.eta?'parts expected '+etaS(t)+(etaLate(t)?', after this day':'')+', please confirm with Parts':'waiting on parts with no delivery date yet, please get one from Parts');if(g==='qc')ex.push('needs QC or an ops check');if(g==='vendor')ex.push('with the vendor, please follow up');if(g==='trouble')ex.push('troubleshooting');const p=pre(t);if(p&&p.st!=='done')ex.push('do after '+(hasRef(p)?p.ref+' ':'')+p.title.replace(/[.\s]+$/,''))}if(notes&&t.notes)ex.push(t.notes.replace(/[.\s]+$/,''));return ex.length?s+' ('+ex.join('; ')+')':s}
+function itemParts(t,notes,me){let s=(hasRef(t)?t.ref+' ':'')+t.title.replace(/[.\s]+$/,'');const ex=[];{const co=owners(t).filter(o=>o!==me&&o!==UNASSIGNED);if(co.length)ex.push('with '+joinList(co))}if(t.pri==='H')ex.push('high priority');if(t.st==='blocked')ex.push('currently marked blocked');if(t.st==='doing')ex.push('already in progress');{const g=stage(t);if(isPrior(t))ex.push('must be done before customer arrival');if(g==='parts')ex.push(t.eta?'parts expected '+etaS(t)+(etaLate(t)?' (after this day)':'')+', please confirm with Parts':'waiting on parts with no delivery date yet, please get one from Parts');if(g==='qc')ex.push('needs QC or an ops check');if(g==='vendor')ex.push('with the vendor, please follow up');if(g==='trouble')ex.push('troubleshooting');const p=pre(t);if(p&&p.st!=='done')ex.push('do after '+(hasRef(p)?p.ref+' ':'')+p.title.replace(/[.\s]+$/,''))}if(stage(t)==='parts'&&t.pn)ex.push('part number '+t.pn);if(notes&&t.notes)ex.push('notes: '+t.notes.replace(/[.\s]+$/,''));return {s,ex}}
+function item(t,notes,me){const {s,ex}=itemParts(t,notes,me);return ex.length?s+' ('+ex.join('; ')+')':s}
+const cap1=x=>x.charAt(0).toUpperCase()+x.slice(1);
+function bullet(t,notes,me,suffix=''){const {s,ex}=itemParts(t,notes,me);return '• '+s+suffix+ex.map(e=>'\n    – '+cap1(e)).join('')}
 function email(who,i){
   const notes=$('incNotes').checked,carry=$('incCarry').checked;
   const mine=S.tasks.filter(t=>hasOwner(t,who));
@@ -865,13 +871,13 @@ function email(who,i){
   const open=today.filter(t=>t.st!=='done'),done=today.filter(t=>t.st==='done');
   const late=carry?mine.filter(t=>t.day!=null&&t.day<i&&t.st!=='done').sort((a,b)=>a.day-b.day||PR[a.pri]-PR[b.pri]):[];
   const name=who===UNASSIGNED?'team':firstName(who);
-  let s=`Hi ${name}, here is your assignment for ${fmtL(i)}. `;
-  if(open.length)s+=(open.length===1?'Today please complete: ':`Today please complete these ${open.length} items: `)+joinList(open.map(t=>item(t,notes,who)))+'. ';
-  else s+='You have no new tasks scheduled today. ';
-  if(late.length)s+=`Still open from earlier this week: ${joinList(late.map(t=>item(t,notes,who)+', from '+dayDate(t.day).toLocaleDateString('en-US',{weekday:'long'})))}. Please finish ${late.length===1?'that':'those'} first if you can. `;
-  if(done.length)s+=`Thanks for already finishing ${joinList(done.map(t=>t.title.replace(/[.\s]+$/,'')))}. `;
-  s+=`Please reply by end of day with what got done, and let me know right away if anything is holding you up.`;
-  s+=' Thanks!';
+  const L=[`Hi ${name},`,'',`Here is your tasking for ${fmtL(i)}.`,''];
+  if(open.length){L.push(`Today (${open.length}):`);open.forEach(t=>L.push(bullet(t,notes,who)))}
+  else L.push('No new tasks scheduled today.');
+  if(late.length){L.push('',`Still open from earlier this week (${late.length}), please finish ${late.length===1?'this':'these'} first if you can:`);late.forEach(t=>L.push(bullet(t,notes,who,' (from '+dayDate(t.day).toLocaleDateString('en-US',{weekday:'long'})+')')))}
+  if(done.length){L.push('','Already finished, thank you:');done.forEach(t=>L.push('• '+t.title.replace(/[.\s]+$/,'')))}
+  L.push('','Please reply by end of day with what got done, and let me know right away if anything is holding you up.','','Thanks!');
+  const s=L.join('\n');
   return s;
 }
 function dayLi(t,drag){return `<li class="${t.st}"${drag?` data-drag="${esc(t.id)}"`:''}><input type="checkbox" data-done="${esc(t.id)}" ${t.st==='done'?'checked':''} aria-label="Mark done"><div><button class="tt" data-edit="${esc(t.id)}">${esc(t.title)}</button><div class="meta" style="grid-column:auto">${hasRef(t)?'<span class="chip">'+esc(t.ref)+'</span>':''}${t.pri==='H'?'<span class="tag H">High</span>':''}${t.st==='blocked'?'<span class="tag blocked">Blocked</span>':''}${t.st==='doing'?'<span class="tag doing">In progress</span>':''}${stageTag(t)}${t.st!=='done'&&stage(t)==='ready'?'<span class="tag st-ready">Ready</span>':''}${t.notes?'<span>'+esc(t.notes)+'</span>':''}</div></div></li>`}
@@ -916,7 +922,7 @@ $('pdClose').onclick=()=>$('pDlg').close();
 $('pDlg').addEventListener('close',()=>{pdWho=null});
 $('pdPrev').onclick=()=>{if(dSel>0){dSel--;render()}};
 $('pdNext').onclick=()=>{if(dSel<4){dSel++;render()}};
-$('pdMsg').onclick=()=>{$('pdMailT').value=email(pdWho,dSel);$('pdMail').classList.remove('hide');$('pdMailT').focus()};
+$('pdMsg').onclick=()=>{$('pdMailT').value=email(pdWho,dSel);$('pdMail').classList.remove('hide');$('pdMailT').focus({preventScroll:true});$('pdMailT').setSelectionRange(0,0);$('pdMailT').scrollTop=0};
 $('pdMailX').onclick=()=>$('pdMail').classList.add('hide');
 $('pdCopy').onclick=()=>copyText($('pdMailT').value,$('pdMailT'));
 $('pdEmail').onclick=()=>{location.href='mailto:?subject='+encodeURIComponent('Tasking for '+fmtL(dSel))+'&body='+encodeURIComponent($('pdMailT').value)};
@@ -1114,7 +1120,7 @@ $('eCancel').onclick=()=>$('dlg').close();
 $('eDel').onclick=()=>{const id=edId;$('dlg').close();mut(()=>{S.tasks=S.tasks.filter(t=>t.id!==id)},'Task deleted')};
 
 /* ---------- app updates (website only) ---------- */
-const APP_VER='2026-12-06.12';
+const APP_VER='2026-12-07.1';
 async function verCheck(){
   if(window.claude||location.protocol==='file:')return;
   try{const r=await fetch(location.pathname,{cache:'no-store'});if(!r.ok)return;const m=(await r.text()).match(/const APP_VER='([^']+)'/);
