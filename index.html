@@ -104,7 +104,10 @@ body.dragging,body.dragging *{cursor:grabbing!important;-webkit-user-select:none
 }
 
 .col h3 small{font-size:13px;color:var(--mute);font-weight:600;white-space:nowrap}
-.card{background:var(--card);border:1px solid var(--line);border-radius:10px;box-shadow:0 1px 2px rgba(15,23,42,.04);padding:8px 10px;margin-bottom:8px;display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 8px;cursor:grab}
+.card.ins-b::before,.card.ins-a::after{content:'';position:absolute;left:0;right:0;height:3px;border-radius:2px;background:var(--acc);pointer-events:none}
+.card.ins-b::before{top:-6px}
+.card.ins-a::after{bottom:-6px}
+.card{position:relative;background:var(--card);border:1px solid var(--line);border-radius:10px;box-shadow:0 1px 2px rgba(15,23,42,.04);padding:8px 10px;margin-bottom:8px;display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 8px;cursor:grab}
 .card.H{border-left:4px solid #f2b37a}
 .card.done .tt{text-decoration:line-through;color:var(--mute)}
 .card.blocked{border-color:#f3b9b3}
@@ -605,6 +608,8 @@ const STO={ready:0,qc:0,trouble:1,vendor:1,parts:2,after:3};
 const RXS={prior:/prior to customer|before customer (arrival|visit)|prior to arrival/i,after:/after acceptance|post acceptance|not within customer acceptance/i,parts:/on order|parts? ordered|ordering new|waiting on part|awaiting part|part required|request given .*parts|\bordered\b|replacement required|missing .*hardware|arrival mid/i,vendor:/bell rep|hensoldt|wescam|aerodynamics|aerodesign|vendor/i,qc:/awaiting qc|\bqc\b|ops check|requires .*check|\bverify\b/i,trouble:/troubleshoot|research|\bwip\b|checking|investigat|working/i};
 function autoStage(t){const s=t.notes||'';if(RXS.after.test(s)&&!RXS.prior.test(s))return 'after';for(const k of ['parts','vendor','qc','trouble'])if(RXS[k].test(s))return k;return 'ready'}
 const stage=t=>t.stg||autoStage(t);
+const seqK=t=>t.ord!=null?t.ord:1e6+PR[t.pri]*1e3;
+const seqCmp=(a,b)=>seqK(a)-seqK(b);
 const etaD=t=>{if(!t.eta)return null;const [y,m,d]=t.eta.split('-').map(Number);return new Date(y,m-1,d)};
 const etaS=t=>{const d=etaD(t);return d?d.toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric'}):''};
 const etaLate=t=>{const d=etaD(t);return !!d&&t.st!=='done'&&stage(t)==='parts'&&t.day!=null&&t.day<5&&d>dayDate(t.day)};
@@ -649,7 +654,7 @@ function plan(only){
     let d=-1;const ok=[];for(let k=e;k<5;k++)if(os.every((o,j)=>Ls[j][k]<cap[o]))ok.push(k);
     if(ok.length)d=(t.pri==='H'||isPrior(t))?ok[0]:ok.reduce((m,k)=>G[k]<G[m]?k:m,ok[0]);
     if(d<0){d=e;for(let k=e;k<5;k++)if(L[k]<L[d])d=k}
-    t.day=d;Ls.forEach(x=>x[d]++);G[d]++;n++;
+    t.day=d;delete t.ord;Ls.forEach(x=>x[d]++);G[d]++;n++;
   }
   return n;
 }
@@ -675,7 +680,7 @@ function spreadOld(only){
   let n=0;
   for(const k in by){
     const load=[0,0,0,0,0];by[k].forEach(t=>{if(t.day!=null)load[t.day]++});
-    by[k].filter(t=>t.day==null&&t.st!=='done'&&(!only||only.has(t.id))).sort((a,b)=>PR[a.pri]-PR[b.pri]).forEach(t=>{let m=0;for(let i=1;i<5;i++)if(load[i]<load[m])m=i;t.day=m;load[m]++;n++});
+    by[k].filter(t=>t.day==null&&t.st!=='done'&&(!only||only.has(t.id))).sort((a,b)=>PR[a.pri]-PR[b.pri]).forEach(t=>{let m=0;for(let i=1;i<5;i++)if(load[i]<load[m])m=i;t.day=m;delete t.ord;load[m]++;n++});
   }
   return n;
 }
@@ -847,7 +852,7 @@ function renderBoard(){
   const list=S.tasks.filter(t=>!bWho||hasOwner(t,bWho));
   renderAttn();
   const col=c=>{
-    const all=list.filter(t=>(t.day??null)===c),ts=all.filter(t=>t.st!=='done').sort((a,b)=>PR[a.pri]-PR[b.pri]);
+    const all=list.filter(t=>(t.day??null)===c),ts=all.filter(t=>t.st!=='done').sort(seqCmp);
     const fin=all.length-ts.length;
     const d=fin;const side=c==null||c===LATER;
     return `<div class="col" data-col="${c??'u'}" data-drop="${c??'u'}"><div class="ch"><h3>${esc(dayName(c))}<small>${side?(c===LATER?'after acceptance · ':'')+ts.length:esc(fmtS(c).split(', ')[1]||'')+' · '+d+'/'+all.length}</small></h3>${fin?`<p class="note fin">${fin} finished · on the Master list</p>`:''}</div><div class="cards">${ts.map(cardHTML).join('')||'<div class="empty">'+(c==null?'Nothing waiting':c===LATER?'Nothing parked':fin?'All done':'Drop tasks here')+'</div>'}</div></div>`;
@@ -869,9 +874,9 @@ function bullet(t,notes,me,suffix=''){const {s,ex}=itemParts(t,notes,me);return 
 function email(who,i){
   const notes=$('incNotes').checked,carry=$('incCarry').checked;
   const mine=S.tasks.filter(t=>hasOwner(t,who));
-  const today=mine.filter(t=>t.day===i).sort((a,b)=>PR[a.pri]-PR[b.pri]);
+  const today=mine.filter(t=>t.day===i).sort(seqCmp);
   const open=today.filter(t=>t.st!=='done'),done=today.filter(t=>t.st==='done');
-  const late=carry?mine.filter(t=>t.day!=null&&t.day<i&&t.st!=='done').sort((a,b)=>a.day-b.day||PR[a.pri]-PR[b.pri]):[];
+  const late=carry?mine.filter(t=>t.day!=null&&t.day<i&&t.st!=='done').sort((a,b)=>a.day-b.day||seqCmp(a,b)):[];
   const name=who===UNASSIGNED?'team':firstName(who);
   const L=[`Hi ${name},`,'',`Here is your tasking for ${fmtL(i)}.`,''];
   if(open.length){L.push(`Today (${open.length}):`);open.forEach(t=>L.push(bullet(t,notes,who)))}
@@ -890,7 +895,7 @@ function renderDaily(){
   if(!ps.length){$('people').innerHTML=`<p class="empty">No one has tasks on ${esc(fmtL(dSel))}. Move tasks onto this day from the Board or the Master list.</p>`;return}
   const li=t=>dayLi(t,true);
   $('people').innerHTML=ps.map(p=>{
-    const all=S.tasks.filter(t=>hasOwner(t,p)&&t.day===dSel),ts=all.filter(t=>t.st!=='done').sort((a,b)=>PR[a.pri]-PR[b.pri]);
+    const all=S.tasks.filter(t=>hasOwner(t,p)&&t.day===dSel),ts=all.filter(t=>t.st!=='done').sort(seqCmp);
     const late=carry?S.tasks.filter(t=>hasOwner(t,p)&&t.day!=null&&t.day<dSel&&t.st!=='done'):[];
     const d=all.length-ts.length;const k=p+'|'+dSel;
     return `<article class="pc"><header><h3><button class="pname" data-person="${esc(p)}" title="Open ${esc(p)}’s tasking">${esc(p)}</button></h3><small>${d}/${all.length} done${late.length?' · '+late.length+' carried over':''}</small></header>
@@ -904,8 +909,8 @@ function renderDaily(){
 
 /* ---------- one person's tasking ---------- */
 let pdWho=null,printWho=null;
-function personDay(p,i){const all=S.tasks.filter(t=>hasOwner(t,p)&&t.day===i);return {all,open:all.filter(t=>t.st!=='done').sort((a,b)=>PR[a.pri]-PR[b.pri])}}
-function personLate(p,i){return $('incCarry').checked?S.tasks.filter(t=>hasOwner(t,p)&&t.day!=null&&t.day<i&&t.st!=='done').sort((a,b)=>a.day-b.day||PR[a.pri]-PR[b.pri]):[]}
+function personDay(p,i){const all=S.tasks.filter(t=>hasOwner(t,p)&&t.day===i);return {all,open:all.filter(t=>t.st!=='done').sort(seqCmp)}}
+function personLate(p,i){return $('incCarry').checked?S.tasks.filter(t=>hasOwner(t,p)&&t.day!=null&&t.day<i&&t.st!=='done').sort((a,b)=>a.day-b.day||seqCmp(a,b)):[]}
 function renderPerson(){
   const p=pdWho,i=dSel;if(p==null)return;
   const {all,open}=personDay(p,i),late=personLate(p,i),done=all.length-open.length;
@@ -950,7 +955,7 @@ function renderMaster(){
   const q=$('mQ').value.trim().toLowerCase(),st=$('mSt').value;
   let rows=S.tasks.filter(t=>(!mw||hasOwner(t,mw))&&(!md||(md==='u'?t.day==null:t.day===+md))&&(!st||(st==='open'?t.st!=='done':t.st===st))&&(!mg||stage(t)===mg)&&(!q||(t.title+' '+(t.ref||'')+' '+t.who+' '+t.notes+' '+(t.pn||'')).toLowerCase().includes(q)));
   const key={day:t=>t.day??9,who:t=>(t.who||'~').toLowerCase(),pri:t=>PR[t.pri],st:t=>['blocked','doing','todo','done'].indexOf(t.st),title:t=>t.title.toLowerCase(),ref:t=>t.ref&&t.ref!=='-'?t.ref:'~',stg:t=>STO[stage(t)]}[sortK];
-  rows.sort((a,b)=>{const x=key(a),y=key(b);return (typeof x==='string'?x.localeCompare(y,undefined,{numeric:true}):x-y)*sortD||PR[a.pri]-PR[b.pri]});
+  rows.sort((a,b)=>{const x=key(a),y=key(b);return (typeof x==='string'?x.localeCompare(y,undefined,{numeric:true}):x-y)*sortD||seqCmp(a,b)});
   mRows=rows;
   $('mCount').textContent=`Showing ${rows.length} of ${S.tasks.length} tasks. Changes here update the Board and Daily assignments.`;
   const sel=(id,f,opts,v)=>`<select data-f="${f}" data-id="${esc(id)}" aria-label="${f}">${opts.map(([k,l])=>`<option value="${k}" ${String(k)===String(v)?'selected':''}>${esc(l)}</option>`).join('')}</select>`;
@@ -1107,7 +1112,7 @@ $('ed').addEventListener('submit',e=>{
   e.preventDefault();const title=$('eT').value.trim();if(!title){$('eT').focus();return}
   const v={eta:$('eEta').value,pn:$('ePn').value.trim(),stg:$('eG').value,after:$('eA').value,title,who:(addPick(),edSel.join(', ')),day:$('eD').value==='u'?null:+$('eD').value,pri:$('eP').value,st:$('eS').value,notes:$('eN').value.trim()};
   $('dlg').close();
-  if(edId)mut(()=>{const t=task(edId);if(v.day!==(t.day??null))v.pin=true;if(v.after!==(t.after||'')){v.noLink=!v.after;v.autoLink=false}Object.assign(t,v)});else mut(()=>S.tasks.push({id:newId(),...v}),'Task added');
+  if(edId)mut(()=>{const t=task(edId);if(v.day!==(t.day??null)){v.pin=true;delete t.ord}if(v.after!==(t.after||'')){v.noLink=!v.after;v.autoLink=false}Object.assign(t,v)});else mut(()=>S.tasks.push({id:newId(),...v}),'Task added');
 });
 $('eTeamBtn').onclick=()=>{const h=$('eTeam').classList.toggle('hide');$('eTeamBtn').setAttribute('aria-expanded',String(!h));$('eTeamBtn').textContent=h?'Edit team':'Done editing team';if(!h)$('eTeam').innerHTML=teamRows()};
 document.addEventListener('change',e=>{const el=e.target;if(el.dataset&&el.dataset.ren!=null){const a=el.dataset.ren,b=el.value.trim();if(!b){el.value=a;return}renamePerson(a,b)}});
@@ -1122,7 +1127,7 @@ $('eCancel').onclick=()=>$('dlg').close();
 $('eDel').onclick=()=>{const id=edId;$('dlg').close();mut(()=>{S.tasks=S.tasks.filter(t=>t.id!==id)},'Task deleted')};
 
 /* ---------- app updates (website only) ---------- */
-const APP_VER='2026-12-07.1';
+const APP_VER='2026-12-07.2';
 async function verCheck(){
   if(window.claude||location.protocol==='file:')return;
   try{const r=await fetch(location.pathname,{cache:'no-store'});if(!r.ok)return;const m=(await r.text()).match(/const APP_VER='([^']+)'/);
@@ -1161,7 +1166,7 @@ document.addEventListener('click',e=>{
 document.addEventListener('change',e=>{
   const el=e.target;
   if(el.dataset.done){const id=el.dataset.done;mut(()=>{const t=task(id);t.st=el.checked?'done':'todo'},el.checked?'Done · moved to the Master list':'Marked not done');return}
-  if(el.dataset.f){const id=el.dataset.id,f=el.dataset.f;mut(()=>{const t=task(id);if(f==='day'){t.day=el.value==='u'?null:+el.value;t.pin=true}else t[f]=el.value});return}
+  if(el.dataset.f){const id=el.dataset.id,f=el.dataset.f;mut(()=>{const t=task(id);if(f==='day'){const nd=el.value==='u'?null:+el.value;if(nd!==(t.day??null))delete t.ord;t.day=nd;t.pin=true}else t[f]=el.value});return}
   if(el.dataset.role!=null){const i=+el.dataset.role;if(el.value)roles=roles.map(r=>r===el.value?'':r);roles[i]=el.value;renderImport()}
 });
 document.addEventListener('input',e=>{if(e.target.dataset.mt)mails[e.target.dataset.mt]=e.target.value;if(e.target.dataset.cm!=null){(S.draft??={})[e.target.dataset.cm]=e.target.value}});
@@ -1225,12 +1230,24 @@ $('clearAll').onclick=()=>{if(!S.tasks.length)return;mut(()=>{S.tasks=[]},'All t
 
 /* drag and drop on board */
 /* ---------- drag tasks onto days (mouse, pen and touch) ---------- */
-const DG={p:null,id:null,src:null,x:0,y:0,sx:0,sy:0,on:false,timer:null,over:null,raf:0,eatClick:0};
+const DG={p:null,id:null,src:null,x:0,y:0,sx:0,sy:0,on:false,timer:null,over:null,raf:0,eatClick:0,ins:null,mark:null};
+function dgIns(tg){
+  if(DG.mark){DG.mark.classList.remove('ins-b','ins-a');DG.mark=null}DG.ins=null;
+  if(!tg||!tg.classList.contains('col')||!tg.closest('#boardGrid'))return;
+  const cs=[...tg.querySelectorAll('.card[data-id]')].filter(c=>c.dataset.id!==DG.id).map(c=>({c,r:c.getBoundingClientRect()}));
+  let before=null,after=null;
+  const same=cs.filter(o=>DG.x>=o.r.left-4&&DG.x<=o.r.right+4);
+  if(same.length){before=same.find(o=>DG.y<o.r.top+o.r.height/2)||null;if(!before)after=same[same.length-1]}
+  else if(cs.length)after=cs[cs.length-1];
+  if(before){DG.ins={before:before.c.dataset.id};DG.mark=before.c;before.c.classList.add('ins-b')}
+  else if(after){const i=cs.indexOf(after),nx=cs[i+1];DG.ins={before:nx?nx.c.dataset.id:null};DG.mark=after.c;after.c.classList.add('ins-a')}
+  else DG.ins={before:null};
+}
 function dgEnd(){
   clearTimeout(DG.timer);cancelAnimationFrame(DG.raf);
-  if(DG.src)DG.src.classList.remove('lift');if(DG.over)DG.over.classList.remove('over');
+  if(DG.src)DG.src.classList.remove('lift');if(DG.over)DG.over.classList.remove('over');if(DG.mark)DG.mark.classList.remove('ins-b','ins-a');
   $('ghost').style.display='none';document.body.classList.remove('dragging');
-  Object.assign(DG,{p:null,id:null,src:null,on:false,timer:null,over:null,raf:0});
+  Object.assign(DG,{p:null,id:null,src:null,on:false,timer:null,over:null,raf:0,ins:null,mark:null});
 }
 function dgStart(){
   const t=task(DG.id);if(!t){dgEnd();return}
@@ -1244,6 +1261,7 @@ function dgMove(){
   const el=document.elementFromPoint(DG.x,DG.y),tg=el&&el.closest('[data-drop]');
   if(tg!==DG.over){if(DG.over)DG.over.classList.remove('over');DG.over=tg;if(tg)tg.classList.add('over')}
   const t=task(DG.id);if(t)g.querySelector('small').textContent=tg?'→ '+dayShort(tg.dataset.drop==='u'?null:+tg.dataset.drop):dayShort(t.day??null);
+  dgIns(tg);if(t&&DG.ins){const day=tg.dataset.drop==='u'?null:+tg.dataset.drop,col=S.tasks.filter(x=>x!==t&&(x.day??null)===day&&x.st!=='done').sort(seqCmp);let at=DG.ins.before?col.findIndex(x=>x.id===DG.ins.before):col.length;if(at<0)at=col.length;g.querySelector('small').textContent+=' · position '+(at+1)}
 }
 function dgScroll(){
   if(!DG.on)return;const E=60,v=8;let dy=0;
@@ -1270,9 +1288,16 @@ document.addEventListener('pointerup',e=>{
   if(e.pointerId!==DG.p)return;
   if(!DG.on){dgEnd();return}
   DG.x=e.clientX;DG.y=e.clientY;dgMove();
-  const tg=DG.over,id=DG.id;DG.eatClick=Date.now();dgEnd();
-  if(!tg)return;const day=tg.dataset.drop==='u'?null:+tg.dataset.drop,t=task(id);
-  if(t&&(t.day??null)!==day)mut(()=>{t.day=day;t.pin=true},'Moved to '+dayShort(day));
+  const tg=DG.over,id=DG.id,ins=DG.ins;DG.eatClick=Date.now();dgEnd();
+  if(!tg)return;const day=tg.dataset.drop==='u'?null:+tg.dataset.drop,t=task(id);if(!t)return;
+  const moved=(t.day??null)!==day;
+  if(ins){
+    const col=S.tasks.filter(x=>x!==t&&(x.day??null)===day&&x.st!=='done').sort(seqCmp);
+    let at=ins.before?col.findIndex(x=>x.id===ins.before):col.length;if(at<0)at=col.length;
+    const cur=S.tasks.filter(x=>(x.day??null)===day&&x.st!=='done').sort(seqCmp);
+    if(!moved&&cur.indexOf(t)===at)return;
+    mut(()=>{col.splice(at,0,t);col.forEach((x,k)=>{x.ord=k});t.day=day;t.pin=true},moved?'Moved to '+dayShort(day)+', position '+(at+1):'Moved to position '+(at+1));
+  }else if(moved)mut(()=>{t.day=day;t.pin=true;delete t.ord},'Moved to '+dayShort(day));
 });
 document.addEventListener('pointercancel',e=>{if(e.pointerId===DG.p)dgEnd()});
 document.addEventListener('touchmove',e=>{if(DG.on)e.preventDefault()},{passive:false});
@@ -1294,7 +1319,7 @@ function pHead(title,sub){
   const done=S.tasks.filter(t=>t.st==='done').length;
   return `<header class="pa-h"><div><h1>Five-day work plan · ${esc(title)}</h1><p>${esc(sub)}</p></div><div class="pa-k">DAYS: ${dueInfo().n} · until ${esc(dueInfo().lbl)}<br>${done} of ${S.tasks.length} done</div></header>`;
 }
-const pOrder=(a,b)=>(a.st==='done')-(b.st==='done')||PR[a.pri]-PR[b.pri];
+const pOrder=(a,b)=>(a.st==='done')-(b.st==='done')||seqCmp(a,b);
 function printBoard(land){
   const list=S.tasks.filter(t=>!bWho||hasOwner(t,bWho));
   const col=c=>{const all=list.filter(t=>(t.day??null)===c),ts=all.filter(t=>t.st!=='done').sort(pOrder);return `<section class="pa-col"><h2>${esc(c==null?'Unscheduled':c===LATER?'Later (after acceptance)':fmtS(c))} <span>${all.length-ts.length}/${all.length} done</span></h2>${ts.map(t=>pTask(t)).join('')||'<p class="pa-e">Nothing</p>'}</section>`};
