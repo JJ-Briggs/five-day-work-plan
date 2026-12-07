@@ -670,7 +670,13 @@ function importText(txt){
   if(d&&Array.isArray(d.aircraft)&&Array.isArray(d.steps)){if(!confirm('This is a full backup. Replace everything here with it?'))return;mut(()=>{B=upgrade(d)},'Backup restored');return}
   const K=['phases','steps','stcs','parts','delivs'];
   if(!d||!K.some(k=>Array.isArray(d[k]))){toast('That isn’t a template or backup.');return}
-  mut(()=>{for(const k of K)for(const it of d[k]||[]){if(!it||!it.id)continue;const ex=B[k].find(x=>x.id===it.id);if(ex)Object.assign(ex,it);else B[k].push(clone(it))}upgrade(B)},null);
+  const nrm=v=>String(v||'').toUpperCase().replace(/[^A-Z0-9]/g,''),remap={};
+  const findStc=it=>B.stcs.find(x=>x.id===it.id)||(nrm(it.no)&&B.stcs.find(x=>nrm(x.no)===nrm(it.no)))||B.stcs.find(x=>!nrm(x.no)&&(it.aka||[]).some(w=>x.title.toLowerCase().includes(w)));
+  mut(()=>{for(const k of K)for(const it of d[k]||[]){if(!it||!it.id)continue;
+    if(k==='stcs'){const ex=findStc(it);if(!ex){B.stcs.push(clone(it));continue}remap[it.id]=ex.id;
+      if(ex.id===it.id)Object.assign(ex,it);else for(const f of ['no','title','holder','covers','src','aka'])if(!ex[f]||(f==='no'))ex[f]=it[f]??ex[f];continue}
+    if(k==='parts'&&remap[it.stc])it.stc=remap[it.stc];
+    const ex=B[k].find(x=>x.id===it.id);if(ex)Object.assign(ex,it);else B[k].push(clone(it))}upgrade(B)},null);
   toast('Imported '+K.filter(k=>(d[k]||[]).length).map(k=>(d[k]||[]).length+' '+({phases:'phases',steps:'steps',stcs:'STCs',parts:'parts',delivs:'deliverables'})[k]).join(', ')+'.');
 }
 
