@@ -63,7 +63,7 @@ main{padding-top:16px;padding-bottom:60px}
 .cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:14px}
 .row{display:grid;grid-template-columns:150px minmax(0,1fr) auto;gap:6px 12px;align-items:start;padding:10px 14px;border-top:1px solid var(--line)}
 .row.done .tt{text-decoration:line-through;color:var(--mute)}
-.row.na{opacity:.55}
+.row.na{opacity:.55}.row.sub{background:linear-gradient(90deg,var(--panel) 0 4px,transparent 4px)}
 .tt{font-weight:600}
 .meta{font-size:13px;color:var(--mute);margin-top:2px;overflow-wrap:anywhere}
 .lesson{font-size:13px;margin-top:4px;padding:4px 8px;border-left:3px solid var(--hi);background:var(--hisoft);border-radius:0 6px 6px 0}
@@ -475,7 +475,15 @@ function render(){
 const needShip=()=>`<p class="empty">Add an aircraft to start planning its build. <button class="btn pri sm" data-act="addShip">+ Add aircraft</button></p>`;
 const needStart=a=>`<p class="empty">Set the project start date for ${esc(a.name)} to build its schedule. <button class="btn pri sm" data-editship="${esc(a.id)}">Set dates</button></p>`;
 const RAGN={G:'On track',A:'At risk',R:'Off track',N:'Not scheduled'};
-function wbsNo(){const m={};B.phases.forEach((p,i)=>{m[p.id]=String(i+1);B.steps.filter(s=>s.ph===p.id).forEach((s,j)=>m[s.id]=(i+1)+'.'+(j+1))});return m}
+// Steps of a phase in display order: each step followed by its substeps (indented one level deeper).
+function ordered(ph){
+  const inPh=B.steps.filter(s=>s.ph===ph),ids=new Set(inPh.map(s=>s.id)),out=[],seen=new Set();
+  const walk=(s,depth)=>{if(seen.has(s.id))return;seen.add(s.id);out.push({s,depth});inPh.filter(c=>c.parent===s.id).forEach(c=>walk(c,depth+1))};
+  inPh.filter(s=>!s.parent||!ids.has(s.parent)).forEach(s=>walk(s,0));inPh.forEach(s=>walk(s,0));return out;
+}
+function wbsNo(){const m={};B.phases.forEach((p,i)=>{m[p.id]=String(i+1);const cnt={};ordered(p.id).forEach(({s})=>{const par=s.parent&&m[s.parent]&&s.parent!==p.id&&B.steps.some(x=>x.id===s.parent&&x.ph===p.id)?s.parent:p.id;cnt[par]=(cnt[par]||0)+1;m[s.id]=m[par]+'.'+cnt[par]})});return m}
+const kids=id=>B.steps.filter(x=>x.parent===id);
+function descendants(id){const out=new Set(),st=[id];while(st.length){const c=st.pop();for(const k of kids(c))if(!out.has(k.id)){out.add(k.id);st.push(k.id)}}return out}
 
 function vDash(){
   const a=cur();
@@ -521,7 +529,7 @@ function vGantt(){
   for(let i=0;i<days;i++){const d=new Date(lo.getTime()+i*DAY);if(d.getDate()===1||(i===0&&gap*px>=90)){const yr=px>=8||d.getMonth()===0||i===0||lastEnd<0,lab=d.toLocaleDateString('en-US',yr?{month:'short',year:'numeric'}:{month:'short'}),x=i*px;if(x>=lastEnd){months+=`<span style="left:${x}px">${lab}</span>`;lastEnd=x+lab.length*7.5+10}}if(px>=8&&d.getDay()===1)weeks+=`<span style="left:${i*px}px">${d.getDate()}</span>`;if(px>=8&&d.getDay()===6)shade+=`<div class="gwkend" style="left:${i*px}px;width:${2*px}px"></div>`}
   const rows=[];
   for(const ph of B.phases){
-    const ss=B.steps.filter(s=>s.ph===ph.id&&sc.S[s.id]&&(!ui.crit||sc.S[s.id].crit));if(!ss.length)continue;
+    const ord=ordered(ph.id).filter(({s})=>sc.S[s.id]&&(!ui.crit||sc.S[s.id].crit)),ss=ord.map(o=>o.s),dep=Object.fromEntries(ord.map(o=>[o.s.id,o.depth]));if(!ss.length)continue;
     const ds=ss.map(s=>stepDates(sc,s.id));const ps=new Date(Math.min(...ds.map(d=>d.s))),pf=new Date(Math.max(...ds.map(d=>d.f)));
     const col=ui.collapsed[ph.id];
     rows.push(`<div class="grow2"><div class="gname ph" data-collapse="${esc(ph.id)}" style="cursor:pointer">${col?'▸':'▾'} <span class="wbs">${W[ph.id]}</span>${esc(ph.name)}</div><div class="gtrack" style="width:${Wd}px"><div class="gbar sum" style="left:${X(ps)}px;width:${Math.max(px,X(pf)-X(ps)+px)}px"></div></div></div>`);
@@ -533,7 +541,7 @@ function vGantt(){
       const shape=s.ms?`<div class="gms ${cls}" style="left:${X(d.f)+px/2}px" title="${esc(title)}"></div>`:
         `<div class="gbar ${cls} ${s.est?'est':''}" style="left:${X(d.s)}px;width:${Math.max(px/2,X(d.f)-X(d.s)+px)}px" title="${esc(title)}"><span class="pc" style="width:${pct}%"></span></div>`;
       const bl=b?`<div class="gbase" style="left:${X(parseD(b[0]))}px;width:${Math.max(px/2,X(parseD(b[1]))-X(parseD(b[0]))+px)}px" title="Baseline ${fmtS(parseD(b[0]))} – ${fmtS(parseD(b[1]))}"></div>`:'';
-      rows.push(`<div class="grow2"><div class="gname" data-editstep="${esc(s.id)}" title="${esc(title)}"><span class="wbs">${W[s.id]}</span>${esc(s.t)}</div><div class="gtrack" style="width:${Wd}px">${bl}${shape}</div></div>`);
+      rows.push(`<div class="grow2"><div class="gname" data-editstep="${esc(s.id)}" title="${esc(title)}" style="padding-left:${10+dep[s.id]*14}px"><span class="wbs">${W[s.id]}</span>${esc(s.t)}</div><div class="gtrack" style="width:${Wd}px">${bl}${shape}</div></div>`);
     }
   }
   const tl=X(today()),dl=due?X(due):null,focus=today()<sc.start?X(sc.start):tl;
@@ -551,17 +559,17 @@ function scrollGanttToday(){const g=$('gantt');if(g)g.scrollLeft=Math.max(0,(+g.
 function vWbs(){
   const a=cur();const sc=a?schedule(a):null;const W=wbsNo();
   return (a?'':`<p class="note" style="margin-bottom:10px">Add an aircraft to track status. You can still edit the work breakdown.</p>`)+B.phases.map(ph=>{
-    const ss=B.steps.filter(s=>s.ph===ph.id),live=ss.filter(s=>sst(a,s)!=='na'&&!s.ms),d=live.filter(s=>sst(a,s)==='done').length;
+    const ord=ordered(ph.id),ss=ord.map(o=>o.s),dep=Object.fromEntries(ord.map(o=>[o.s.id,o.depth])),live=ss.filter(s=>sst(a,s)!=='na'&&!s.ms),d=live.filter(s=>sst(a,s)==='done').length;
     return `<section class="card"><header><h3><span class="wbs" style="color:var(--mute)">${W[ph.id]}</span> ${esc(ph.name)}</h3><small class="note">${a?d+' / '+live.length+' done':''}</small></header>
       ${ss.map(s=>{const st=sst(a,s),as=(a&&a.steps[s.id])||{},dd=sc?stepDates(sc,s.id):null;
         const meta=[s.ms?'Milestone':(effDur(a,s)+' working days'+(s.est?' (assumed)':'')),dd&&(s.ms?fmtD(dd.f):fmtS(dd.s)+' – '+fmtS(dd.f)),dd&&!['done','na'].includes(st)&&('Float '+dd.x.tf+' wd'),s.deps.length&&('After: '+s.deps.map(x=>W[x]||x).join(', ')),(n=>n&&(n+' deliverable'+(n>1?'s':'')))(B.delivs.filter(d=>d.step===s.id).length),s.n].filter(Boolean);
-        return `<div class="row ${st}">
+        return `<div class="row ${st}${dep[s.id]?' sub':''}" style="${dep[s.id]?`padding-left:${14+dep[s.id]*22}px`:''}">
         ${a?`<select class="sm" data-stepst="${esc(s.id)}" aria-label="Status of ${esc(s.t)}">${Object.entries(STEP_ST).map(([k,v])=>`<option value="${k}"${k===st?' selected':''}>${v}</option>`).join('')}</select>`:'<span></span>'}
         <div><div class="tt"><span style="color:var(--mute);font-weight:500">${W[s.id]}</span> ${esc(s.t)} ${dd&&dd.x.crit?'<span class="tag crit">Critical</span>':''}${s.est&&!s.ms?'<span class="tag est">Assumed</span>':''}</div>
           <div class="meta">${meta.map(lnk).join(' · ')}</div>
           ${as.n?`<div class="meta"><b>${esc(a.name)}:</b> ${esc(as.n)}</div>`:''}
           ${s.lesson?`<div class="lesson">${lnk(s.lesson)}</div>`:''}</div>
-        <div class="rowact">${s.ms?'':whoSelect(a?'data-stepwho':'data-stepwhodef',s.id,a?ownerOf(a,s):s.who,'Responsible for '+s.t)}<button class="x" data-editstep="${esc(s.id)}">Edit</button></div></div>`}).join('')||'<p class="empty">No steps in this phase.</p>'}
+        <div class="rowact">${s.ms?'':whoSelect(a?'data-stepwho':'data-stepwhodef',s.id,a?ownerOf(a,s):s.who,'Responsible for '+s.t)}<span><button class="x" data-addsub="${esc(s.id)}">+ Substep</button><button class="x" data-editstep="${esc(s.id)}">Edit</button></span></div></div>`}).join('')||'<p class="empty">No steps in this phase.</p>'}
       <div style="padding:8px 14px;border-top:1px solid var(--line)"><button class="x" data-addstep="${esc(ph.id)}">+ Add step</button></div></section>`}).join('');
 }
 
@@ -676,11 +684,15 @@ const phaseOpts=()=>B.phases.map(p=>[p.id,p.name]);
 const stepOpts=()=>{const W=wbsNo();return [['','None'],...B.steps.map(s=>[s.id,W[s.id]+' '+s.t])]};
 const stcOpts=()=>[['','Not tied to an STC'],...B.stcs.map(s=>[s.id,(s.no?s.no+' · ':'')+s.title])];
 function wouldCycle(id,deps){const byId=Object.fromEntries(B.steps.map(s=>[s.id,s]));const seen=new Set();const st=[...deps];while(st.length){const d=st.pop();if(d===id)return true;if(seen.has(d))continue;seen.add(d);(byId[d]?.deps||[]).forEach(x=>st.push(x))}return false}
-function editStep(id,ph){
-  const s=id?B.steps.find(x=>x.id===id):{id:uid('s-'),ph,t:'',dur:5,est:false,deps:[],who:'',n:'',lesson:'',ms:false},a=cur(),as=(a&&a.steps[s.id])||{};
+function editStep(id,ph,parentId){
+  const par=parentId?B.steps.find(x=>x.id===parentId):null;
+  const s=id?B.steps.find(x=>x.id===id):{id:uid('s-'),ph:par?par.ph:ph,t:'',dur:5,est:false,deps:par?[...par.deps]:[],who:par?par.who:'',n:'',lesson:'',ms:false,parent:parentId||''},a=cur(),as=(a&&a.steps[s.id])||{};
+  const desc=descendants(s.id),parOpts=[['','None (a main step)'],...B.steps.filter(x=>x.id!==s.id&&!desc.has(x.id)&&!x.ms).map(x=>[x.id,(wbsNo()[x.id]||'')+' '+x.t])];
   const W=wbsNo();
   const depBox=`<div class="fld"><label>Predecessors (finish-to-start: this step starts after these finish)</label><div class="deps">${B.phases.map(p=>{const ss=B.steps.filter(x=>x.ph===p.id&&x.id!==s.id);return ss.length?`<h4>${esc(p.name)}</h4>`+ss.map(x=>`<label><input type="checkbox" name="dep" value="${esc(x.id)}"${s.deps.includes(x.id)?' checked':''}> ${W[x.id]} ${esc(x.t)}</label>`).join(''):''}).join('')}</div></div>`;
-  const fields=[{k:'t',l:'Step',v:s.t,req:1},{k:'ph',l:'Phase',type:'select',opts:phaseOpts(),v:s.ph},
+  const fields=[{k:'t',l:'Step',v:s.t,req:1},{k:'parent',l:'Substep of',type:'select',opts:parOpts,v:s.parent||'',hint:'A substep is listed under its main step and takes that step’s phase.'},
+    ...(!id&&par?[{k:'timing',l:'When does it happen?',type:'select',opts:[['before','Before “'+par.t+'”: the main step waits for it to finish'],['along','Alongside it: the main step does not wait']],v:'before'}]:[]),
+    {k:'ph',l:'Phase',type:'select',opts:phaseOpts(),v:s.ph},
     {k:'dur',l:'Duration (working days)',type:'number',v:s.dur,hint:s.est?'This duration is a planning assumption. Saving a value here marks it as your estimate.':'Use 0 for a milestone.'},
     {k:'who',l:a?'Default owner for new aircraft':'Owner',type:'select',opts:personOpts(),v:s.who},{type:'html',html:depBox},{k:'n',l:'Notes for every aircraft',type:'area',v:s.n},{k:'lesson',l:'Lesson learned',type:'area',v:s.lesson}];
   if(id){const ds=B.delivs.filter(d=>d.step===s.id);fields.push({type:'html',html:`<div class="fld"><label>Deliverables due when this step finishes</label>${ds.length?`<ul style="margin:0;padding-left:20px">${ds.map(d=>`<li>${esc(d.t)}</li>`).join('')}</ul>`:'<span class="note">None yet.</span>'}<div><button type="button" class="btn sm" data-adddelivstep="${esc(s.id)}">+ Add a deliverable for this step</button></div><span class="note">Save your step changes first: this opens a new form.</span></div>`})}
@@ -689,12 +701,15 @@ function editStep(id,ph){
   dialog(id?'Edit step':'Add step',fields,o=>{
     const deps=[...document.querySelectorAll('#dlgForm input[name=dep]:checked')].map(x=>x.value);
     if(wouldCycle(s.id,deps)){toast('Those predecessors would make a loop. Remove one.');return false}
+    const pnew=o.parent?B.steps.find(x=>x.id===o.parent):null;if(!id&&pnew&&o.timing==='before'&&wouldCycle(pnew.id,deps)){toast('The main step can’t be a predecessor of a substep that happens before it.');return false}
     const dur=Math.max(0,Math.round(parseFloat(o.dur)||0));
     mut(()=>{
-      const changed=dur!==+s.dur;Object.assign(s,{t:o.t,ph:o.ph,who:o.who,n:o.n,lesson:o.lesson,deps,dur,ms:dur===0});if(changed)s.est=false;if(!id)B.steps.push(s);
+      const changed=dur!==+s.dur;Object.assign(s,{t:o.t,ph:pnew?pnew.ph:o.ph,parent:o.parent||'',who:o.who,n:o.n,lesson:o.lesson,deps,dur,ms:dur===0});if(changed)s.est=false;
+      if(!id){const at=pnew?(()=>{const d=descendants(pnew.id);let i=B.steps.findIndex(x=>x.id===pnew.id);B.steps.forEach((x,j)=>{if(d.has(x.id))i=Math.max(i,j)});return i+1})():B.steps.length;B.steps.splice(at,0,s);if(pnew&&o.timing==='before'&&!pnew.deps.includes(s.id))pnew.deps.push(s.id)}
+      desc.forEach(k=>{const c=B.steps.find(x=>x.id===k);if(c)c.ph=s.ph});
       if(a){const x=a.steps[s.id]=Object.assign(a.steps[s.id]||{},{who:o.awho,st:o.st,as:o.as,af:o.af,date:o.date,n:o.an,pct:o.pct===''?undefined:Math.min(100,Math.max(0,+o.pct))});if(o.st==='done'&&!x.af)x.af=isoD(today());if(o.st==='doing'&&!x.as)x.as=isoD(today())}
-    },id?'Step saved':'Step added');
-  },id?()=>mut(()=>{B.steps=B.steps.filter(x=>x.id!==id);B.steps.forEach(x=>x.deps=x.deps.filter(d=>d!==id));B.aircraft.forEach(x=>delete x.steps[id])},'Step deleted'):null);
+    },id?'Step saved':(pnew?'Substep added':'Step added'));
+  },id?()=>mut(()=>{B.steps.forEach(x=>{if(x.parent===id)x.parent=s.parent||''});B.steps=B.steps.filter(x=>x.id!==id);B.steps.forEach(x=>x.deps=x.deps.filter(d=>d!==id));B.aircraft.forEach(x=>delete x.steps[id])},'Step deleted'):null);
 }
 function editPart(id){
   const p=id?B.parts.find(x=>x.id===id):{id:uid('pt-'),stc:'',name:'',pn:'',vendor:'',qty:'',lead:'',lk:'',drives:'l-pkg',n:'',src:''};
@@ -773,6 +788,7 @@ document.addEventListener('click',e=>{
   if(t.dataset.editship)return editShip(t.dataset.editship);
   if(t.dataset.editstep)return editStep(t.dataset.editstep);
   if(t.dataset.addstep)return editStep(null,t.dataset.addstep);
+  if(t.dataset.addsub)return editStep(null,null,t.dataset.addsub);
   if(t.dataset.editpart)return editPart(t.dataset.editpart);
   if(t.dataset.editstc)return editStc(t.dataset.editstc);
   if(t.dataset.editraid)return editRaid(t.dataset.editraid);
