@@ -71,6 +71,7 @@ main{padding-top:16px;padding-bottom:60px}
 .tag.long{background:var(--hisoft);color:var(--hi)}.tag.short{background:var(--accsoft);color:var(--acc)}
 .tag.late,.tag.crit{background:var(--warnsoft);color:var(--warn)}.tag.ok{background:var(--oksoft);color:var(--ok)}.tag.est{background:#f1f1f1;color:#555;border:1px dashed #aaa}
 .tag.s1{background:var(--oksoft);color:var(--ok)}.tag.s2{background:#fdf3d0;color:#7a5b00}.tag.s3{background:var(--warnsoft);color:var(--warn)}
+.kits{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:8px;padding:10px 14px;border-top:1px solid var(--line)}.kit{display:flex;flex-direction:column;gap:4px;border:1px solid var(--line);border-radius:8px;padding:8px 10px}.kit.done{background:var(--oksoft)}.kit small{color:var(--mute);font-size:12px}.kit select{max-width:none}
 .x{border:0;background:none;color:var(--acc);font-weight:600;padding:4px 6px;font-size:14px}
 table{width:100%;border-collapse:collapse;background:var(--card)}
 th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top;font-size:15px}
@@ -310,10 +311,39 @@ async function api(method,body){
   return {status:r.status,body:j};
 }
 function fresh(){return Object.assign({v:2,aircraft:[]},clone(DEFAULT_TEMPLATE))}
+/* Every STC gets its own kit steps: order, install, wiring quality check (when the STC has wiring) and test.
+   They are generated from the STC list; their durations, owners and status stay editable like any step. */
+const KIT=[['order','long','Order kit',10,()=>['l-quotes','m-contract'],'m-parts'],['install','install','Install kit',10,k=>[k('order'),'a-induct','e-wo'],'m-install'],
+  ['wqc','install','Wiring quality check',2,k=>[k('install')],'m-install'],['test','ground','Test kit',3,(k,w)=>[w?k('wqc'):k('install')],'m-fly']];
+const kitId=(stc,part)=>'k-'+stc.id+'-'+part;
+const stcLabel=x=>x.no?x.no+' '+x.title:x.title;
+let kitsChanged=false;
+function syncKits(d){
+  const ids=new Set(d.stcs.map(x=>x.id));let ch=false;const has=id=>d.steps.some(s=>s.id===id);
+  // remove kit steps whose STC is gone, or wiring checks the STC no longer needs
+  const gone=new Set(d.steps.filter(s=>s.kit&&(!ids.has(s.stc)||(s.kit==='wqc'&&!d.stcs.find(x=>x.id===s.stc).wiring))).map(s=>s.id));
+  if(gone.size){ch=true;d.steps=d.steps.filter(s=>!gone.has(s.id));
+    for(const s of d.steps){if(s.kit==='test'&&s.deps.some(x=>gone.has(x))){s.deps=s.deps.filter(x=>!gone.has(x));const ins='k-'+s.stc+'-install';if(!s.deps.includes(ins))s.deps.push(ins)}s.deps=s.deps.filter(x=>!gone.has(x))}
+    d.aircraft.forEach(a=>gone.forEach(g=>delete a.steps[g]))}
+  for(const x of d.stcs){
+    const k=p=>kitId(x,p);
+    for(const [part,ph,t,dur,deps,ms] of KIT){
+      if(part==='wqc'&&!x.wiring)continue;
+      const id=k(part),title=t+': '+stcLabel(x);let st=d.steps.find(s=>s.id===id);
+      if(!st){st={id,ph,t:title,dur,est:true,deps:deps(k,x.wiring).filter(i=>i===k('order')||i===k('install')||i===k('wqc')||has(i)),who:'',n:'',lesson:'',ms:false,kit:part,stc:x.id};
+        const at=d.steps.findIndex(s=>s.id===ms);d.steps.splice(at<0?d.steps.length:at,0,st);ch=true;
+        const m=d.steps.find(s=>s.id===ms);if(m&&!m.deps.includes(id))m.deps.push(id);
+        if(part==='wqc'){const te=d.steps.find(s=>s.id===k('test'));if(te){te.deps=te.deps.filter(i=>i!==k('install'));te.deps.push(id)}}}
+      else if(st.t!==title){st.t=title;ch=true}
+    }
+  }
+  return ch;
+}
 function upgrade(d){ // fill fields added in later versions
   d.delivs=d.delivs||clone(DEFAULT_TEMPLATE.delivs);d.stcs=d.stcs||[];d.parts=d.parts||[];d.phases=d.phases||[];
   d.steps.forEach(s=>{if(!Array.isArray(s.deps))s.deps=[];if(s.dur==null){s.dur=5;s.est=true}});
   d.aircraft.forEach(a=>{a.steps=a.steps||{};a.parts=a.parts||{};a.raid=a.raid||[];a.delivs=a.delivs||{}});
+  if(syncKits(d))kitsChanged=true;
   d.v=2;return d;
 }
 function showLock(msg){$('lockBox').classList.remove('hide');$('app').classList.add('hide');$('view').innerHTML='';$('lockMsg').textContent=msg||''}
@@ -327,7 +357,7 @@ async function load(){
   if(r.status!==200||!r.body){setSync('Unavailable');showLock('The build program isn’t available here. Open it on the Netlify website.');return}
   rev=r.body.rev;
   if(!r.body.data){B=fresh();rev=null;open_();save(true);return}
-  B=upgrade(r.body.data);lss(CACHE,JSON.stringify(B));setSync('Saved online');open_();
+  kitsChanged=false;B=upgrade(r.body.data);lss(CACHE,JSON.stringify(B));setSync('Saved online');open_();if(kitsChanged){kitsChanged=false;save()}
 }
 function open_(){$('lockBox').classList.add('hide');$('app').classList.remove('hide');if(!B.aircraft.some(a=>a.id===ship))ship=B.aircraft[0]?.id||'';render()}
 function save(now){lss(CACHE,JSON.stringify(B));setSync('Saving…');clearTimeout(saveT);saveT=setTimeout(flush,now?0:600)}
@@ -360,9 +390,10 @@ function topo(){
   const visit=(s,stack)=>{if(seen[s.id]===2)return;if(seen[s.id]===1){cyc=s;return}seen[s.id]=1;for(const d of s.deps)if(ids.has(d))visit(byId[d]);seen[s.id]=2;out.push(s)};
   B.steps.forEach(s=>visit(s));return {order:out,cycle:cyc};
 }
+const driver=p=>{if(p.drives&&p.drives!=='l-pkg')return p.drives;const o=p.stc&&B.steps.find(s=>s.kit==='order'&&s.stc===p.stc);return o?o.id:'l-pkg'};
 function effDur(a,s){ // a procurement step lasts at least as long as the longest lead time of the parts it drives
   if(s.ms)return 0;let d=+s.dur||0;
-  const drv=B.parts.filter(p=>(p.drives||(s.id==='l-pkg'&&!p.drives?'l-pkg':''))===s.id&&parseFloat(p.lead)>0&&pst(a,p)!=='na');
+  const drv=B.parts.filter(p=>driver(p)===s.id&&parseFloat(p.lead)>0&&pst(a,p)!=='na');
   for(const p of drv)d=Math.max(d,Math.round(parseFloat(p.lead)*5));
   return d;
 }
@@ -395,7 +426,7 @@ function progress(a){
 }
 function orderBy(a,p,sc){ // order by = when the step that needs the part starts, minus its lead time
   const w=parseFloat(p.lead);if(!(w>0))return null;
-  const need=B.steps.filter(s=>s.deps.includes(p.drives||'l-pkg'));const firstUse=sc&&need.length?Math.min(...need.map(s=>sc.S[s.id]?sc.S[s.id].es:Infinity)):null;
+  const dv=driver(p),need=B.steps.filter(s=>s.deps.includes(dv));const firstUse=sc&&need.length?Math.min(...need.map(s=>sc.S[s.id]?sc.S[s.id].es:Infinity)):null;
   const ref=firstUse!=null&&isFinite(firstUse)?sc.date(firstUse):(a.start?parseD(a.start):null);if(!ref)return null;
   return new Date(ref.getTime()-Math.round(w*7)*DAY);
 }
@@ -533,6 +564,10 @@ function partRow(a,p,sc){
     <td data-l="ETA"><input class="sm" type="date" data-parteta="${esc(p.id)}" value="${esc(ap.eta||'')}" aria-label="Expected delivery"></td>`:''}
     <td><button class="x" data-editpart="${esc(p.id)}">Edit</button></td></tr>`;
 }
+function kitRow(a,x,sc){
+  const ks=B.steps.filter(s=>s.kit&&s.stc===x.id);if(!ks.length)return '';
+  return `<div class="kits">${ks.map(s=>{const st=sst(a,s),d=sc&&stepDates(sc,s.id);return `<div class="kit ${st}"><b>${esc(s.t.split(':')[0])}</b>${a?`<select class="sm" data-stepst="${esc(s.id)}" aria-label="${esc(s.t)}">${Object.entries(STEP_ST).map(([k,v])=>`<option value="${k}"${k===st?' selected':''}>${v}</option>`).join('')}</select>`:''}<small>${d?(st==='done'?'Done':fmtS(d.s)+' – '+fmtS(d.f)):''}${d&&d.x.crit?' · <span style="color:var(--warn)">critical</span>':''} · <button class="x" data-editstep="${esc(s.id)}" style="padding:0">Edit</button></small></div>`}).join('')}</div>`;
+}
 const stcName=id=>{const s=B.stcs.find(x=>x.id===id);return s?(s.no?s.no+' · ':'')+s.title:'Not tied to an STC'};
 function vParts(){
   const a=cur(),sc=a?schedule(a):null;
@@ -546,7 +581,7 @@ function vParts(){
   }
   return tools+(B.stcs.length?'':`<p class="note" style="margin-bottom:12px">No STCs yet. Add them here, or import the 412ASW template in Setup.</p>`)+
     [...B.stcs.map(s=>({id:s.id,s})),{id:'',s:null}].map(g=>{const ps=B.parts.filter(p=>(p.stc||'')===g.id);if(!g.s&&!ps.length)return '';
-      return `<div class="card"><header><div><h3>${g.s?esc((g.s.no?g.s.no+' · ':'')+g.s.title):'Not tied to an STC'}</h3>${g.s?`<p class="note">${lnk([g.s.holder&&'Holder: '+g.s.holder,g.s.covers,g.s.src&&'Source: '+g.s.src].filter(Boolean).join(' · '))}</p>`:''}</div>${g.s?`<button class="x" data-editstc="${esc(g.s.id)}">Edit STC</button>`:''}</header>
+      return `<div class="card"><header><div><h3>${g.s?esc((g.s.no?g.s.no+' · ':'')+g.s.title):'Not tied to an STC'}</h3>${g.s?`<p class="note">${lnk([g.s.holder&&'Holder: '+g.s.holder,g.s.covers,g.s.src&&'Source: '+g.s.src].filter(Boolean).join(' · '))}</p>`:''}</div>${g.s?`<button class="x" data-editstc="${esc(g.s.id)}">Edit STC</button>`:''}</header>${g.s?kitRow(a,g.s,sc):''}
       ${ps.length?`<table class="stack">${head}<tbody>${ps.map(p=>partRow(a,p,sc)).join('')}</tbody></table>`:'<p class="empty">No parts listed for this STC yet.</p>'}</div>`}).join('');
 }
 
@@ -640,9 +675,9 @@ function editPart(id){
 }
 function editStc(id){
   const s=id?B.stcs.find(x=>x.id===id):{id:uid('stc-'),no:'',title:'',holder:'',covers:'',src:''};
-  dialog(id?'Edit STC':'Add STC',[{k:'no',l:'STC number',v:s.no},{k:'title',l:'Title',v:s.title,req:1},{k:'holder',l:'Holder',v:s.holder},{k:'covers',l:'What it covers',type:'area',v:s.covers},{k:'src',l:'Source document',v:s.src}],
-    o=>mut(()=>{Object.assign(s,o);if(!id)B.stcs.push(s)},id?'STC saved':'STC added'),
-    id?()=>mut(()=>{B.stcs=B.stcs.filter(x=>x.id!==id);B.parts.forEach(p=>{if(p.stc===id)p.stc=''})},'STC deleted; its parts are kept'):null);
+  dialog(id?'Edit STC':'Add STC',[{k:'no',l:'STC number',v:s.no},{k:'title',l:'Title',v:s.title,req:1},{k:'holder',l:'Holder',v:s.holder},{k:'covers',l:'What it covers',type:'area',v:s.covers},{k:'wiring',l:'This STC includes wiring (adds a wiring quality check before the kit test)',type:'check',v:s.wiring},{k:'src',l:'Source document',v:s.src}],
+    o=>mut(()=>{Object.assign(s,o);if(!id)B.stcs.push(s);syncKits(B)},id?'STC saved':'STC added with order, install'+(o.wiring?', wiring check':'')+' and test steps'),
+    id?()=>mut(()=>{B.stcs=B.stcs.filter(x=>x.id!==id);B.parts.forEach(p=>{if(p.stc===id)p.stc=''});syncKits(B)},'STC and its kit steps deleted; its parts are kept'):null);
 }
 function editShip(id){
   const a=id?B.aircraft.find(x=>x.id===id):{id:uid('ac-'),name:'412ASW #'+(B.aircraft.length+1),sn:'',customer:'',start:'',due:'',n:'',steps:{},parts:{},raid:[],delivs:{}};
@@ -674,7 +709,7 @@ function importText(txt){
   const findStc=it=>B.stcs.find(x=>x.id===it.id)||(nrm(it.no)&&B.stcs.find(x=>nrm(x.no)===nrm(it.no)))||B.stcs.find(x=>!nrm(x.no)&&(it.aka||[]).some(w=>x.title.toLowerCase().includes(w)));
   mut(()=>{for(const k of K)for(const it of d[k]||[]){if(!it||!it.id)continue;
     if(k==='stcs'){const ex=findStc(it);if(!ex){B.stcs.push(clone(it));continue}remap[it.id]=ex.id;
-      if(ex.id===it.id)Object.assign(ex,it);else for(const f of ['no','title','holder','covers','src','aka'])if(!ex[f]||(f==='no'))ex[f]=it[f]??ex[f];continue}
+      if(ex.id===it.id)Object.assign(ex,it);else for(const f of ['no','title','holder','covers','src','aka','wiring'])if(!ex[f]||(f==='no'))ex[f]=it[f]??ex[f];continue}
     if(k==='parts'&&remap[it.stc])it.stc=remap[it.stc];
     const ex=B[k].find(x=>x.id===it.id);if(ex)Object.assign(ex,it);else B[k].push(clone(it))}upgrade(B)},null);
   toast('Imported '+K.filter(k=>(d[k]||[]).length).map(k=>(d[k]||[]).length+' '+({phases:'phases',steps:'steps',stcs:'STCs',parts:'parts',delivs:'deliverables'})[k]).join(', ')+'.');
