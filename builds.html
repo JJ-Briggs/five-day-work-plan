@@ -342,7 +342,7 @@ function syncKits(d){
   return ch;
 }
 function upgrade(d){ // fill fields added in later versions
-  d.people=d.people||[];
+  d.people=d.people||[];d.raidTpl=d.raidTpl||[];
   const pid=v=>{if(!v||typeof v!=='string'||v==='-')return v||'';if(d.people.some(p=>p.id===v))return v;const t=v.trim();if(!t)return '';
     let p=d.people.find(x=>x.name.toLowerCase()===t.toLowerCase());if(!p){p={id:'p-'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),name:t,role:''};d.people.push(p)}return p.id};
   (d.steps||[]).forEach(s=>{s.who=pid(s.who)});(d.delivs||[]).forEach(x=>{x.who=pid(x.who)});
@@ -510,7 +510,7 @@ function vDash(){
    <div class="card"><header><h3>Milestones</h3></header><table class="stack"><thead><tr><th>Milestone</th><th>Forecast</th><th>Baseline</th><th>Variance</th></tr></thead><tbody>${ms.map(m=>{const v=m.b?wdBetween(parseD(m.b[1]),m.d.f):null;const done=sst(a,m.s)==='done';return `<tr><td data-l="Milestone">${done?'<span class="tag ok">Done</span>':''}${esc(msName(m.s))}</td><td data-l="Forecast">${fmtD(m.d.f)}</td><td data-l="Baseline">${m.b?fmtD(parseD(m.b[1])):'—'}</td><td data-l="Variance">${v==null?'—':(v>0?`<span class="tag late">+${v} wd</span>`:v<0?`<span class="tag ok">${v} wd</span>`:'0')}</td></tr>`}).join('')}</tbody></table></div>
    <div class="card"><header><h3>Next up</h3><small class="note">Earliest unfinished work</small></header><table class="stack"><tbody>${nxt.map(s=>{const d=stepDates(sc,s.id);return `<tr><td data-l="Step"><button class="x" data-editstep="${esc(s.id)}" style="padding:0;text-align:left">${esc(s.t)}</button>${d.x.crit?' <span class="tag crit">Critical</span>':''}<div class="meta">${esc(pname(ownerOf(a,s))||'Unassigned')}</div></td><td data-l="Dates">${fmtS(d.s)} – ${fmtS(d.f)}</td><td data-l="Status">${STEP_ST[d.x.st]}</td></tr>`}).join('')||'<tr><td class="empty">Everything is done.</td></tr>'}</tbody></table></div>
    <div class="card"><header><h3>Critical path (${crit.length} steps)</h3><small class="note">Zero float: any slip moves delivery</small></header><div class="in" style="font-size:14px">${crit.map(s=>esc(s.t)).join(' → ')||'None remaining.'}</div></div>
-   <div class="card"><header><h3>Top risks</h3><button class="x" data-tab="raid">Open RAID log</button></header><table class="stack"><tbody>${h.risks.sort((p,q)=>(q.l*q.i)-(p.l*p.i)).slice(0,5).map(r=>`<tr><td data-l="Risk">${esc(r.t)}<div class="meta">${esc(r.resp||'No response planned')}</div></td><td data-l="Score">${scoreTag(r)}</td></tr>`).join('')||'<tr><td class="empty">No open risks. Add them in the RAID log.</td></tr>'}</tbody></table></div>
+   <div class="card"><header><h3>Top risks</h3><button class="x" data-tab="raid">Open RAID log</button></header><table class="stack"><tbody>${h.risks.sort((p,q)=>(q.l*q.i)-(p.l*p.i)).slice(0,5).map(r=>`<tr><td data-l="Risk">${r.guess?'<span class="tag est">Best guess</span> ':''}${esc(r.t)}<div class="meta">${esc(r.resp||'No response planned')}</div></td><td data-l="Score">${scoreTag(r)}</td></tr>`).join('')||'<tr><td class="empty">No open risks. Add them in the RAID log.</td></tr>'}</tbody></table></div>
   </div>`;
 }
 const msName=s=>{const t=s.t.replace(/^Milestone: /,'');return t.charAt(0).toUpperCase()+t.slice(1)};
@@ -607,7 +607,7 @@ function vParts(){
 
 function vRaid(){
   const a=cur();if(!a)return needShip();
-  const items=a.raid.filter(x=>(!ui.raidType||x.type===ui.raidType)&&(!ui.raidOpen||x.st!=='closed')).sort((p,q)=>(p.type>q.type?1:p.type<q.type?-1:0)||((q.l||0)*(q.i||0)-(p.l||0)*(p.i||0)));
+  const items=a.raid.filter(x=>(!ui.raidType||x.type===ui.raidType)&&(!ui.raidOpen||x.st!=='closed')).sort((p,q)=>('RIAD'.indexOf(p.type)-'RIAD'.indexOf(q.type))||((q.l||0)*(q.i||0)-(p.l||0)*(p.i||0)));
   const risks=a.raid.filter(x=>x.type==='R'&&x.st!=='closed');
   const cell=(l,i)=>{const n=risks.filter(r=>+r.l===l&&+r.i===i).length,s=l*i;return `<td class="c" style="background:${s>=15?'#f8d4cf':s>=8?'#fbecc2':'#d7eedf'}">${n||''}</td>`};
   return `<div class="bar" style="margin-bottom:12px"><button class="btn pri sm" data-act="addRaid">+ Add entry</button>
@@ -615,7 +615,7 @@ function vRaid(){
     <label style="display:flex;gap:6px;align-items:center;font-weight:500;color:var(--ink)"><input type="checkbox" data-ui="raidOpen"${ui.raidOpen?' checked':''}> Open only</label>
     <span class="note">Risks: score = likelihood × impact (1–5 each). Review weekly.</span></div>
    <div class="cols"><div class="card"><header><h3>Risk heat map (${risks.length} open)</h3></header><div class="in"><table class="heat" style="width:auto"><tbody>${[5,4,3,2,1].map(l=>`<tr><th style="font-weight:600">${l}</th>${[1,2,3,4,5].map(i=>cell(l,i)).join('')}</tr>`).join('')}<tr><th></th>${[1,2,3,4,5].map(i=>`<th style="text-align:center">${i}</th>`).join('')}</tr></tbody></table><p class="note">Rows: likelihood. Columns: impact.</p></div></div></div>
-   <div class="card"><table class="stack"><thead><tr><th>Type</th><th>Description</th><th>Score</th><th>Owner</th><th>Response / mitigation</th><th>Due</th><th>Status</th><th></th></tr></thead><tbody>${items.map(r=>`<tr><td data-l="Type">${RAID_T[r.type]}</td><td data-l="Description">${esc(r.t)}${r.step?`<div class="meta">Step: ${esc((B.steps.find(s=>s.id===r.step)||{}).t||'')}</div>`:''}</td><td data-l="Score">${r.type==='R'?scoreTag(r):''}</td><td data-l="Owner">${esc(pname(r.who))}</td><td data-l="Response">${esc(r.resp)}</td><td data-l="Due">${r.due?fmtS(parseD(r.due))+(parseD(r.due)<today()&&r.st!=='closed'?' <span class="tag late">Overdue</span>':''):''}</td><td data-l="Status">${r.st==='closed'?'Closed':'Open'}</td><td><button class="x" data-editraid="${esc(r.id)}">Edit</button></td></tr>`).join('')||'<tr><td colspan="8" class="empty">Nothing here yet.</td></tr>'}</tbody></table></div>`;
+   <div class="card"><table class="stack"><thead><tr><th>Type</th><th>Description</th><th>Score</th><th>Owner</th><th>Response / mitigation</th><th>Due</th><th>Status</th><th></th></tr></thead><tbody>${items.map(r=>`<tr><td data-l="Type">${RAID_T[r.type]}</td><td data-l="Description">${r.guess?'<span class="tag est">Best guess: review</span> ':''}${esc(r.t)}${r.step?`<div class="meta">Step: ${esc((B.steps.find(s=>s.id===r.step)||{}).t||'')}</div>`:''}${r.src?`<div class="meta">Basis: ${lnk(r.src)}</div>`:''}</td><td data-l="Score">${r.type==='R'?scoreTag(r):''}</td><td data-l="Owner">${esc(pname(r.who))}</td><td data-l="Response">${esc(r.resp)}</td><td data-l="Due">${r.due?fmtS(parseD(r.due))+(parseD(r.due)<today()&&r.st!=='closed'?' <span class="tag late">Overdue</span>':''):''}</td><td data-l="Status">${r.st==='closed'?'Closed':'Open'}</td><td><button class="x" data-editraid="${esc(r.id)}">Edit</button></td></tr>`).join('')||'<tr><td colspan="8" class="empty">Nothing here yet.</td></tr>'}</tbody></table></div>`;
 }
 
 function vDeliv(){
@@ -729,7 +729,7 @@ function editShip(id){
   const a=id?B.aircraft.find(x=>x.id===id):{id:uid('ac-'),name:'412ASW #'+(B.aircraft.length+1),sn:'',customer:'',start:'',due:'',n:'',steps:{},parts:{},raid:[],delivs:{}};
   dialog(id?'Edit aircraft':'Add aircraft',[{k:'name',l:'Name',v:a.name,req:1},{k:'sn',l:'Serial number',v:a.sn},{k:'customer',l:'Customer',v:a.customer},
     {k:'start',l:'Project start',type:'date',v:a.start,hint:'The schedule is built forward from this date.'},{k:'due',l:'Contract delivery date',type:'date',v:a.due,hint:'The Dashboard measures margin against it.'},{k:'n',l:'Notes',type:'area',v:a.n}],
-    o=>mut(()=>{Object.assign(a,o);if(!id){B.aircraft.push(a);ship=a.id;lss(SHIPK,ship)}},id?'Aircraft saved':'Aircraft added'),
+    o=>mut(()=>{Object.assign(a,o);if(!id){a.raid=clone(B.raidTpl);B.aircraft.push(a);ship=a.id;lss(SHIPK,ship)}},id?'Aircraft saved':'Aircraft added'+(B.raidTpl.length?' with '+B.raidTpl.length+' starter risks':'')),
     id?()=>mut(()=>{B.aircraft=B.aircraft.filter(x=>x.id!==id);if(ship===id)ship=B.aircraft[0]?.id||''},'Aircraft deleted'):null);
 }
 function editRaid(id){
@@ -737,7 +737,7 @@ function editRaid(id){
   dialog(id?'Edit RAID entry':'Add RAID entry',[{k:'type',l:'Type',type:'select',opts:Object.entries(RAID_T),v:r.type},{k:'t',l:'Description',type:'area',v:r.t},
     {k:'l',l:'Likelihood 1–5 (risks)',type:'number',min:1,max:5,v:r.l},{k:'i',l:'Impact 1–5 (risks)',type:'number',min:1,max:5,v:r.i},{k:'who',l:'Owner',type:'select',opts:personOpts(),v:r.who},
     {k:'resp',l:'Response, mitigation or decision detail',type:'area',v:r.resp},{k:'step',l:'Related step',type:'select',opts:stepOpts(),v:r.step},{k:'due',l:'Due',type:'date',v:r.due},{k:'st',l:'Status',type:'select',opts:[['open','Open'],['closed','Closed']],v:r.st}],
-    o=>{if(!o.t){toast('Add a description.');return false}mut(()=>{Object.assign(r,o,{l:+o.l||0,i:+o.i||0});if(!id)a.raid.push(r)},id?'Entry saved':'Entry added')},
+    o=>{if(!o.t){toast('Add a description.');return false}mut(()=>{Object.assign(r,o,{l:+o.l||0,i:+o.i||0,guess:false});if(!id)a.raid.push(r)},id?'Entry saved and marked reviewed':'Entry added')},
     id?()=>mut(()=>{a.raid=a.raid.filter(x=>x.id!==id)},'Entry deleted'):null);
 }
 function editDeliv(id,ph,step){
@@ -750,15 +750,17 @@ function importText(txt){
   let d;try{d=JSON.parse(txt)}catch(e){toast('That isn’t a template or backup.');return}
   if(d&&Array.isArray(d.aircraft)&&Array.isArray(d.steps)){if(!confirm('This is a full backup. Replace everything here with it?'))return;mut(()=>{B=upgrade(d)},'Backup restored');return}
   const K=['phases','steps','stcs','parts','delivs'];
-  if(!d||!K.some(k=>Array.isArray(d[k]))){toast('That isn’t a template or backup.');return}
+  if(!d||!(K.some(k=>Array.isArray(d[k]))||Array.isArray(d.raid))){toast('That isn’t a template or backup.');return}
   const nrm=v=>String(v||'').toUpperCase().replace(/[^A-Z0-9]/g,''),remap={};
   const findStc=it=>B.stcs.find(x=>x.id===it.id)||(nrm(it.no)&&B.stcs.find(x=>nrm(x.no)===nrm(it.no)))||B.stcs.find(x=>!nrm(x.no)&&(it.aka||[]).some(w=>x.title.toLowerCase().includes(w)));
   mut(()=>{for(const k of K)for(const it of d[k]||[]){if(!it||!it.id)continue;
     if(k==='stcs'){const ex=findStc(it);if(!ex){B.stcs.push(clone(it));continue}remap[it.id]=ex.id;
       if(ex.id===it.id)Object.assign(ex,it);else for(const f of ['no','title','holder','covers','src','aka','wiring'])if(!ex[f]||(f==='no'))ex[f]=it[f]??ex[f];continue}
     if(k==='parts'&&remap[it.stc])it.stc=remap[it.stc];
-    const ex=B[k].find(x=>x.id===it.id);if(ex)Object.assign(ex,it);else B[k].push(clone(it))}upgrade(B)},null);
-  toast('Imported '+K.filter(k=>(d[k]||[]).length).map(k=>(d[k]||[]).length+' '+({phases:'phases',steps:'steps',stcs:'STCs',parts:'parts',delivs:'deliverables'})[k]).join(', ')+'.');
+    const ex=B[k].find(x=>x.id===it.id);if(ex)Object.assign(ex,it);else B[k].push(clone(it))}
+    for(const r of d.raid||[]){if(!r||!r.id)continue;const ex=B.raidTpl.find(x=>x.id===r.id);if(ex)Object.assign(ex,r);else B.raidTpl.push(clone(r));B.aircraft.forEach(a=>{if(!a.raid.some(x=>x.id===r.id))a.raid.push(clone(r))})}
+    upgrade(B)},null);
+  toast('Imported '+[...K,'raid'].filter(k=>(d[k]||[]).length).map(k=>(d[k]||[]).length+' '+({phases:'phases',steps:'steps',stcs:'STCs',parts:'parts',delivs:'deliverables',raid:'risks and assumptions'})[k]).join(', ')+'.');
 }
 
 /* ---------- status report (print) ---------- */
