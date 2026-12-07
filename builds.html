@@ -542,7 +542,7 @@ function vWbs(){
     const ss=B.steps.filter(s=>s.ph===ph.id),live=ss.filter(s=>sst(a,s)!=='na'&&!s.ms),d=live.filter(s=>sst(a,s)==='done').length;
     return `<section class="card"><header><h3><span class="wbs" style="color:var(--mute)">${W[ph.id]}</span> ${esc(ph.name)}</h3><small class="note">${a?d+' / '+live.length+' done':''}</small></header>
       ${ss.map(s=>{const st=sst(a,s),as=(a&&a.steps[s.id])||{},dd=sc?stepDates(sc,s.id):null;
-        const meta=[s.ms?'Milestone':(effDur(a,s)+' working days'+(s.est?' (assumed)':'')),s.who&&'Owner: '+s.who,dd&&(s.ms?fmtD(dd.f):fmtS(dd.s)+' – '+fmtS(dd.f)),dd&&!['done','na'].includes(st)&&('Float '+dd.x.tf+' wd'),s.deps.length&&('After: '+s.deps.map(x=>W[x]||x).join(', ')),s.n].filter(Boolean);
+        const meta=[s.ms?'Milestone':(effDur(a,s)+' working days'+(s.est?' (assumed)':'')),s.who&&'Owner: '+s.who,dd&&(s.ms?fmtD(dd.f):fmtS(dd.s)+' – '+fmtS(dd.f)),dd&&!['done','na'].includes(st)&&('Float '+dd.x.tf+' wd'),s.deps.length&&('After: '+s.deps.map(x=>W[x]||x).join(', ')),(n=>n&&(n+' deliverable'+(n>1?'s':'')))(B.delivs.filter(d=>d.step===s.id).length),s.n].filter(Boolean);
         return `<div class="row ${st}">
         ${a?`<select class="sm" data-stepst="${esc(s.id)}" aria-label="Status of ${esc(s.t)}">${Object.entries(STEP_ST).map(([k,v])=>`<option value="${k}"${k===st?' selected':''}>${v}</option>`).join('')}</select>`:'<span></span>'}
         <div><div class="tt"><span style="color:var(--mute);font-weight:500">${W[s.id]}</span> ${esc(s.t)} ${dd&&dd.x.crit?'<span class="tag crit">Critical</span>':''}${s.est&&!s.ms?'<span class="tag est">Assumed</span>':''}</div>
@@ -601,8 +601,8 @@ function vRaid(){
 function vDeliv(){
   const a=cur(),sc=a?schedule(a):null;
   return `<div class="bar" style="margin-bottom:12px"><button class="btn pri sm" data-act="addDeliv">+ Add deliverable</button><span class="note">Each deliverable is due when its linked step finishes. Paste a Drive link once it exists.</span></div>`+
-   B.phases.map(ph=>{const ds=B.delivs.filter(d=>d.ph===ph.id);if(!ds.length)return '';
-    return `<div class="card"><header><h3>${esc(ph.name)}</h3></header><table class="stack"><thead><tr><th>Deliverable</th><th>Owner</th><th>Due</th>${a?'<th>Status</th><th>Link</th>':''}<th></th></tr></thead><tbody>${ds.map(d=>{const ad=(a&&a.delivs[d.id])||{},dd=sc&&d.step?stepDates(sc,d.step):null,st=ad.st||'ns';
+   B.phases.map(ph=>{const ds=B.delivs.filter(d=>d.ph===ph.id);
+    return `<div class="card"><header><h3>${esc(ph.name)}</h3><button class="btn sm" data-adddeliv="${esc(ph.id)}">+ Add deliverable</button></header>${ds.length?'':'<p class="empty">No deliverables in this phase yet.</p>'}<table${ds.length?'':' hidden'} class="stack"><thead><tr><th>Deliverable</th><th>Owner</th><th>Due</th>${a?'<th>Status</th><th>Link</th>':''}<th></th></tr></thead><tbody>${ds.map(d=>{const ad=(a&&a.delivs[d.id])||{},dd=sc&&d.step?stepDates(sc,d.step):null,st=ad.st||'ns';
       const late=dd&&dd.f<today()&&!['acc','sub','na'].includes(st);
       return `<tr><td data-l="Deliverable"><b>${esc(d.t)}</b>${d.n?`<div class="meta">${lnk(d.n)}</div>`:''}</td><td data-l="Owner">${esc(d.who)}</td><td data-l="Due">${dd?fmtS(dd.f):'—'}${late?' <span class="tag late">Late</span>':''}</td>
       ${a?`<td data-l="Status"><select class="sm" data-delivst="${esc(d.id)}">${Object.entries(DELIV_ST).map(([k,v])=>`<option value="${k}"${k===st?' selected':''}>${v}</option>`).join('')}</select></td><td data-l="Link">${ad.link?`<a href="${esc(ad.link)}" target="_blank" rel="noopener">Open</a> `:''}<button class="x" data-delivlink="${esc(d.id)}">${ad.link?'Change':'Add link'}</button></td>`:''}
@@ -653,6 +653,7 @@ function editStep(id,ph){
   const fields=[{k:'t',l:'Step',v:s.t,req:1},{k:'ph',l:'Phase',type:'select',opts:phaseOpts(),v:s.ph},
     {k:'dur',l:'Duration (working days)',type:'number',v:s.dur,hint:s.est?'This duration is a planning assumption. Saving a value here marks it as your estimate.':'Use 0 for a milestone.'},
     {k:'who',l:'Owner',v:s.who},{type:'html',html:depBox},{k:'n',l:'Notes for every aircraft',type:'area',v:s.n},{k:'lesson',l:'Lesson learned',type:'area',v:s.lesson}];
+  if(id){const ds=B.delivs.filter(d=>d.step===s.id);fields.push({type:'html',html:`<div class="fld"><label>Deliverables due when this step finishes</label>${ds.length?`<ul style="margin:0;padding-left:20px">${ds.map(d=>`<li>${esc(d.t)}</li>`).join('')}</ul>`:'<span class="note">None yet.</span>'}<div><button type="button" class="btn sm" data-adddelivstep="${esc(s.id)}">+ Add a deliverable for this step</button></div><span class="note">Save your step changes first: this opens a new form.</span></div>`})}
   if(a)fields.push({type:'html',html:`<h3 style="margin-top:6px">${esc(a.name)}</h3>`},{k:'st',l:'Status',type:'select',opts:Object.entries(STEP_ST),v:sst(a,s)},{k:'pct',l:'Percent complete (when in progress)',type:'number',max:100,v:as.pct??''},
     {k:'as',l:'Actual start',type:'date',v:as.as},{k:'af',l:'Actual finish',type:'date',v:as.af},{k:'date',l:'Committed date (flags the step when it passes)',type:'date',v:as.date},{k:'an',l:'Notes for '+a.name,type:'area',v:as.n});
   dialog(id?'Edit step':'Add step',fields,o=>{
@@ -694,8 +695,8 @@ function editRaid(id){
     o=>{if(!o.t){toast('Add a description.');return false}mut(()=>{Object.assign(r,o,{l:+o.l||0,i:+o.i||0});if(!id)a.raid.push(r)},id?'Entry saved':'Entry added')},
     id?()=>mut(()=>{a.raid=a.raid.filter(x=>x.id!==id)},'Entry deleted'):null);
 }
-function editDeliv(id){
-  const d=id?B.delivs.find(x=>x.id===id):{id:uid('d-'),t:'',ph:B.phases[0]?.id||'',step:'',who:'',n:''};
+function editDeliv(id,ph,step){
+  const d=id?B.delivs.find(x=>x.id===id):{id:uid('d-'),t:'',ph:ph||B.phases[0]?.id||'',step:step||'',who:'',n:''};
   dialog(id?'Edit deliverable':'Add deliverable',[{k:'t',l:'Deliverable',v:d.t,req:1},{k:'ph',l:'Phase',type:'select',opts:phaseOpts(),v:d.ph},{k:'step',l:'Due when this step finishes',type:'select',opts:stepOpts(),v:d.step},{k:'who',l:'Owner',v:d.who},{k:'n',l:'Notes',type:'area',v:d.n}],
     o=>mut(()=>{Object.assign(d,o);if(!id)B.delivs.push(d)},id?'Deliverable saved':'Deliverable added'),
     id?()=>mut(()=>{B.delivs=B.delivs.filter(x=>x.id!==id);B.aircraft.forEach(x=>delete x.delivs[id])},'Deliverable deleted'):null);
@@ -744,6 +745,8 @@ document.addEventListener('click',e=>{
   if(t.dataset.editstc)return editStc(t.dataset.editstc);
   if(t.dataset.editraid)return editRaid(t.dataset.editraid);
   if(t.dataset.editdeliv)return editDeliv(t.dataset.editdeliv);
+  if(t.dataset.adddeliv)return editDeliv(null,t.dataset.adddeliv);
+  if(t.dataset.adddelivstep){const st=B.steps.find(x=>x.id===t.dataset.adddelivstep);$('dlg').close();return editDeliv(null,st&&st.ph,st&&st.id)}
   if(t.dataset.delivlink){const a=cur(),id=t.dataset.delivlink,ad=a.delivs[id]||{};const v=prompt('Link to the document (for example a Google Drive link)',ad.link||'');if(v==null)return;mut(()=>{(a.delivs[id]=a.delivs[id]||{}).link=v.trim()});return}
   const act=t.dataset.act;if(!act)return;
   if(act==='addShip')return editShip();
