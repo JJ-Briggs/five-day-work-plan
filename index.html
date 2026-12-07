@@ -214,6 +214,19 @@ td .late{color:var(--warn);font-size:13px;font-weight:600;display:block}
 .tag.st-after{background:var(--panel);color:var(--mute);border:1px solid var(--line)}
 .tag.prior{background:var(--accsoft);color:var(--acc)}
 .lock{border:1px solid var(--acc);background:var(--accsoft);border-radius:12px;padding:4px 16px 12px;margin:0 0 16px}
+.ptab{padding:12px 16px 14px}
+.ptab header{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:6px 14px;margin-bottom:8px}
+.ptab h3{font-size:17px}
+.ptab .sum{font-size:14px;color:var(--mute)}
+.ptab td{font-size:14px;vertical-align:top}
+.ptab td input{min-height:36px;padding:4px 6px;font-size:14px}
+.ptab td input.pn{width:170px}
+.ptab td.nt{max-width:320px}
+.ptab .tt{font-size:14px}
+.ptab .flag{font-size:12px;font-weight:700;padding:2px 7px;border-radius:4px;white-space:nowrap;display:inline-block}
+.flag.late{background:var(--warnsoft);color:var(--warn)}
+.flag.nodate{background:#fdf3d0;color:#7a5b00;outline:1px dashed #d9b84a;outline-offset:-1px}
+.flag.ok{background:var(--oksoft);color:var(--ok)}
 .attn{border:1px solid var(--line);background:var(--card);border-radius:12px;padding:4px 16px 12px;margin-bottom:16px}
 .attn summary{cursor:pointer;font-weight:700;min-height:40px;display:flex;align-items:center}
 .attn ul{margin:0 0 12px;padding-left:18px}
@@ -304,6 +317,7 @@ td .late{color:var(--warn);font-size:13px;font-weight:600;display:block}
     <p class="note" id="sampleNote">These are sample tasks. Go to Import and paste your Excel list to replace them.</p>
     <div class="board" id="boardGrid"></div>
     <details class="attn" id="attn" open style="margin-top:18px"></details>
+    <section class="attn ptab" id="partsTbl"></section>
   </section>
 
   <section id="v-daily" class="hide">
@@ -862,9 +876,28 @@ function renderBoard(){
     const d=fin;const side=c==null||c===LATER;
     return `<div class="col" data-col="${c??'u'}" data-drop="${c??'u'}"><div class="ch"><h3>${esc(dayName(c))}<small>${side?(c===LATER?'after acceptance · ':'')+ts.length:esc(fmtS(c).split(', ')[1]||'')+' · '+d+'/'+all.length}</small></h3>${fin?`<p class="note fin">${fin} finished · on the Master list</p>`:''}</div><div class="cards">${ts.map(cardHTML).join('')||'<div class="empty">'+(c==null?'Nothing waiting':c===LATER?'Nothing parked':fin?'All done':'Drop tasks here')+'</div>'}</div></div>`;
   };
+  renderPartsTbl();
   $('boardGrid').innerHTML=[0,1,2,3,4].map(col).join('')+`<div class="stackc">${col(null)}${col(LATER)}</div>`;
   {const n=c=>list.filter(t=>(t.day??null)===c&&t.st!=='done').length;const w=[0,1,2,3,4].map(c=>Math.max(2,n(c)));w.push(Math.max(2,Math.max(n(null),n(LATER))));
    $('boardGrid').style.setProperty('--cols',w.map(x=>`minmax(190px,${x}fr)`).join(' '));}
+}
+
+/* ---------- every task waiting on parts ---------- */
+const pDay=t=>t.day==null?'Unscheduled':t.day===LATER?'Later':fmtS(t.day);
+function partsRows(){
+  const T0=new Date();T0.setHours(0,0,0,0);
+  return S.tasks.filter(t=>t.st!=='done'&&stage(t)==='parts').map(t=>{const d=etaD(t);let f,c;
+    if(!d){f='No date';c='nodate'}
+    else if(d<T0){f='Due date passed';c='late'}
+    else if(etaLate(t)){f='After planned day';c='late'}
+    else{const n=Math.round((d-T0)/864e5);f=n===0?'Due today':'Due in '+n+' day'+(n>1?'s':'');c='ok'}
+    return {t,d,f,c}}).sort((a,b)=>(a.d?a.d.getTime():9e15)-(b.d?b.d.getTime():9e15)||(a.t.day??9)-(b.t.day??9)||seqCmp(a.t,b.t));
+}
+function renderPartsTbl(){
+  const R=partsRows(),late=R.filter(r=>r.c==='late').length,nd=R.filter(r=>r.c==='nodate').length;
+  $('partsTbl').innerHTML=`<header><h3>Waiting on parts · ${R.length}</h3><span class="sum">${late} late · ${nd} without a date · ${R.length-late-nd} on track</span><button class="btn ghost sm" id="partsCopy">Copy for Excel</button></header>`+
+  (R.length?`<div class="scroll"><table class="stack"><thead><tr><th>Task</th><th>Assigned to</th><th>Planned</th><th>Parts expected</th><th>Part number</th><th>Status</th><th>Notes</th></tr></thead><tbody>${R.map(({t,f,c})=>`<tr><td data-l="Task"><button class="tt" data-edit="${esc(t.id)}">${esc(t.title)}</button></td><td data-l="Assigned to">${esc(t.who||UNASSIGNED)}</td><td data-l="Planned" style="white-space:nowrap">${esc(pDay(t))}</td><td data-l="Parts expected"><input type="date" class="eta" data-f="eta" data-id="${esc(t.id)}" value="${esc(t.eta||'')}" aria-label="Parts expected"></td><td data-l="Part number"><input type="text" class="eta pn" data-f="pn" data-id="${esc(t.id)}" value="${esc(t.pn||'')}" placeholder="Part number" aria-label="Part number" autocomplete="off" spellcheck="false"></td><td data-l="Status"><span class="flag ${c}">${esc(f)}</span></td><td data-l="Notes" class="nt">${esc(t.notes||'')}</td></tr>`).join('')}</tbody></table></div>`:'<p class="empty">Nothing is waiting on parts.</p>');
+  $('partsCopy').onclick=()=>copyText([['Task','Assigned to','Planned','Parts expected','Part number','Status','Notes'],...R.map(({t,d,f})=>[t.title,t.who||UNASSIGNED,pDay(t),d?d.toLocaleDateString('en-US'):'',t.pn||'',f,t.notes||''])].map(r=>r.map(x=>String(x).replace(/[\t\n\r]+/g,' ')).join('\t')).join('\n'));
 }
 
 /* ---------- daily ---------- */
@@ -1132,7 +1165,7 @@ $('eCancel').onclick=()=>$('dlg').close();
 $('eDel').onclick=()=>{const id=edId;$('dlg').close();mut(()=>{S.tasks=S.tasks.filter(t=>t.id!==id)},'Task deleted')};
 
 /* ---------- app updates (website only) ---------- */
-const APP_VER='2026-12-07.3';
+const APP_VER='2026-12-07.4';
 async function verCheck(){
   if(window.claude||location.protocol==='file:')return;
   try{const r=await fetch(location.pathname,{cache:'no-store'});if(!r.ok)return;const m=(await r.text()).match(/const APP_VER='([^']+)'/);
