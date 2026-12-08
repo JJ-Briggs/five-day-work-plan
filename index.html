@@ -78,9 +78,9 @@ button.kpi:focus-visible{outline:3px solid var(--acc);outline-offset:-3px}
 .day .ds .bk{color:var(--warn)}
 .day.today{box-shadow:inset 0 3px 0 var(--acc);background:var(--accsoft)}
 .day.today .dn{color:var(--acc)}
-.cats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:10px}
+.cats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-top:10px}
 .cat{background:var(--card);border:1px solid var(--line);border-top:4px solid var(--cc);border-radius:12px;padding:10px 12px 12px;min-height:84px}
-.cat.stop{--cc:#c62828}.cat.discrep{--cc:#d97706}.cat.install{--cc:#2f6fdb}
+.cat.stop{--cc:#c62828}.cat.discrep{--cc:#d97706}.cat.install{--cc:#2f6fdb}.cat.post{--cc:#6b7280}
 .cat h3{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-size:16px;margin:0 0 8px}
 .cat h3 b{color:var(--cc);font-size:22px;font-variant-numeric:tabular-nums}
 .cat h3 small{font-size:13px;color:var(--mute);font-weight:500;margin-left:auto}
@@ -290,7 +290,7 @@ td .late{color:var(--warn);font-size:13px;font-weight:600;display:block}
 #toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:8px;display:none;gap:14px;align-items:center;z-index:9;max-width:calc(100vw - 24px)}
 #toast button{background:none;border:0;color:#9cc0ff;font-weight:700;min-height:32px}
 .hide{display:none!important}
-@media(max-width:900px){.kpis{grid-template-columns:repeat(4,minmax(0,1fr))}.kpi.lead{grid-column:span 2}.board{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:8px}.board>.col,.board>.stackc{flex:0 0 260px;scroll-snap-align:start}.grid2{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:900px){.cats{grid-template-columns:repeat(2,minmax(0,1fr))}.kpis{grid-template-columns:repeat(4,minmax(0,1fr))}.kpi.lead{grid-column:span 2}.board{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:8px}.board>.col,.board>.stackc{flex:0 0 260px;scroll-snap-align:start}.grid2{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:600px){.stg{text-align:right;display:flex;flex-direction:column;align-items:flex-end;gap:2px}.stg input.eta{max-width:190px;width:100%}}
 @media(max-width:600px){.cats{grid-template-columns:minmax(0,1fr)}.tabs a small{display:none}.tabs{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px}.tabs a{padding:9px 12px;text-align:center;align-items:center}.tabs a b{font-size:15px}.navband{padding-top:4px;padding-bottom:8px}.day{padding:8px 8px 9px}.day .dh{flex-direction:column;gap:0}.day .dc{margin-left:0;font-size:13px}.day .dd,.day .ds{display:none}.kpis{grid-template-columns:repeat(3,minmax(0,1fr))}.kpi.lead{grid-column:span 3;flex-direction:row;align-items:baseline;gap:10px}.kpi{padding:8px 10px}.kpi .kv{font-size:21px}.kpi .ks{overflow:hidden;text-overflow:ellipsis}.tools{justify-content:flex-start}.f2{grid-template-columns:minmax(0,1fr)}table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flex;justify-content:space-between;align-items:center;gap:12px;border:0;padding:3px 0}.stack td::before{content:attr(data-l);font-size:13px;color:var(--mute);font-weight:600}.stack td:empty{display:none}td.nt{max-width:none}}
 @media(prefers-reduced-motion:reduce){.pg i{transition:none}}
@@ -517,8 +517,8 @@ function dayDate(i){const [y,m,d]=S.start.split('-').map(Number);const dt=new Da
 const fmtS=i=>dayDate(i).toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric'});
 const fmtL=i=>dayDate(i).toLocaleDateString('en-US',{weekday:'long',month:'long',day:'numeric'});
 const LATER=5;
-const dayShort=i=>i==null?'Unscheduled':i===LATER?'Later (after acceptance)':fmtS(i);
-const dayName=i=>i==null?'Unscheduled':i===LATER?'Later':fmtS(i).split(',')[0];
+const dayShort=i=>i==null?'Unscheduled':i===LATER?'Post Acceptance':fmtS(i);
+const dayName=i=>i==null?'Unscheduled':i===LATER?'Post Acceptance':fmtS(i).split(',')[0];
 const sameDay=(a,b)=>a.getFullYear()===b.getFullYear()&&a.getMonth()===b.getMonth()&&a.getDate()===b.getDate();
 function todayIdx(){const t=new Date();for(let i=0;i<5;i++)if(sameDay(dayDate(i),t))return i;return -1}
 
@@ -745,9 +745,11 @@ function dueInfo(){const due=S.due||'2026-12-11',[y,m,d]=due.split('-').map(Numb
 function renderCats(){
   const open=S.tasks.filter(t=>t.st!=='done');
   const box=k=>{const all=S.tasks.filter(t=>t.cat===k),ts=open.filter(t=>t.cat===k).sort((a,b)=>(a.day??9)-(b.day??9)||seqCmp(a,b)),d=all.length-ts.length;
-    return `<div class="cat ${k}" data-drop="c:${k}"><h3>${CAT[k]} <b>${ts.length}</b>${d?`<small>${d} done</small>`:''}</h3><div class="cqs">${ts.map(t=>`<button class="cq ${t.pri==='H'?'H':''} ${t.st==='blocked'?'blocked':''}" data-edit="${esc(t.id)}" data-drag="${esc(t.id)}" title="${esc(t.title)} · ${esc(dayShort(t.day??null))}">${stage(t)==='parts'?`<i class="${etaLate(t)||!t.eta?'late':''}" title="Waiting on parts"></i>`:''}<span class="cn">${esc(shortName(t))}</span><small>${esc(t.day==null?'Unsch.':t.day===LATER?'Later':fmtS(t.day).split(',')[0])}</small></button>`).join('')||'<div class="empty">Drag a card here, or pick this category in the task.</div>'}</div></div>`};
+    return `<div class="cat ${k}" data-drop="c:${k}"><h3>${CAT[k]} <b>${ts.length}</b>${d?`<small>${d} done</small>`:''}</h3><div class="cqs">${ts.map(t=>`<button class="cq ${t.pri==='H'?'H':''} ${t.st==='blocked'?'blocked':''}" data-edit="${esc(t.id)}" data-drag="${esc(t.id)}" title="${esc(t.title)} · ${esc(dayShort(t.day??null))}">${stage(t)==='parts'?`<i class="${etaLate(t)||!t.eta?'late':''}" title="Waiting on parts"></i>`:''}<span class="cn">${esc(shortName(t))}</span><small>${esc(t.day==null?'Unsch.':t.day===LATER?'Post Acc.':fmtS(t.day).split(',')[0])}</small></button>`).join('')||'<div class="empty">Drag a card here, or pick this category in the task.</div>'}</div></div>`};
+  const pa=open.filter(t=>t.day===LATER).sort(seqCmp),paD=S.tasks.filter(t=>t.day===LATER).length-pa.length,CS={stop:'Stopper',discrep:'Discrep',install:'I+T'};
+  const post=`<div class="cat post" data-drop="${LATER}"><h3>Post Acceptance <b>${pa.length}</b>${paD?`<small>${paD} done</small>`:''}</h3><div class="cqs">${pa.map(t=>`<button class="cq ${t.pri==='H'?'H':''} ${t.st==='blocked'?'blocked':''}" data-edit="${esc(t.id)}" data-drag="${esc(t.id)}" title="${esc(t.title)} · after the customer accepts">${stage(t)==='parts'?`<i class="${etaLate(t)||!t.eta?'late':''}" title="Waiting on parts"></i>`:''}<span class="cn">${esc(shortName(t))}</span>${CS[t.cat]?`<small>${CS[t.cat]}</small>`:''}</button>`).join('')||'<div class="empty">Drag a card here to park it until after the customer accepts.</div>'}</div></div>`;
   const un=open.filter(t=>!CAT[t.cat]).length;
-  $('cats').innerHTML=box('stop')+box('discrep')+box('install')+(un?`<p class="cats-foot">${un} open task${un>1?'s':''} not in a category yet. Drag a card onto a category above, or set it on the Master list.</p>`:'');
+  $('cats').innerHTML=box('stop')+box('discrep')+box('install')+post+(un?`<p class="cats-foot">${un} open task${un>1?'s':''} not in a category yet. Drag a card onto a category above, or set it on the Master list.</p>`:'');
 }
 function renderHead(){
   renderCats();
@@ -762,7 +764,7 @@ function renderHead(){
     k(blk?'bad':'','Blocked',blk,blk?'need a decision':'none','blocked')+
     k(hi?'hot':'','High priority',hi,'still open')+
     k('','Unscheduled',uns,'no day set','u')+
-    k('','Later',lat,'after acceptance',String(LATER));
+    k('','Post Acceptance',lat,'after the customer accepts',String(LATER));
   const ti=todayIdx();
   $('week').innerHTML=[0,1,2,3,4].map(i=>{
     const ts=T.filter(t=>t.day===i),d=ts.filter(t=>t.st==='done').length,o=ts.filter(t=>t.st!=='done'),p=ts.length?Math.round(d/ts.length*100):0;
@@ -790,7 +792,7 @@ function suggestions(){
   add('partslate','Parts arrive too late','Planned before their parts are due. Move them to the delivery day or chase the parts.',open.filter(etaLate),'e.g. Move the search light to Thursday');
   add('parts','Waiting on parts, no delivery date','Add the expected delivery day in the task or on the Master list.',open.filter(t=>stage(t)==='parts'&&!t.eta&&t.day!==LATER),'e.g. Probe arrives Tuesday, move the fuel tank work to Wednesday; NAV switch part is in, mark it ready');
   add('vendor','With a vendor','Needs a follow-up call early in the week.',open.filter(t=>stage(t)==='vendor'&&t.day!==LATER),'e.g. Bell Rep says the DU issue is a settings change, make it ready for Tuesday');
-  add('later','Parked until after acceptance','Not scheduled this week.',open.filter(t=>t.day===LATER),'e.g. Blades get painted Wednesday, so schedule paint Wed and track and balance Thu');
+  add('later','Parked for Post Acceptance','Not scheduled this week.',open.filter(t=>t.day===LATER),'e.g. Blades get painted Wednesday, so schedule paint Wed and track and balance Thu');
   add('prior','Must finish before customer arrival','Kept early in the week.',open.filter(t=>isPrior(t)&&t.day!==LATER),'e.g. SONAR test flight moved to Tuesday');
   return out;
 }
@@ -843,7 +845,7 @@ async function askClaude(k){
   const days=[0,1,2,3,4].map(i=>i+' = '+fmtL(i)).join(', ');
   const prompt=`You update tasks in a five-day aircraft maintenance work plan. Read the manager's comment and propose the task changes it asks for.
 
-Days: ${days}, 5 = Later (after customer acceptance), null = Unscheduled.
+Days: ${days}, 5 = Post Acceptance (after customer acceptance), null = Unscheduled.
 A task can have several owners: "who" is their names separated by ", " (for example "Fletch, Tom"). To add someone, keep the existing names and add theirs.
 Statuses: todo, doing, blocked, done. Priority: H, M, L. Stage (stg): ready, qc, trouble, vendor, parts, after, or "" for automatic.
 People and groups already in the plan: ${JSON.stringify(people().filter(p=>p!==UNASSIGNED))}
@@ -921,13 +923,13 @@ function renderBoard(){
     return `<div class="col" data-col="${c??'u'}" data-drop="${c??'u'}"><div class="ch"><h3>${esc(dayName(c))}<small>${side?(c===LATER?'after acceptance · ':'')+ts.length:esc(fmtS(c).split(', ')[1]||'')+' · '+d+'/'+all.length}</small></h3>${fin?`<p class="note fin">${fin} finished · on the Master list</p>`:''}</div><div class="cards">${ts.map(cardHTML).join('')||'<div class="empty">'+(c==null?'Nothing waiting':c===LATER?'Nothing parked':fin?'All done':'Drop tasks here')+'</div>'}</div></div>`;
   };
   renderPartsTbl();
-  $('boardGrid').innerHTML=[0,1,2,3,4].map(col).join('')+`<div class="stackc">${col(null)}${col(LATER)}</div>`;
-  {const n=c=>list.filter(t=>(t.day??null)===c&&t.st!=='done').length;const w=[0,1,2,3,4].map(c=>Math.max(2,n(c)));w.push(Math.max(2,Math.max(n(null),n(LATER))));
+  $('boardGrid').innerHTML=[0,1,2,3,4].map(col).join('')+`<div class="stackc">${col(null)}</div>`;
+  {const n=c=>list.filter(t=>(t.day??null)===c&&t.st!=='done').length;const w=[0,1,2,3,4].map(c=>Math.max(2,n(c)));w.push(Math.max(2,n(null)));
    $('boardGrid').style.setProperty('--cols',w.map(x=>`minmax(190px,${x}fr)`).join(' '));}
 }
 
 /* ---------- every task waiting on parts ---------- */
-const pDay=t=>t.day==null?'Unscheduled':t.day===LATER?'Later':fmtS(t.day);
+const pDay=t=>t.day==null?'Unscheduled':t.day===LATER?'Post Acceptance':fmtS(t.day);
 function partsRows(){
   const T0=new Date();T0.setHours(0,0,0,0);
   return S.tasks.filter(t=>t.st!=='done'&&stage(t)==='parts').map(t=>{const d=etaD(t);let f,c;
@@ -1041,7 +1043,7 @@ function renderMaster(){
   mRows=rows;
   $('mCount').textContent=`Showing ${rows.length} of ${S.tasks.length} tasks. Changes here update the Board and Daily assignments.`;
   const sel=(id,f,opts,v)=>`<select data-f="${f}" data-id="${esc(id)}" aria-label="${f}">${opts.map(([k,l])=>`<option value="${k}" ${String(k)===String(v)?'selected':''}>${esc(l)}</option>`).join('')}</select>`;
-  const dayOpts=[['u','Unscheduled'],...[0,1,2,3,4].map(i=>[i,fmtS(i)]),[LATER,'Later']];
+  const dayOpts=[['u','Unscheduled'],...[0,1,2,3,4].map(i=>[i,fmtS(i)]),[LATER,'Post Acceptance']];
   const th=(k,l)=>`<th><button data-sort="${k}">${l}${sortK===k?(sortD>0?' ↑':' ↓'):''}</button></th>`;
   $('mTable').innerHTML=`<thead><tr><th>Done</th>${th('title','Task')}${th('who','Assigned to')}${th('day','Day')}${th('pri','Priority')}${th('st','Status')}${th('stg','Stage')}${th('cat','Category')}<th>Notes</th></tr></thead><tbody>`+
     (rows.map(t=>`<tr class="${t.st}" data-drag="${esc(t.id)}"><td data-l="Done"><input type="checkbox" data-done="${esc(t.id)}" ${t.st==='done'?'checked':''} aria-label="Mark done"></td><td data-l="Task"><button class="tt" data-edit="${esc(t.id)}">${esc(t.title)}</button></td><td data-l="Assigned to"><button class="tt" style="font-weight:500" data-edit="${esc(t.id)}">${esc(t.who||UNASSIGNED)}</button></td><td data-l="Day">${sel(t.id,'day',dayOpts,t.day??'u')}</td><td data-l="Priority">${sel(t.id,'pri',[['H','High'],['M','Medium'],['L','Low']],t.pri)}</td><td data-l="Status">${sel(t.id,'st',Object.entries(STN),t.st)}</td><td data-l="Stage"><div class="stg">${t.st==='done'?'':esc(STG[stage(t)])}${t.st!=='done'&&stage(t)==='parts'?`<input type="date" class="eta" data-f="eta" data-id="${esc(t.id)}" value="${esc(t.eta||'')}" aria-label="Parts expected" title="Parts expected"><input type="text" class="eta pn" data-f="pn" data-id="${esc(t.id)}" value="${esc(t.pn||'')}" placeholder="Part number" aria-label="Part number" title="Part number" autocomplete="off" spellcheck="false">${etaLate(t)?'<span class="late">Arrives after '+esc(fmtS(t.day).split(',')[0])+'</span>':''}`:t.pn?`<span class="pnt">P/N ${esc(t.pn)}</span>`:''}</div></td><td data-l="Category">${sel(t.id,'cat',[['','—'],['stop','Show stopper'],['discrep','Discrep'],['install','Install + Test']],t.cat||'')}</td><td data-l="Notes" class="nt">${esc(t.notes)}${pre(t)?'<br>After: '+esc(pre(t).title):''}</td></tr>`).join('')||'<tr><td colspan="8" class="empty">No tasks match.</td></tr>')+'</tbody>';
@@ -1209,7 +1211,7 @@ $('eCancel').onclick=()=>$('dlg').close();
 $('eDel').onclick=()=>{const id=edId;$('dlg').close();mut(()=>{S.tasks=S.tasks.filter(t=>t.id!==id)},'Task deleted')};
 
 /* ---------- app updates (website only) ---------- */
-const APP_VER='2026-12-08.3';
+const APP_VER='2026-12-08.4';
 async function verCheck(){
   if(window.claude||location.protocol==='file:')return;
   try{const r=await fetch(location.pathname,{cache:'no-store'});if(!r.ok)return;const m=(await r.text()).match(/const APP_VER='([^']+)'/);
@@ -1407,7 +1409,7 @@ function pHead(title,sub){
 const pOrder=(a,b)=>(a.st==='done')-(b.st==='done')||seqCmp(a,b);
 function printBoard(land){
   const list=S.tasks.filter(t=>!bWho||hasOwner(t,bWho));
-  const col=c=>{const all=list.filter(t=>(t.day??null)===c),ts=all.filter(t=>t.st!=='done').sort(pOrder);return `<section class="pa-col"><h2>${esc(c==null?'Unscheduled':c===LATER?'Later (after acceptance)':fmtS(c))} <span>${all.length-ts.length}/${all.length} done</span></h2>${ts.map(t=>pTask(t)).join('')||'<p class="pa-e">Nothing</p>'}</section>`};
+  const col=c=>{const all=list.filter(t=>(t.day??null)===c),ts=all.filter(t=>t.st!=='done').sort(pOrder);return `<section class="pa-col"><h2>${esc(c==null?'Unscheduled':c===LATER?'Post Acceptance':fmtS(c))} <span>${all.length-ts.length}/${all.length} done</span></h2>${ts.map(t=>pTask(t)).join('')||'<p class="pa-e">Nothing</p>'}</section>`};
   const side=[null,LATER].filter(c=>list.some(t=>(t.day??null)===c&&t.st!=='done'));
   return pHead('Board',(bWho?bWho+' · ':'')+fmtS(0)+' – '+fmtS(4))+
     `<div class="pa-grid">${[0,1,2,3,4].map(col).join('')}</div>`+(side.length?`<div class="pa-side">${side.map(col).join('')}</div>`:'');
