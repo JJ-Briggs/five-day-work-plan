@@ -78,9 +78,15 @@ button.kpi:focus-visible{outline:3px solid var(--acc);outline-offset:-3px}
 .day .ds .bk{color:var(--warn)}
 .day.today{box-shadow:inset 0 3px 0 var(--acc);background:var(--accsoft)}
 .day.today .dn{color:var(--acc)}
-.tabs{display:flex;gap:4px;border-bottom:1.5px solid var(--line);margin-top:10px;overflow-x:auto}
-.tabs a{flex:none;padding:12px 14px;font-weight:600;color:var(--mute);text-decoration:none;border-bottom:3px solid transparent;margin-bottom:-1.5px;white-space:nowrap}
-.tabs a[aria-current=page]{color:var(--acc);border-color:var(--acc)}
+.navband{position:sticky;top:0;z-index:30;background:var(--bg);padding-top:6px;padding-bottom:10px}
+.tabs{display:flex;gap:6px;padding:6px;background:#1f2933;border-radius:12px;overflow-x:auto;box-shadow:0 2px 10px rgba(15,23,42,.14);scrollbar-width:none}
+.tabs a{flex:1 0 auto;display:flex;flex-direction:column;gap:1px;padding:9px 16px;border-radius:8px;color:#e6eaef;text-decoration:none;white-space:nowrap;line-height:1.2}
+.tabs a b{font-size:16px;font-weight:650}
+.tabs a small{font-size:13px;color:#a9b3bf}
+.tabs a:hover{background:rgba(255,255,255,.1);color:#fff}
+.tabs a:focus-visible{outline:3px solid #9cc0ff;outline-offset:-3px}
+.tabs a[aria-current=page]{background:var(--acc);color:#fff;box-shadow:0 1px 0 rgba(255,255,255,.2) inset}
+.tabs a[aria-current=page] small{color:#dbe7ff}
 main{padding-top:20px;padding-bottom:48px}
 .bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:16px}
 .bar .grow{flex:1 1 200px}
@@ -268,7 +274,7 @@ td .late{color:var(--warn);font-size:13px;font-weight:600;display:block}
 .hide{display:none!important}
 @media(max-width:900px){.kpis{grid-template-columns:repeat(4,minmax(0,1fr))}.kpi.lead{grid-column:span 2}.board{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:8px}.board>.col,.board>.stackc{flex:0 0 260px;scroll-snap-align:start}.grid2{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:600px){.stg{text-align:right;display:flex;flex-direction:column;align-items:flex-end;gap:2px}.stg input.eta{max-width:190px;width:100%}}
-@media(max-width:600px){.day{padding:8px 8px 9px}.day .dh{flex-direction:column;gap:0}.day .dc{margin-left:0;font-size:13px}.day .dd,.day .ds{display:none}.kpis{grid-template-columns:repeat(3,minmax(0,1fr))}.kpi.lead{grid-column:span 3;flex-direction:row;align-items:baseline;gap:10px}.kpi{padding:8px 10px}.kpi .kv{font-size:21px}.kpi .ks{overflow:hidden;text-overflow:ellipsis}.tools{justify-content:flex-start}.f2{grid-template-columns:minmax(0,1fr)}table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flex;justify-content:space-between;align-items:center;gap:12px;border:0;padding:3px 0}.stack td::before{content:attr(data-l);font-size:13px;color:var(--mute);font-weight:600}.stack td:empty{display:none}td.nt{max-width:none}}
+@media(max-width:600px){.tabs a small{display:none}.tabs{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px}.tabs a{padding:9px 12px;text-align:center;align-items:center}.tabs a b{font-size:15px}.navband{padding-top:4px;padding-bottom:8px}.day{padding:8px 8px 9px}.day .dh{flex-direction:column;gap:0}.day .dc{margin-left:0;font-size:13px}.day .dd,.day .ds{display:none}.kpis{grid-template-columns:repeat(3,minmax(0,1fr))}.kpi.lead{grid-column:span 3;flex-direction:row;align-items:baseline;gap:10px}.kpi{padding:8px 10px}.kpi .kv{font-size:21px}.kpi .ks{overflow:hidden;text-overflow:ellipsis}.tools{justify-content:flex-start}.f2{grid-template-columns:minmax(0,1fr)}table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flex;justify-content:space-between;align-items:center;gap:12px;border:0;padding:3px 0}.stack td::before{content:attr(data-l);font-size:13px;color:var(--mute);font-weight:600}.stack td:empty{display:none}td.nt{max-width:none}}
 @media(prefers-reduced-motion:reduce){.pg i{transition:none}}
 </style>
 <style id="pageSize"></style>
@@ -285,16 +291,20 @@ td .late{color:var(--warn);font-size:13px;font-weight:600;display:block}
       <a class="rsg" href="builds.html" aria-label="RSG"><img src="rsg-logo.png" alt="RSG" width="131" height="36"></a>
     </div>
   </header>
+</div></div>
+<nav class="band navband" aria-label="Views"><div class="wrap">
+  <div class="tabs" id="tabs">
+    <a href="#board"><b>Board</b><small>The week by day</small></a>
+    <a href="#daily"><b>Daily assignments</b><small>Who does what, and messages</small></a>
+    <a href="#master"><b>Master list</b><small>Every task, done ones too</small></a>
+    <a href="#import"><b>Import / settings</b><small>Load the sheet, team, dates</small></a>
+  </div>
+</div></nav>
+<div class="band"><div class="wrap">
   <section class="dash" aria-label="Week at a glance">
     <div class="kpis" id="kpis"></div>
     <div class="week" id="week"></div>
   </section>
-  <nav class="tabs" id="tabs">
-    <a href="#board">Board</a>
-    <a href="#daily">Daily assignments</a>
-    <a href="#master">Master list</a>
-    <a href="#import">Import / settings</a>
-  </nav>
 </div></div>
 
 <main class="band"><div class="wrap">
@@ -1165,7 +1175,7 @@ $('eCancel').onclick=()=>$('dlg').close();
 $('eDel').onclick=()=>{const id=edId;$('dlg').close();mut(()=>{S.tasks=S.tasks.filter(t=>t.id!==id)},'Task deleted')};
 
 /* ---------- app updates (website only) ---------- */
-const APP_VER='2026-12-07.4';
+const APP_VER='2026-12-08.1';
 async function verCheck(){
   if(window.claude||location.protocol==='file:')return;
   try{const r=await fetch(location.pathname,{cache:'no-store'});if(!r.ok)return;const m=(await r.text()).match(/const APP_VER='([^']+)'/);
