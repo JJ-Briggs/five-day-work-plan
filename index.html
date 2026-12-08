@@ -772,10 +772,10 @@ function sugCard(g,ask){
   return `<article class="sug${ask?' ask':''}" data-sug="${esc(k)}">
     <header><div><h4>${esc(g.title)}${g.ts.length?' ('+g.ts.length+')':''}</h4><p>${esc(g.hint)}</p></div>${ask?'':`<button class="x" data-dismiss="${esc(k)}">Dismiss</button>`}</header>
     ${g.ts.length?`<div class="chips">${shown.map(chip).join('')}${g.ts.length>10?`<span class="note" style="margin:0">+${g.ts.length-10} more</span>`:''}</div>`:''}
-    <textarea data-cm="${esc(k)}" placeholder="${esc(g.ph)}" aria-label="Comment on ${esc(g.title)}">${esc(draft)}</textarea>
-    <div class="row">${btns}</div>
+    ${sampleFn===false?'':`<textarea data-cm="${esc(k)}" placeholder="${esc(g.ph)}" aria-label="Comment on ${esc(g.title)}">${esc(draft)}</textarea>
+    <div class="row">${btns}</div>`}
     ${pr?propHTML(k,pr):''}
-    ${cm.length?`<div class="hist">${cm.slice(-4).map(c=>`<div>${esc(c.at)} · “${esc(c.t)}”${c.s?' → '+esc(c.s):''}</div>`).join('')}</div>`:''}
+    ${cm.length&&sampleFn!==false?`<div class="hist">${cm.slice(-4).map(c=>`<div>${esc(c.at)} · “${esc(c.t)}”${c.s?' → '+esc(c.s):''}</div>`).join('')}</div>`:''}
   </article>`;
 }
 const FN={who:'owner',day:'day',pri:'priority',st:'status',stg:'stage',after:'do after',title:'task',notes:'notes',ref:'ref'};
@@ -791,12 +791,11 @@ function renderAttn(){
   if(ae&&ae.dataset&&ae.dataset.cm!=null&&$('attn').contains(ae))return;
   const all=suggestions(),dis=S.dis||{};
   const vis=all.filter(g=>dis[g.key]!==sig(g)),hid=all.length-vis.length;
-  const ask={key:'general',title:'Ask Claude to update tasks',hint:'Type anything: what got done, who is doing what, what moved.',ts:[],ph:'e.g. Fletch finished the deck lock. Move all paint work to Thursday. James is out Wednesday, give his tasks to Scotty.'};
   const wasOpen=$('attn').open!==false;
   $('attn').innerHTML=`<summary>Suggestions and updates${vis.length?' · '+vis.length+' to review':''}</summary>
-    <div class="sugs">${sugCard(ask,true)}${vis.map(g=>sugCard(g)).join('')}</div>
+    ${vis.length?`<div class="sugs">${vis.map(g=>sugCard(g)).join('')}</div>`:'<p class="note" style="margin:6px 0 0">Nothing to review.</p>'}
     ${hid?`<p class="note" style="margin:10px 0 0">${hid} dismissed. <button class="x" data-undismiss>Show them again</button></p>`:''}`;
-  $('attn').open=wasOpen;
+  $('attn').open=wasOpen;$('attn').classList.toggle('hide',!vis.length&&!hid);
 }
 function compactTasks(list){return list.map(t=>({id:t.id,ref:realRef(t)?t.ref:'',title:t.title,who:t.who||'',day:t.day??null,pri:t.pri,st:t.st,stage:stage(t),after:t.after||'',notes:(t.notes||'').slice(0,240)}))}
 async function askClaude(k){
@@ -1175,7 +1174,7 @@ $('eCancel').onclick=()=>$('dlg').close();
 $('eDel').onclick=()=>{const id=edId;$('dlg').close();mut(()=>{S.tasks=S.tasks.filter(t=>t.id!==id)},'Task deleted')};
 
 /* ---------- app updates (website only) ---------- */
-const APP_VER='2026-12-08.1';
+const APP_VER='2026-12-08.2';
 async function verCheck(){
   if(window.claude||location.protocol==='file:')return;
   try{const r=await fetch(location.pathname,{cache:'no-store'});if(!r.ok)return;const m=(await r.text()).match(/const APP_VER='([^']+)'/);
