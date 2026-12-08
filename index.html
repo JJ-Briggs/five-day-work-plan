@@ -311,14 +311,6 @@ td .late{color:var(--warn);font-size:13px;font-weight:600;display:block}
     </div>
   </header>
 </div></div>
-<nav class="band navband" aria-label="Views"><div class="wrap">
-  <div class="tabs" id="tabs">
-    <a href="#board"><b>Board</b><small>The week by day</small></a>
-    <a href="#daily"><b>Daily assignments</b><small>Who does what, and messages</small></a>
-    <a href="#master"><b>Master list</b><small>Every task, done ones too</small></a>
-    <a href="#import"><b>Import / settings</b><small>Load the sheet, team, dates</small></a>
-  </div>
-</div></nav>
 <div class="band"><div class="wrap">
   <section class="dash" aria-label="Week at a glance">
     <div class="kpis" id="kpis"></div>
@@ -327,6 +319,14 @@ td .late{color:var(--warn);font-size:13px;font-weight:600;display:block}
   <section class="cats" id="cats" aria-label="Categories"></section>
 </div></div>
 
+<nav class="band navband" aria-label="Views"><div class="wrap">
+  <div class="tabs" id="tabs">
+    <a href="#board"><b>Board</b><small>The week by day</small></a>
+    <a href="#daily"><b>Daily assignments</b><small>Who does what, and messages</small></a>
+    <a href="#master"><b>Master list</b><small>Every task, done ones too</small></a>
+    <a href="#import"><b>Import / settings</b><small>Load the sheet, team, dates</small></a>
+  </div>
+</div></nav>
 <main class="band"><div class="wrap">
   <div class="lock hide" id="verBox">
     <h3>A newer version of this app is ready</h3>
@@ -1212,7 +1212,7 @@ $('eCancel').onclick=()=>$('dlg').close();
 $('eDel').onclick=()=>{const id=edId;$('dlg').close();mut(()=>{S.tasks=S.tasks.filter(t=>t.id!==id)},'Task deleted')};
 
 /* ---------- app updates (website only) ---------- */
-const APP_VER='2026-12-08.5';
+const APP_VER='2026-12-08.6';
 async function verCheck(){
   if(window.claude||location.protocol==='file:')return;
   try{const r=await fetch(location.pathname,{cache:'no-store'});if(!r.ok)return;const m=(await r.text()).match(/const APP_VER='([^']+)'/);
@@ -1233,6 +1233,7 @@ function render(){
   if($('pDlg').open)renderPerson();
 }
 window.addEventListener('hashchange',render);
+$('tabs').addEventListener('click',e=>{if(!e.target.closest('a'))return;const n=document.querySelector('.navband'),y=n.nextElementSibling.getBoundingClientRect().top+scrollY-n.offsetHeight;if(scrollY>y)setTimeout(()=>scrollTo(0,y),0)});
 $('backBtn').onclick=()=>{if($('dlg').open)$('dlg').close();location.hash='#board';window.scrollTo(0,0)};
 
 /* ---------- events ---------- */
