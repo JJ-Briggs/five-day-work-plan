@@ -496,14 +496,17 @@ try{const j=localStorage.getItem(LS);if(j)S=JSON.parse(j)}catch(e){}
 if(!S||!Array.isArray(S.tasks))S=sample();
 
 /* ---------- dates ---------- */
-function dayDate(i){const [y,m,d]=S.start.split('-').map(Number);const dt=new Date(y,m-1,d);let n=-1;for(let k=0;k<20;k++){if(dt.getDay()%6!==0){n++;if(n===i)return dt}dt.setDate(dt.getDate()+1)}return dt}
+function dayDate(i){if(i===6||i===7){const f=dayDate(4),x=new Date(f);x.setDate(f.getDate()+i-5);return x}const [y,m,d]=S.start.split('-').map(Number);const dt=new Date(y,m-1,d);let n=-1;for(let k=0;k<20;k++){if(dt.getDay()%6!==0){n++;if(n===i)return dt}dt.setDate(dt.getDate()+1)}return dt}
 const fmtS=i=>dayDate(i).toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric'});
 const fmtL=i=>dayDate(i).toLocaleDateString('en-US',{weekday:'long',month:'long',day:'numeric'});
 const LATER=5;
+/* scheduled days in order: Mon–Fri are 0–4, Sat is 6, Sun is 7 (5 stays Post Acceptance) */
+const WD=[0,1,2,3,4,6,7],WKD=[0,1,2,3,4];
+const isWk=d=>d!=null&&WD.includes(d),dPos=d=>d==null?99:d===LATER?50:WD.indexOf(d),dCmp=(a,b)=>dPos(a.day??null)-dPos(b.day??null),before=(d,i)=>isWk(d)&&dPos(d)<dPos(i);
 const dayShort=i=>i==null?'Unscheduled':i===LATER?'Post Acceptance':fmtS(i);
 const dayName=i=>i==null?'Unscheduled':i===LATER?'Post Acceptance':fmtS(i).split(',')[0];
 const sameDay=(a,b)=>a.getFullYear()===b.getFullYear()&&a.getMonth()===b.getMonth()&&a.getDate()===b.getDate();
-function todayIdx(){const t=new Date();for(let i=0;i<5;i++)if(sameDay(dayDate(i),t))return i;return -1}
+function todayIdx(){const t=new Date();for(const i of WD)if(sameDay(dayDate(i),t))return i;return -1}
 
 /* ---------- online saving on the website (Netlify function /api/plan) ---------- */
 const NETPASS='fiveday-pass',NETREV='fiveday-rev',NETDIRTY='fiveday-dirty';
@@ -650,7 +653,7 @@ const SHORTV=/^(install(ation of)?|replace|perform|check|repair|remove|update|in
 function shortName(t){if(t.short&&t.short.trim())return t.short.trim();const full=String(t.title||'').trim();let x=/^(in|when|if|on|at|after|during|with|while)\b/i.test(full)?full:full.split(/[,.;:(]|\s[–—-]\s/)[0].trim();const y=x.replace(SHORTV,'').trim();if(y.length>=3)x=y;if(x.length>26){x=x.slice(0,26);const k=x.lastIndexOf(' ');x=(k>12?x.slice(0,k):x).replace(/[\s,;:–—-]+$/,'')+'…'}x=x.charAt(0).toUpperCase()+x.slice(1);return x||t.title}
 const etaD=t=>{if(!t.eta)return null;const [y,m,d]=t.eta.split('-').map(Number);return new Date(y,m-1,d)};
 const etaS=t=>{const d=etaD(t);return d?d.toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric'}):''};
-const etaLate=t=>{const d=etaD(t);return !!d&&t.st!=='done'&&stage(t)==='parts'&&t.day!=null&&t.day<5&&d>dayDate(t.day)};
+const etaLate=t=>{const d=etaD(t);return !!d&&t.st!=='done'&&stage(t)==='parts'&&isWk(t.day)&&d>dayDate(t.day)};
 const etaIdx=t=>{const d=etaD(t);if(!d)return 2;for(let k=0;k<5;k++)if(dayDate(k)>=d)return k;return 4};
 const partsTxt=t=>t.eta?'Parts due '+etaS(t):'Waiting on parts · no date';
 const isPrior=t=>RXS.prior.test(t.notes||'');
@@ -727,7 +730,7 @@ function spreadOld(only){
 function dueInfo(){const due=S.due||'2026-12-11',[y,m,d]=due.split('-').map(Number),t=new Date(),dt=new Date(y,m-1,d);return {n:Math.max(0,Math.round((dt-new Date(t.getFullYear(),t.getMonth(),t.getDate()))/864e5)),lbl:dt.toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric'})}}
 function renderCats(){
   const open=S.tasks.filter(t=>t.st!=='done');
-  const box=k=>{const all=S.tasks.filter(t=>t.cat===k),ts=open.filter(t=>t.cat===k).sort((a,b)=>(a.day??9)-(b.day??9)||seqCmp(a,b)),d=all.length-ts.length;
+  const box=k=>{const all=S.tasks.filter(t=>t.cat===k),ts=open.filter(t=>t.cat===k).sort((a,b)=>dCmp(a,b)||seqCmp(a,b)),d=all.length-ts.length;
     return `<div class="cat ${k}" data-drop="c:${k}"><h3>${CAT[k]} <b>${ts.length}</b>${d?`<small>${d} done</small>`:''}</h3><div class="cqs">${ts.map(t=>`<button class="cq ${t.pri==='H'?'H':''} ${t.st==='blocked'?'blocked':''}" data-edit="${esc(t.id)}" data-drag="${esc(t.id)}" title="${esc(t.title)} · ${esc(dayShort(t.day??null))}">${stage(t)==='parts'?`<i class="${etaLate(t)||!t.eta?'late':''}" title="Waiting on parts"></i>`:''}<span class="cn">${esc(shortName(t))}</span><small>${esc(t.day==null?'Unsch.':t.day===LATER?'Post Acc.':fmtS(t.day).split(',')[0])}</small></button>`).join('')||'<div class="empty">Drag a card here, or pick this category in the task.</div>'}</div></div>`};
   const pa=open.filter(t=>t.day===LATER).sort(seqCmp),paD=S.tasks.filter(t=>t.day===LATER).length-pa.length,CS={stop:'Stopper',discrep:'Discrep',install:'I+T'};
   const post=`<div class="cat post" data-drop="${LATER}"><h3>Post Acceptance <b>${pa.length}</b>${paD?`<small>${paD} done</small>`:''}</h3><div class="cqs">${pa.map(t=>`<button class="cq ${t.pri==='H'?'H':''} ${t.st==='blocked'?'blocked':''}" data-edit="${esc(t.id)}" data-drag="${esc(t.id)}" title="${esc(t.title)} · after the customer accepts">${stage(t)==='parts'?`<i class="${etaLate(t)||!t.eta?'late':''}" title="Waiting on parts"></i>`:''}<span class="cn">${esc(shortName(t))}</span>${CS[t.cat]?`<small>${CS[t.cat]}</small>`:''}</button>`).join('')||'<div class="empty">Drag a card here to park it until after the customer accepts.</div>'}</div></div>`;
@@ -763,7 +766,7 @@ function suggestions(){
   add('noowner','No owner','Who should do these?',open.filter(t=>!String(t.who||'').trim()),'e.g. Give 600.73 to James');
   add('dayowner','Owner is a day, not a person','The sheet lists a day where a name should be.',open.filter(t=>owners(t).some(o=>/^(mon|tue|wed|thu|fri|sat|sun)[a-z]*$/i.test(o))),'e.g. Medevac check goes to Fletch, gun mount to Tom, both on Monday');
   add('multi','Combined group names','Names like "RSGAD/RSGAV" get their own message. Split them into separate people, or combine them in Import / settings.',open.filter(t=>!targets.has(t.who)&&owners(t).some(o=>!targets.has(o)&&/^[A-Z]{3,}([\s\/&]+[A-Z]{3,})+$/.test(o))),'e.g. RSGAV and RSGAD both own these');
-  add('conflict','Out of order','Scheduled before the task they depend on.',open.filter(t=>{const p=pre(t);return p&&p.st!=='done'&&t.day!=null&&t.day<5&&(p.day==null||p.day>=t.day)}),'e.g. Move these to the day after their prerequisite');
+  add('conflict','Out of order','Scheduled before the task they depend on.',open.filter(t=>{const p=pre(t);return p&&p.st!=='done'&&isWk(t.day)&&(p.day==null||dPos(p.day)>=dPos(t.day))}),'e.g. Move these to the day after their prerequisite');
   add('partslate','Parts arrive too late','Planned before their parts are due. Move them to the delivery day or chase the parts.',open.filter(etaLate),'e.g. Move the search light to Thursday');
   add('parts','Waiting on parts, no delivery date','Add the expected delivery day in the task or on the Master list.',open.filter(t=>stage(t)==='parts'&&!t.eta&&t.day!==LATER),'e.g. Probe arrives Tuesday, move the fuel tank work to Wednesday; NAV switch part is in, mark it ready');
   add('vendor','With a vendor','Needs a follow-up call early in the week.',open.filter(t=>stage(t)==='vendor'&&t.day!==LATER),'e.g. Bell Rep says the DU issue is a settings change, make it ready for Tuesday');
@@ -817,7 +820,7 @@ async function askClaude(k){
   if(!g){toast('That suggestion is already resolved.',false);return}
   (S.draft??={})[k]=text;
   busy=k;delete proposals[k];if(ta)ta.blur();renderAttn();
-  const days=[0,1,2,3,4].map(i=>i+' = '+fmtL(i)).join(', ');
+  const days=WD.map(i=>i+' = '+fmtL(i)).join(', ');
   const prompt=`You update tasks in a five-day aircraft maintenance work plan. Read the manager's comment and propose the task changes it asks for.
 
 Days: ${days}, 5 = Post Acceptance (after customer acceptance), null = Unscheduled.
@@ -853,7 +856,7 @@ Rules: include only fields that change; allowed fields in set are who, day, pri,
       else v=String(v??'').slice(0,f==='notes'?2000:300);
       const cur=f==='day'?(task(String(c.id)).day??null):(task(String(c.id))[f]??'');if(v===cur)continue;
       set[f]=v}return {id:String(c.id),set,why:String(c.why||'').slice(0,120)}}).filter(c=>Object.keys(c.set).length);
-    const addl=(Array.isArray(r&&r.add)?r.add:[]).filter(n=>n&&n.title).slice(0,10).map(n=>{const pr=String(n.pri||'M').toUpperCase()[0];return {title:String(n.title).slice(0,300),who:String(n.who||''),day:n.day==null||n.day===''||!(+n.day>=0&&+n.day<=5)?null:+n.day,pri:pr in PR?pr:'M',st:'todo',notes:String(n.notes||'').slice(0,1000)}});
+    const addl=(Array.isArray(r&&r.add)?r.add:[]).filter(n=>n&&n.title).slice(0,10).map(n=>{const pr=String(n.pri||'M').toUpperCase()[0];return {title:String(n.title).slice(0,300),who:String(n.who||''),day:n.day==null||n.day===''||!(+n.day>=0&&+n.day<=7)?null:+n.day,pri:pr in PR?pr:'M',st:'todo',notes:String(n.notes||'').slice(0,1000)}});
     proposals[k]={summary:String(r&&r.summary||'').slice(0,300),question:String(r&&r.question||'').slice(0,300),changes,add:addl,text};
   }catch(e){
     const c=e&&e.code;
@@ -876,7 +879,7 @@ function applyProp(k){
   delete proposals[k];render();
 }
 function stageTag(t){if(t.st==='done')return '';const g=stage(t);return (isPrior(t)?'<span class="tag prior">Before arrival</span>':'')+(g==='ready'?'':g==='parts'?`<span class="tag st-parts${etaLate(t)?' late':t.eta?'':' nodate'}"${etaLate(t)?' title="Parts arrive after the day this task is planned for"':''}>${esc(partsTxt(t))}${etaLate(t)?' · after '+esc(fmtS(t.day).split(',')[0]):''}</span>`:`<span class="tag st-${g}">${esc(STG[g])}</span>`)}
-function depLine(t){const p=pre(t);if(!p||t.st==='done')return '';const bad=p.st!=='done'&&t.day!=null&&t.day<5&&(p.day==null||p.day>=t.day);return `<div class="dep"${bad?' style="color:var(--warn)"':''}>After: ${esc((hasRef(p)?p.ref+' ':'')+p.title)}${p.st==='done'?' (done)':' ('+esc(dayName(p.day))+')'}</div>`}
+function depLine(t){const p=pre(t);if(!p||t.st==='done')return '';const bad=p.st!=='done'&&isWk(t.day)&&(p.day==null||dPos(p.day)>=dPos(t.day));return `<div class="dep"${bad?' style="color:var(--warn)"':''}>After: ${esc((hasRef(p)?p.ref+' ':'')+p.title)}${p.st==='done'?' (done)':' ('+esc(dayName(p.day))+')'}</div>`}
 function cardHTML(t){
   return `<div class="card ${t.pri==='H'?'H':''} ${t.st}" data-drag="${esc(t.id)}" data-id="${esc(t.id)}">
     <input type="checkbox" data-done="${esc(t.id)}" ${t.st==='done'?'checked':''} aria-label="Mark done">
@@ -898,8 +901,8 @@ function renderBoard(){
     return `<div class="col" data-col="${c??'u'}" data-drop="${c??'u'}"><div class="ch"><h3>${esc(dayName(c))}<small>${side?(c===LATER?'after acceptance · ':'')+ts.length:esc(fmtS(c).split(', ')[1]||'')+' · '+d+'/'+all.length}</small></h3>${fin?`<p class="note fin">${fin} finished · on the Master list</p>`:''}</div><div class="cards">${ts.map(cardHTML).join('')||'<div class="empty">'+(c==null?'Nothing waiting':c===LATER?'Nothing parked':fin?'All done':'Drop tasks here')+'</div>'}</div></div>`;
   };
   renderPartsTbl();
-  $('boardGrid').innerHTML=[0,1,2,3,4].map(col).join('')+`<div class="stackc">${col(null)}</div>`;
-  {const n=c=>list.filter(t=>(t.day??null)===c&&t.st!=='done').length;const w=[0,1,2,3,4].map(c=>Math.max(2,n(c)));w.push(Math.max(2,n(null)));
+  $('boardGrid').innerHTML=WKD.map(col).join('')+`<div class="stackc">${col(6)}${col(7)}${col(null)}</div>`;
+  {const n=c=>list.filter(t=>(t.day??null)===c&&t.st!=='done').length;const w=[0,1,2,3,4].map(c=>Math.max(2,n(c)));w.push(Math.max(2,n(6)+n(7)+n(null)));
    $('boardGrid').style.setProperty('--cols',w.map(x=>`minmax(190px,${x}fr)`).join(' '));}
 }
 
@@ -912,7 +915,7 @@ function partsRows(){
     else if(d<T0){f='Due date passed';c='late'}
     else if(etaLate(t)){f='After planned day';c='late'}
     else{const n=Math.round((d-T0)/864e5);f=n===0?'Due today':'Due in '+n+' day'+(n>1?'s':'');c='ok'}
-    return {t,d,f,c}}).sort((a,b)=>(a.d?a.d.getTime():9e15)-(b.d?b.d.getTime():9e15)||(a.t.day??9)-(b.t.day??9)||seqCmp(a.t,b.t));
+    return {t,d,f,c}}).sort((a,b)=>(a.d?a.d.getTime():9e15)-(b.d?b.d.getTime():9e15)||dCmp(a.t,b.t)||seqCmp(a.t,b.t));
 }
 function renderPartsTbl(){
   const R=partsRows(),late=R.filter(r=>r.c==='late').length,nd=R.filter(r=>r.c==='nodate').length;
@@ -935,7 +938,7 @@ function email(who,i){
   const mine=S.tasks.filter(t=>hasOwner(t,who));
   const today=mine.filter(t=>t.day===i).sort(seqCmp);
   const open=today.filter(t=>t.st!=='done'),done=today.filter(t=>t.st==='done');
-  const late=carry?mine.filter(t=>t.day!=null&&t.day<i&&t.st!=='done').sort((a,b)=>a.day-b.day||seqCmp(a,b)):[];
+  const late=carry?mine.filter(t=>before(t.day,i)&&t.st!=='done').sort((a,b)=>dCmp(a,b)||seqCmp(a,b)):[];
   const name=who===UNASSIGNED?'team':firstName(who);
   const L=[`Hi ${name},`,'',`Here is your tasking for ${fmtL(i)}.`,''];
   if(open.length){L.push(`Today (${open.length}):`);open.forEach(t=>L.push(bullet(t,notes,who)))}
@@ -948,14 +951,14 @@ function email(who,i){
 }
 function dayLi(t,drag){return `<li class="${t.st}"${drag?` data-drag="${esc(t.id)}"`:''}><input type="checkbox" data-done="${esc(t.id)}" ${t.st==='done'?'checked':''} aria-label="Mark done"><div><button class="tt" data-edit="${esc(t.id)}">${esc(t.title)}</button><div class="meta" style="grid-column:auto">${hasRef(t)?'<span class="chip">'+esc(t.ref)+'</span>':''}${t.pri==='H'?'<span class="tag H">High</span>':''}${t.st==='blocked'?'<span class="tag blocked">Blocked</span>':''}${t.st==='doing'?'<span class="tag doing">In progress</span>':''}${stageTag(t)}${t.st!=='done'&&stage(t)==='ready'?'<span class="tag st-ready">Ready</span>':''}${t.notes?'<span>'+esc(t.notes)+'</span>':''}</div></div></li>`}
 function renderDaily(){
-  $('dTabs').innerHTML=[0,1,2,3,4].map(i=>`<button data-dsel="${i}" data-drop="${i}" aria-pressed="${i===dSel}">${esc(fmtS(i))}</button>`).join('');
+  $('dTabs').innerHTML=WD.map(i=>`<button data-dsel="${i}" data-drop="${i}" aria-pressed="${i===dSel}">${esc(fmtS(i))}</button>`).join('');
   const carry=$('incCarry').checked;
-  const ps=people().filter(p=>S.tasks.some(t=>hasOwner(t,p)&&t.st!=='done'&&(t.day===dSel||(carry&&t.day!=null&&t.day<dSel))));
+  const ps=people().filter(p=>S.tasks.some(t=>hasOwner(t,p)&&t.st!=='done'&&(t.day===dSel||(carry&&before(t.day,dSel)))));
   if(!ps.length){$('people').innerHTML=`<p class="empty">No one has tasks on ${esc(fmtL(dSel))}. Move tasks onto this day from the Board or the Master list.</p>`;return}
   const li=t=>dayLi(t,true);
   $('people').innerHTML=ps.map(p=>{
     const all=S.tasks.filter(t=>hasOwner(t,p)&&t.day===dSel),ts=all.filter(t=>t.st!=='done').sort(seqCmp);
-    const late=carry?S.tasks.filter(t=>hasOwner(t,p)&&t.day!=null&&t.day<dSel&&t.st!=='done'):[];
+    const late=carry?S.tasks.filter(t=>hasOwner(t,p)&&before(t.day,dSel)&&t.st!=='done'):[];
     const d=all.length-ts.length;const k=p+'|'+dSel;
     return `<article class="pc"><header><h3><button class="pname" data-person="${esc(p)}" title="Open ${esc(p)}’s tasking">${esc(p)}</button></h3><small>${d}/${all.length} done${late.length?' · '+late.length+' carried over':''}</small></header>
       <ul>${ts.map(li).join('')||`<li class="empty">${d?'All done for today':'No new tasks today'}</li>`}</ul>
@@ -969,7 +972,7 @@ function renderDaily(){
 /* ---------- one person's tasking ---------- */
 let pdWho=null,printWho=null;
 function personDay(p,i){const all=S.tasks.filter(t=>hasOwner(t,p)&&t.day===i);return {all,open:all.filter(t=>t.st!=='done').sort(seqCmp)}}
-function personLate(p,i){return $('incCarry').checked?S.tasks.filter(t=>hasOwner(t,p)&&t.day!=null&&t.day<i&&t.st!=='done').sort((a,b)=>a.day-b.day||seqCmp(a,b)):[]}
+function personLate(p,i){return $('incCarry').checked?S.tasks.filter(t=>hasOwner(t,p)&&before(t.day,i)&&t.st!=='done').sort((a,b)=>dCmp(a,b)||seqCmp(a,b)):[]}
 function renderPerson(){
   const p=pdWho,i=dSel;if(p==null)return;
   const {all,open}=personDay(p,i),late=personLate(p,i),done=all.length-open.length;
@@ -977,7 +980,7 @@ function renderPerson(){
   $('pdSum').textContent=`${open.length} open · ${done} of ${all.length} done${late.length?' · '+late.length+' carried over':''}`;
   $('pdList').innerHTML=open.map(t=>dayLi(t,false)).join('')||`<li class="empty">${done?'All done for this day':'No tasks on this day'}</li>`;
   $('pdLate').innerHTML=late.length?'<div class="sub">Still open from earlier</div><ul class="pd-late">'+late.map(t=>dayLi(t,false)).join('')+'</ul>':'';
-  const up=[1,2,3,4].map(k=>i+k).filter(k=>k<5);
+  const up=WD.slice(WD.indexOf(i)+1);
   const rows=up.map(k=>{const o=personDay(p,k).open;return `<h4>${esc(fmtS(k))}<span>${o.length} open</span></h4>${o.length?'<ul>'+o.map(t=>`<li class="${t.pri}"><button class="tt" data-edit="${esc(t.id)}">${esc(t.title)}</button>${t.pri==='H'?' · High':''}${t.st!=='done'&&stage(t)!=='ready'?' · '+esc(stage(t)==='parts'?partsTxt(t):STG[stage(t)]):''}</li>`).join('')+'</ul>':''}`}).join('');
   const lat=S.tasks.filter(t=>hasOwner(t,p)&&t.st!=='done'&&(t.day==null||t.day===LATER)).length;
   $('pdWeek').innerHTML=(rows||'<p style="margin:0">This is the last day of the week.</p>')+(lat?`<p style="margin:10px 0 0">${lat} more not scheduled this week</p>`:'');
@@ -986,8 +989,8 @@ function renderPerson(){
 function openPerson(p){pdWho=p;$('pdMail').classList.add('hide');renderPerson();$('pDlg').showModal();$('pDlg').scrollTop=0}
 $('pdClose').onclick=()=>$('pDlg').close();
 $('pDlg').addEventListener('close',()=>{pdWho=null});
-$('pdPrev').onclick=()=>{if(dSel>0){dSel--;render()}};
-$('pdNext').onclick=()=>{if(dSel<4){dSel++;render()}};
+$('pdPrev').onclick=()=>{const k=WD.indexOf(dSel);if(k>0){dSel=WD[k-1];render()}};
+$('pdNext').onclick=()=>{const k=WD.indexOf(dSel);if(k<WD.length-1){dSel=WD[k+1];render()}};
 $('pdMsg').onclick=()=>{$('pdMailT').value=email(pdWho,dSel);$('pdMail').classList.remove('hide');$('pdMailT').focus({preventScroll:true});$('pdMailT').setSelectionRange(0,0);$('pdMailT').scrollTop=0};
 $('pdMailX').onclick=()=>$('pdMail').classList.add('hide');
 $('pdCopy').onclick=()=>copyText($('pdMailT').value,$('pdMailT'));
@@ -997,7 +1000,7 @@ $('pdShare').onclick=()=>{navigator.share({title:'Tasking for '+fmtL(dSel),text:
 $('pdPrint').onclick=()=>{printWho=pdWho;doPrint(false)};
 function printPerson(){
   const p=printWho,i=dSel,notes=true,{all,open}=personDay(p,i),late=personLate(p,i);
-  const up=[1,2,3,4].map(k=>i+k).filter(k=>k<5).map(k=>{const o=personDay(p,k).open;return o.length?`<div class="pa-s">${esc(fmtS(k))} · ${o.length}</div>`+o.map(t=>pTask(t,{who:false})).join(''):''}).join('');
+  const up=WD.slice(WD.indexOf(i)+1).map(k=>{const o=personDay(p,k).open;return o.length?`<div class="pa-s">${esc(fmtS(k))} · ${o.length}</div>`+o.map(t=>pTask(t,{who:false})).join(''):''}).join('');
   return pHead(p,'Daily tasking · '+fmtL(i)+` · ${all.length-open.length} of ${all.length} done`)+
     (open.map(t=>pTask(t,{who:false,notes,full:true})).join('')||'<p class="pa-e">No open tasks on this day.</p>')+
     (late.length?'<div class="pa-s">Still open from earlier</div>'+late.map(t=>pTask(t,{who:false,notes,full:true})).join(''):'')+
@@ -1009,16 +1012,16 @@ let sortK='day',sortD=1,mRows=[];
 function renderMaster(){
   const ps=people();const mw=$('mWho').value,md=$('mDay').value;
   $('mWho').innerHTML='<option value="">Everyone</option>'+ps.map(p=>`<option ${p===mw?'selected':''}>${esc(p)}</option>`).join('');
-  $('mDay').innerHTML='<option value="">All days</option><option value="u" '+(md==='u'?'selected':'')+'>Unscheduled</option>'+[0,1,2,3,4,LATER].map(i=>`<option value="${i}" ${String(i)===md?'selected':''}>${esc(dayShort(i))}</option>`).join('');
+  $('mDay').innerHTML='<option value="">All days</option><option value="u" '+(md==='u'?'selected':'')+'>Unscheduled</option>'+[...WD,LATER].map(i=>`<option value="${i}" ${String(i)===md?'selected':''}>${esc(dayShort(i))}</option>`).join('');
   const mg=$('mStg').value;$('mStg').innerHTML='<option value="">All stages</option>'+Object.entries(STG).map(([k,l])=>`<option value="${k}" ${k===mg?'selected':''}>${l}</option>`).join('');
   const q=$('mQ').value.trim().toLowerCase(),st=$('mSt').value;
   let rows=S.tasks.filter(t=>(!mw||hasOwner(t,mw))&&(!md||(md==='u'?t.day==null:t.day===+md))&&(!st||(st==='open'?t.st!=='done':t.st===st))&&(!mg||stage(t)===mg)&&(!$('mCat').value||($('mCat').value==='none'?!CAT[t.cat]:t.cat===$('mCat').value))&&(!q||(t.title+' '+(t.ref||'')+' '+t.who+' '+t.notes+' '+(t.pn||'')).toLowerCase().includes(q)));
-  const key={cat:t=>({stop:0,discrep:1,install:2})[t.cat]??3,day:t=>t.day??9,who:t=>(t.who||'~').toLowerCase(),pri:t=>PR[t.pri],st:t=>['blocked','doing','todo','done'].indexOf(t.st),title:t=>t.title.toLowerCase(),ref:t=>t.ref&&t.ref!=='-'?t.ref:'~',stg:t=>STO[stage(t)]}[sortK];
+  const key={cat:t=>({stop:0,discrep:1,install:2})[t.cat]??3,day:t=>dPos(t.day??null),who:t=>(t.who||'~').toLowerCase(),pri:t=>PR[t.pri],st:t=>['blocked','doing','todo','done'].indexOf(t.st),title:t=>t.title.toLowerCase(),ref:t=>t.ref&&t.ref!=='-'?t.ref:'~',stg:t=>STO[stage(t)]}[sortK];
   rows.sort((a,b)=>{const x=key(a),y=key(b);return (typeof x==='string'?x.localeCompare(y,undefined,{numeric:true}):x-y)*sortD||seqCmp(a,b)});
   mRows=rows;
   $('mCount').textContent=`Showing ${rows.length} of ${S.tasks.length} tasks. Changes here update the Board and Daily assignments.`;
   const sel=(id,f,opts,v)=>`<select data-f="${f}" data-id="${esc(id)}" aria-label="${f}">${opts.map(([k,l])=>`<option value="${k}" ${String(k)===String(v)?'selected':''}>${esc(l)}</option>`).join('')}</select>`;
-  const dayOpts=[['u','Unscheduled'],...[0,1,2,3,4].map(i=>[i,fmtS(i)]),[LATER,'Post Acceptance']];
+  const dayOpts=[['u','Unscheduled'],...WD.map(i=>[i,fmtS(i)]),[LATER,'Post Acceptance']];
   const th=(k,l)=>`<th><button data-sort="${k}">${l}${sortK===k?(sortD>0?' ↑':' ↓'):''}</button></th>`;
   $('mTable').innerHTML=`<thead><tr><th>Done</th>${th('title','Task')}${th('who','Assigned to')}${th('day','Day')}${th('pri','Priority')}${th('st','Status')}${th('stg','Stage')}${th('cat','Category')}<th>Notes</th></tr></thead><tbody>`+
     (rows.map(t=>`<tr class="${t.st}" data-drag="${esc(t.id)}"><td data-l="Done"><input type="checkbox" data-done="${esc(t.id)}" ${t.st==='done'?'checked':''} aria-label="Mark done"></td><td data-l="Task"><button class="tt" data-edit="${esc(t.id)}">${esc(t.title)}</button></td><td data-l="Assigned to"><button class="tt" style="font-weight:500" data-edit="${esc(t.id)}">${esc(t.who||UNASSIGNED)}</button></td><td data-l="Day">${sel(t.id,'day',dayOpts,t.day??'u')}</td><td data-l="Priority">${sel(t.id,'pri',[['H','High'],['M','Medium'],['L','Low']],t.pri)}</td><td data-l="Status">${sel(t.id,'st',Object.entries(STN),t.st)}</td><td data-l="Stage"><div class="stg">${t.st==='done'?'':esc(STG[stage(t)])}${t.st!=='done'&&stage(t)==='parts'?`<input type="date" class="eta" data-f="eta" data-id="${esc(t.id)}" value="${esc(t.eta||'')}" aria-label="Parts expected" title="Parts expected"><input type="text" class="eta pn" data-f="pn" data-id="${esc(t.id)}" value="${esc(t.pn||'')}" placeholder="Part number" aria-label="Part number" title="Part number" autocomplete="off" spellcheck="false">${etaLate(t)?'<span class="late">Arrives after '+esc(fmtS(t.day).split(',')[0])+'</span>':''}`:t.pn?`<span class="pnt">P/N ${esc(t.pn)}</span>`:''}</div></td><td data-l="Category">${sel(t.id,'cat',[['','—'],['stop','Show stopper'],['discrep','Discrep'],['install','Install + Test']],t.cat||'')}</td><td data-l="Notes" class="nt">${esc(t.notes)}${pre(t)?'<br>After: '+esc(pre(t).title):''}</td></tr>`).join('')||'<tr><td colspan="8" class="empty">No tasks match.</td></tr>')+'</tbody>';
@@ -1071,7 +1074,7 @@ function parseDay(v){
   else if(m=v.match(/^(\d{1,2})[\/.-](\d{1,2})(?:[\/.-](\d{2,4}))?/)){let y=m[3]?+m[3]:y0;if(y<100)y+=2000;dt=new Date(y,m[1]-1,+m[2])}
   else{const p=Date.parse(/\d{4}/.test(v)?v:v+' '+y0);if(!isNaN(p))dt=new Date(p)}
   if(!dt||isNaN(dt))return null;
-  for(let i=0;i<5;i++)if(sameDay(dt,dayDate(i)))return i;
+  for(const i of WD)if(sameDay(dt,dayDate(i)))return i;
   if(dt<dayDate(0))return 0;
   if(dt.getDay()%6===0&&dt<dayDate(4))for(let i=4;i>=0;i--)if(dayDate(i)<dt)return i;
   return null;
@@ -1160,7 +1163,7 @@ function openEd(id,preset={}){
   if(!t)return;
   $('edH').textContent=id?'Edit task':'New task';
   $('whoList').innerHTML=people().filter(p=>p!==UNASSIGNED).map(p=>`<option value="${esc(p)}">`).join('');
-  $('eD').innerHTML='<option value="u">Unscheduled</option>'+[0,1,2,3,4,LATER].map(i=>`<option value="${i}">${esc(dayShort(i))}</option>`).join('');
+  $('eD').innerHTML='<option value="u">Unscheduled</option>'+[...WD,LATER].map(i=>`<option value="${i}">${esc(dayShort(i))}</option>`).join('');
   $('eG').innerHTML=`<option value="">Automatic (${STG[autoStage(t)]})</option>`+Object.entries(STG).map(([k,l])=>`<option value="${k}">${l}</option>`).join('');
   $('eA').innerHTML='<option value="">Nothing</option>'+S.tasks.filter(o=>o.id!==id).sort((a,b)=>a.title.localeCompare(b.title)).map(o=>`<option value="${esc(o.id)}">${esc((hasRef(o)?o.ref+' ':'')+o.title).slice(0,90)}</option>`).join('');
   $('eT').value=t.title;$('eW').value='';edSel=owners(t).filter(o=>o!==UNASSIGNED);$('eMsg').textContent='';$('eTeam').classList.add('hide');$('eTeamBtn').setAttribute('aria-expanded','false');$('eTeamBtn').textContent='Edit team';renderPick();$('eD').value=t.day==null?'u':String(t.day);$('eP').value=t.pri;$('eS').value=t.st;$('eN').value=t.notes||'';$('eG').value=t.stg||'';$('eA').value=t.after||'';$('eC').value=t.cat||'';$('eSh').value=t.short||'';$('eSh').placeholder=shortName({title:t.title||''});$('eEta').value=t.eta||'';$('ePn').value=t.pn||'';etaVis();
@@ -1186,7 +1189,7 @@ $('eCancel').onclick=()=>$('dlg').close();
 $('eDel').onclick=()=>{const id=edId;$('dlg').close();mut(()=>{S.tasks=S.tasks.filter(t=>t.id!==id)},'Task deleted')};
 
 /* ---------- app updates (website only) ---------- */
-const APP_VER='2026-12-08.8';
+const APP_VER='2026-12-08.9';
 async function verCheck(){
   if(window.claude||location.protocol==='file:')return;
   try{const r=await fetch(location.pathname,{cache:'no-store'});if(!r.ok)return;const m=(await r.text()).match(/const APP_VER='([^']+)'/);
@@ -1255,7 +1258,7 @@ $('bAdd').onclick=()=>openEd(null);
 $('mAdd').onclick=()=>openEd(null,{who:$('mWho').value&&$('mWho').value!==UNASSIGNED?$('mWho').value:''});
 $('bSpread').onclick=()=>{let n=0;mut(()=>{n=plan()});const pinned=S.tasks.filter(t=>t.pin&&t.st!=='done').length;toast(`Planned ${n} tasks`+(pinned?`; ${pinned} you placed by hand stayed put`:''))};
 ['mQ','mWho','mDay','mSt','mStg','mCat'].forEach(id=>$(id).addEventListener(id==='mQ'?'input':'change',renderMaster));
-$('mCopy').onclick=()=>{const rows=[['Ref','Task','Assigned to','Day','Date','Priority','Status','Stage','Parts due','Part number','Notes'],...S.tasks.slice().sort((a,b)=>(a.day??9)-(b.day??9)||(a.who||'').localeCompare(b.who||'')).map(t=>[t.ref||'',t.title,t.who||UNASSIGNED,dayName(t.day),t.day==null||t.day===LATER?'':dayDate(t.day).toLocaleDateString('en-US'),PRN[t.pri],STN[t.st],t.st==='done'?'':STG[stage(t)],t.eta?etaD(t).toLocaleDateString('en-US'):'',t.pn||'',t.notes||''])];copyText(rows.map(r=>r.map(c=>String(c).replace(/[\t\n\r]+/g,' ')).join('\t')).join('\n'))};
+$('mCopy').onclick=()=>{const rows=[['Ref','Task','Assigned to','Day','Date','Priority','Status','Stage','Parts due','Part number','Notes'],...S.tasks.slice().sort((a,b)=>dCmp(a,b)||(a.who||'').localeCompare(b.who||'')).map(t=>[t.ref||'',t.title,t.who||UNASSIGNED,dayName(t.day),t.day==null||t.day===LATER?'':dayDate(t.day).toLocaleDateString('en-US'),PRN[t.pri],STN[t.st],t.st==='done'?'':STG[stage(t)],t.eta?etaD(t).toLocaleDateString('en-US'):'',t.pn||'',t.notes||''])];copyText(rows.map(r=>r.map(c=>String(c).replace(/[\t\n\r]+/g,' ')).join('\t')).join('\n'))};
 ['incNotes','incCarry'].forEach(id=>$(id).addEventListener('change',()=>{for(const k in mails){const [w,i]=k.split('|');mails[k]=email(w,+i)}renderDaily()}));
 $('paste').addEventListener('input',e=>{grid=parseTable(e.target.value);guess();renderImport()});
 $('hasHead').onchange=()=>renderImport();
@@ -1386,16 +1389,16 @@ const pOrder=(a,b)=>(a.st==='done')-(b.st==='done')||seqCmp(a,b);
 function printBoard(land){
   const list=S.tasks.filter(t=>!bWho||hasOwner(t,bWho));
   const col=c=>{const all=list.filter(t=>(t.day??null)===c),ts=all.filter(t=>t.st!=='done').sort(pOrder);return `<section class="pa-col"><h2>${esc(c==null?'Unscheduled':c===LATER?'Post Acceptance':fmtS(c))} <span>${all.length-ts.length}/${all.length} done</span></h2>${ts.map(t=>pTask(t)).join('')||'<p class="pa-e">Nothing</p>'}</section>`};
-  const side=[null,LATER].filter(c=>list.some(t=>(t.day??null)===c&&t.st!=='done'));
+  const side=[6,7,null,LATER].filter(c=>list.some(t=>(t.day??null)===c&&t.st!=='done'));
   return pHead('Board',(bWho?bWho+' · ':'')+fmtS(0)+' – '+fmtS(4))+
     `<div class="pa-grid">${[0,1,2,3,4].map(col).join('')}</div>`+(side.length?`<div class="pa-side">${side.map(col).join('')}</div>`:'');
 }
 function printDaily(land){
   const carry=$('incCarry').checked,notes=$('incNotes').checked;
-  const ps=people().filter(p=>S.tasks.some(t=>hasOwner(t,p)&&t.st!=='done'&&(t.day===dSel||(carry&&t.day!=null&&t.day<dSel))));
+  const ps=people().filter(p=>S.tasks.some(t=>hasOwner(t,p)&&t.st!=='done'&&(t.day===dSel||(carry&&before(t.day,dSel)))));
   const body=ps.map(p=>{
     const all=S.tasks.filter(t=>hasOwner(t,p)&&t.day===dSel),ts=all.filter(t=>t.st!=='done').sort(pOrder);
-    const late=carry?S.tasks.filter(t=>hasOwner(t,p)&&t.day!=null&&t.day<dSel&&t.st!=='done'):[];
+    const late=carry?S.tasks.filter(t=>hasOwner(t,p)&&before(t.day,dSel)&&t.st!=='done'):[];
     return `<section class="pa-p"><h2>${esc(p)} <span>${all.length-ts.length}/${all.length} done</span></h2>${ts.map(t=>pTask(t,{who:false,notes})).join('')||'<p class="pa-e">No new tasks today</p>'}${late.length?'<div class="pa-s">Still open from earlier</div>'+late.map(t=>pTask(t,{who:false,notes})).join(''):''}</section>`;
   }).join('')||`<p class="pa-e">No one has tasks on ${esc(fmtL(dSel))}.</p>`;
   return pHead('Daily assignments',fmtL(dSel))+`<div class="pa-cols ${land?'c3':'c2'}">${body}</div>`;
