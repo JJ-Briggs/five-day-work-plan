@@ -78,6 +78,24 @@ button.kpi:focus-visible{outline:3px solid var(--acc);outline-offset:-3px}
 .day .ds .bk{color:var(--warn)}
 .day.today{box-shadow:inset 0 3px 0 var(--acc);background:var(--accsoft)}
 .day.today .dn{color:var(--acc)}
+.cats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:10px}
+.cat{background:var(--card);border:1px solid var(--line);border-top:4px solid var(--cc);border-radius:12px;padding:10px 12px 12px;min-height:84px}
+.cat.stop{--cc:#c62828}.cat.discrep{--cc:#d97706}.cat.install{--cc:#2f6fdb}
+.cat h3{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-size:16px;margin:0 0 8px}
+.cat h3 b{color:var(--cc);font-size:22px;font-variant-numeric:tabular-nums}
+.cat h3 small{font-size:13px;color:var(--mute);font-weight:500;margin-left:auto}
+.cqs{display:flex;flex-wrap:wrap;gap:6px}
+.cq{all:unset;box-sizing:border-box;display:inline-flex;align-items:center;gap:6px;max-width:100%;padding:4px 9px;border-radius:7px;background:color-mix(in srgb,var(--cc) 9%,#fff);border:1px solid color-mix(in srgb,var(--cc) 28%,#fff);font-size:14px;font-weight:600;color:var(--ink);cursor:pointer;white-space:nowrap}
+.cq:hover{border-color:var(--cc)}
+.cq:focus-visible{outline:3px solid var(--acc);outline-offset:1px}
+.cq .cn{overflow:hidden;text-overflow:ellipsis}
+.cq small{font-size:12px;font-weight:600;color:var(--mute)}
+.cq.H{box-shadow:inset 3px 0 0 #f2b37a}
+.cq.blocked{background:var(--warnsoft);border-color:#f3b9b3}
+.cq i{width:7px;height:7px;border-radius:50%;background:#d9b84a;flex:none}
+.cq i.late{background:var(--warn)}
+.cat .empty{padding:2px 0;font-size:13px}
+.cats-foot{grid-column:1/-1;font-size:13px;color:var(--mute);margin:-2px 2px 0}
 .navband{position:sticky;top:0;z-index:30;background:var(--bg);padding-top:6px;padding-bottom:10px}
 .tabs{display:flex;gap:6px;padding:6px;background:#1f2933;border-radius:12px;overflow-x:auto;box-shadow:0 2px 10px rgba(15,23,42,.14);scrollbar-width:none}
 .tabs a{flex:1 0 auto;display:flex;flex-direction:column;gap:1px;padding:9px 16px;border-radius:8px;color:#e6eaef;text-decoration:none;white-space:nowrap;line-height:1.2}
@@ -274,7 +292,7 @@ td .late{color:var(--warn);font-size:13px;font-weight:600;display:block}
 .hide{display:none!important}
 @media(max-width:900px){.kpis{grid-template-columns:repeat(4,minmax(0,1fr))}.kpi.lead{grid-column:span 2}.board{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:8px}.board>.col,.board>.stackc{flex:0 0 260px;scroll-snap-align:start}.grid2{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:600px){.stg{text-align:right;display:flex;flex-direction:column;align-items:flex-end;gap:2px}.stg input.eta{max-width:190px;width:100%}}
-@media(max-width:600px){.tabs a small{display:none}.tabs{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px}.tabs a{padding:9px 12px;text-align:center;align-items:center}.tabs a b{font-size:15px}.navband{padding-top:4px;padding-bottom:8px}.day{padding:8px 8px 9px}.day .dh{flex-direction:column;gap:0}.day .dc{margin-left:0;font-size:13px}.day .dd,.day .ds{display:none}.kpis{grid-template-columns:repeat(3,minmax(0,1fr))}.kpi.lead{grid-column:span 3;flex-direction:row;align-items:baseline;gap:10px}.kpi{padding:8px 10px}.kpi .kv{font-size:21px}.kpi .ks{overflow:hidden;text-overflow:ellipsis}.tools{justify-content:flex-start}.f2{grid-template-columns:minmax(0,1fr)}table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flex;justify-content:space-between;align-items:center;gap:12px;border:0;padding:3px 0}.stack td::before{content:attr(data-l);font-size:13px;color:var(--mute);font-weight:600}.stack td:empty{display:none}td.nt{max-width:none}}
+@media(max-width:600px){.cats{grid-template-columns:minmax(0,1fr)}.tabs a small{display:none}.tabs{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px}.tabs a{padding:9px 12px;text-align:center;align-items:center}.tabs a b{font-size:15px}.navband{padding-top:4px;padding-bottom:8px}.day{padding:8px 8px 9px}.day .dh{flex-direction:column;gap:0}.day .dc{margin-left:0;font-size:13px}.day .dd,.day .ds{display:none}.kpis{grid-template-columns:repeat(3,minmax(0,1fr))}.kpi.lead{grid-column:span 3;flex-direction:row;align-items:baseline;gap:10px}.kpi{padding:8px 10px}.kpi .kv{font-size:21px}.kpi .ks{overflow:hidden;text-overflow:ellipsis}.tools{justify-content:flex-start}.f2{grid-template-columns:minmax(0,1fr)}table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flex;justify-content:space-between;align-items:center;gap:12px;border:0;padding:3px 0}.stack td::before{content:attr(data-l);font-size:13px;color:var(--mute);font-weight:600}.stack td:empty{display:none}td.nt{max-width:none}}
 @media(prefers-reduced-motion:reduce){.pg i{transition:none}}
 </style>
 <style id="pageSize"></style>
@@ -305,6 +323,7 @@ td .late{color:var(--warn);font-size:13px;font-weight:600;display:block}
     <div class="kpis" id="kpis"></div>
     <div class="week" id="week"></div>
   </section>
+  <section class="cats" id="cats" aria-label="Categories"></section>
 </div></div>
 
 <main class="band"><div class="wrap">
@@ -350,6 +369,7 @@ td .late{color:var(--warn);font-size:13px;font-weight:600;display:block}
         <option value="">All statuses</option><option value="open">Not done</option><option value="todo">To do</option><option value="doing">In progress</option><option value="blocked">Blocked</option><option value="done">Done</option>
       </select>
       <select id="mStg" aria-label="Filter by stage"></select>
+      <select id="mCat" aria-label="Filter by category"><option value="">All categories</option><option value="stop">Show stoppers</option><option value="discrep">Discreps</option><option value="install">Install + Test</option><option value="none">No category</option></select>
       <button class="btn" id="mAdd">Add task</button>
       <button class="btn ghost" id="mCopy">Copy for Excel</button>
     </div>
@@ -440,6 +460,10 @@ td .late{color:var(--warn);font-size:13px;font-weight:600;display:block}
     <div class="f2" style="grid-template-columns:minmax(0,1fr) minmax(0,1.4fr)">
       <div class="fld"><label for="eG">Stage</label><select id="eG"></select></div>
       <div class="fld"><label for="eA">Do after</label><select id="eA"></select></div>
+    </div>
+    <div class="f2" style="grid-template-columns:minmax(0,1fr) minmax(0,1.4fr)">
+      <div class="fld"><label for="eC">Category</label><select id="eC"><option value="">None</option><option value="stop">Show stoppers</option><option value="discrep">Discreps</option><option value="install">Install + Test</option></select></div>
+      <div class="fld"><label for="eSh">Short name</label><input type="text" id="eSh" autocomplete="off"></div>
     </div>
     <div class="f2 hide" id="eEtaF" style="grid-template-columns:minmax(0,1fr) minmax(0,1.4fr)">
       <div class="fld"><label for="eEta">Parts expected</label><input type="date" id="eEta"></div>
@@ -638,6 +662,9 @@ function autoStage(t){const s=t.notes||'';if(RXS.after.test(s)&&!RXS.prior.test(
 const stage=t=>t.stg||autoStage(t);
 const seqK=t=>t.ord!=null?t.ord:1e6+PR[t.pri]*1e3;
 const seqCmp=(a,b)=>seqK(a)-seqK(b);
+const CAT={stop:'Show stoppers',discrep:'Discreps',install:'Install + Test'};
+const SHORTV=/^(install(ation of)?|replace|perform|check|repair|remove|update|inspect|verify|schedule|complete|troubleshoot|fix|order|paint|adjust|rig|swap)\s+(the\s+|a\s+|new\s+)?/i;
+function shortName(t){if(t.short&&t.short.trim())return t.short.trim();const full=String(t.title||'').trim();let x=/^(in|when|if|on|at|after|during|with|while)\b/i.test(full)?full:full.split(/[,.;:(]|\s[–—-]\s/)[0].trim();const y=x.replace(SHORTV,'').trim();if(y.length>=3)x=y;if(x.length>26){x=x.slice(0,26);const k=x.lastIndexOf(' ');x=(k>12?x.slice(0,k):x).replace(/[\s,;:–—-]+$/,'')+'…'}x=x.charAt(0).toUpperCase()+x.slice(1);return x||t.title}
 const etaD=t=>{if(!t.eta)return null;const [y,m,d]=t.eta.split('-').map(Number);return new Date(y,m-1,d)};
 const etaS=t=>{const d=etaD(t);return d?d.toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric'}):''};
 const etaLate=t=>{const d=etaD(t);return !!d&&t.st!=='done'&&stage(t)==='parts'&&t.day!=null&&t.day<5&&d>dayDate(t.day)};
@@ -715,7 +742,15 @@ function spreadOld(only){
 
 /* ---------- header ---------- */
 function dueInfo(){const due=S.due||'2026-12-11',[y,m,d]=due.split('-').map(Number),t=new Date(),dt=new Date(y,m-1,d);return {n:Math.max(0,Math.round((dt-new Date(t.getFullYear(),t.getMonth(),t.getDate()))/864e5)),lbl:dt.toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric'})}}
+function renderCats(){
+  const open=S.tasks.filter(t=>t.st!=='done');
+  const box=k=>{const all=S.tasks.filter(t=>t.cat===k),ts=open.filter(t=>t.cat===k).sort((a,b)=>(a.day??9)-(b.day??9)||seqCmp(a,b)),d=all.length-ts.length;
+    return `<div class="cat ${k}" data-drop="c:${k}"><h3>${CAT[k]} <b>${ts.length}</b>${d?`<small>${d} done</small>`:''}</h3><div class="cqs">${ts.map(t=>`<button class="cq ${t.pri==='H'?'H':''} ${t.st==='blocked'?'blocked':''}" data-edit="${esc(t.id)}" data-drag="${esc(t.id)}" title="${esc(t.title)} · ${esc(dayShort(t.day??null))}">${stage(t)==='parts'?`<i class="${etaLate(t)||!t.eta?'late':''}" title="Waiting on parts"></i>`:''}<span class="cn">${esc(shortName(t))}</span><small>${esc(t.day==null?'Unsch.':t.day===LATER?'Later':fmtS(t.day).split(',')[0])}</small></button>`).join('')||'<div class="empty">Drag a card here, or pick this category in the task.</div>'}</div></div>`};
+  const un=open.filter(t=>!CAT[t.cat]).length;
+  $('cats').innerHTML=box('stop')+box('discrep')+box('install')+(un?`<p class="cats-foot">${un} open task${un>1?'s':''} not in a category yet. Drag a card onto a category above, or set it on the Master list.</p>`:'');
+}
 function renderHead(){
+  renderCats();
   const T=S.tasks,open=T.filter(t=>t.st!=='done'),done=T.length-open.length,pct=T.length?Math.round(done/T.length*100):0,du=dueInfo();
   $('range').textContent=fmtS(0)+' – '+fmtS(4)+' · '+people().filter(p=>p!==UNASSIGNED).length+' people';
   const n=f=>open.filter(f).length,blk=n(t=>t.st==='blocked'),hi=n(t=>t.pri==='H'),doing=n(t=>t.st==='doing'),uns=n(t=>t.day==null),lat=n(t=>t.day===LATER);
@@ -737,7 +772,7 @@ function renderHead(){
   }).join('');
 }
 $('kpis').addEventListener('click',e=>{const b=e.target.closest('[data-go]');if(!b)return;const g=b.dataset.go;
-  $('mQ').value='';$('mWho').value='';$('mStg').value='';
+  $('mQ').value='';$('mWho').value='';$('mStg').value='';$('mCat').value='';
   if(['done','open','blocked'].includes(g)){$('mSt').value=g;$('mDay').value=''}else{$('mSt').value='open';$('mDay').innerHTML=`<option value="${g}">x</option>`;$('mDay').value=g}
   location.hash==='#master'?render():location.hash='#master';});
 
@@ -1000,16 +1035,16 @@ function renderMaster(){
   $('mDay').innerHTML='<option value="">All days</option><option value="u" '+(md==='u'?'selected':'')+'>Unscheduled</option>'+[0,1,2,3,4,LATER].map(i=>`<option value="${i}" ${String(i)===md?'selected':''}>${esc(dayShort(i))}</option>`).join('');
   const mg=$('mStg').value;$('mStg').innerHTML='<option value="">All stages</option>'+Object.entries(STG).map(([k,l])=>`<option value="${k}" ${k===mg?'selected':''}>${l}</option>`).join('');
   const q=$('mQ').value.trim().toLowerCase(),st=$('mSt').value;
-  let rows=S.tasks.filter(t=>(!mw||hasOwner(t,mw))&&(!md||(md==='u'?t.day==null:t.day===+md))&&(!st||(st==='open'?t.st!=='done':t.st===st))&&(!mg||stage(t)===mg)&&(!q||(t.title+' '+(t.ref||'')+' '+t.who+' '+t.notes+' '+(t.pn||'')).toLowerCase().includes(q)));
-  const key={day:t=>t.day??9,who:t=>(t.who||'~').toLowerCase(),pri:t=>PR[t.pri],st:t=>['blocked','doing','todo','done'].indexOf(t.st),title:t=>t.title.toLowerCase(),ref:t=>t.ref&&t.ref!=='-'?t.ref:'~',stg:t=>STO[stage(t)]}[sortK];
+  let rows=S.tasks.filter(t=>(!mw||hasOwner(t,mw))&&(!md||(md==='u'?t.day==null:t.day===+md))&&(!st||(st==='open'?t.st!=='done':t.st===st))&&(!mg||stage(t)===mg)&&(!$('mCat').value||($('mCat').value==='none'?!CAT[t.cat]:t.cat===$('mCat').value))&&(!q||(t.title+' '+(t.ref||'')+' '+t.who+' '+t.notes+' '+(t.pn||'')).toLowerCase().includes(q)));
+  const key={cat:t=>({stop:0,discrep:1,install:2})[t.cat]??3,day:t=>t.day??9,who:t=>(t.who||'~').toLowerCase(),pri:t=>PR[t.pri],st:t=>['blocked','doing','todo','done'].indexOf(t.st),title:t=>t.title.toLowerCase(),ref:t=>t.ref&&t.ref!=='-'?t.ref:'~',stg:t=>STO[stage(t)]}[sortK];
   rows.sort((a,b)=>{const x=key(a),y=key(b);return (typeof x==='string'?x.localeCompare(y,undefined,{numeric:true}):x-y)*sortD||seqCmp(a,b)});
   mRows=rows;
   $('mCount').textContent=`Showing ${rows.length} of ${S.tasks.length} tasks. Changes here update the Board and Daily assignments.`;
   const sel=(id,f,opts,v)=>`<select data-f="${f}" data-id="${esc(id)}" aria-label="${f}">${opts.map(([k,l])=>`<option value="${k}" ${String(k)===String(v)?'selected':''}>${esc(l)}</option>`).join('')}</select>`;
   const dayOpts=[['u','Unscheduled'],...[0,1,2,3,4].map(i=>[i,fmtS(i)]),[LATER,'Later']];
   const th=(k,l)=>`<th><button data-sort="${k}">${l}${sortK===k?(sortD>0?' ↑':' ↓'):''}</button></th>`;
-  $('mTable').innerHTML=`<thead><tr><th>Done</th>${th('title','Task')}${th('who','Assigned to')}${th('day','Day')}${th('pri','Priority')}${th('st','Status')}${th('stg','Stage')}<th>Notes</th></tr></thead><tbody>`+
-    (rows.map(t=>`<tr class="${t.st}" data-drag="${esc(t.id)}"><td data-l="Done"><input type="checkbox" data-done="${esc(t.id)}" ${t.st==='done'?'checked':''} aria-label="Mark done"></td><td data-l="Task"><button class="tt" data-edit="${esc(t.id)}">${esc(t.title)}</button></td><td data-l="Assigned to"><button class="tt" style="font-weight:500" data-edit="${esc(t.id)}">${esc(t.who||UNASSIGNED)}</button></td><td data-l="Day">${sel(t.id,'day',dayOpts,t.day??'u')}</td><td data-l="Priority">${sel(t.id,'pri',[['H','High'],['M','Medium'],['L','Low']],t.pri)}</td><td data-l="Status">${sel(t.id,'st',Object.entries(STN),t.st)}</td><td data-l="Stage"><div class="stg">${t.st==='done'?'':esc(STG[stage(t)])}${t.st!=='done'&&stage(t)==='parts'?`<input type="date" class="eta" data-f="eta" data-id="${esc(t.id)}" value="${esc(t.eta||'')}" aria-label="Parts expected" title="Parts expected"><input type="text" class="eta pn" data-f="pn" data-id="${esc(t.id)}" value="${esc(t.pn||'')}" placeholder="Part number" aria-label="Part number" title="Part number" autocomplete="off" spellcheck="false">${etaLate(t)?'<span class="late">Arrives after '+esc(fmtS(t.day).split(',')[0])+'</span>':''}`:t.pn?`<span class="pnt">P/N ${esc(t.pn)}</span>`:''}</div></td><td data-l="Notes" class="nt">${esc(t.notes)}${pre(t)?'<br>After: '+esc(pre(t).title):''}</td></tr>`).join('')||'<tr><td colspan="8" class="empty">No tasks match.</td></tr>')+'</tbody>';
+  $('mTable').innerHTML=`<thead><tr><th>Done</th>${th('title','Task')}${th('who','Assigned to')}${th('day','Day')}${th('pri','Priority')}${th('st','Status')}${th('stg','Stage')}${th('cat','Category')}<th>Notes</th></tr></thead><tbody>`+
+    (rows.map(t=>`<tr class="${t.st}" data-drag="${esc(t.id)}"><td data-l="Done"><input type="checkbox" data-done="${esc(t.id)}" ${t.st==='done'?'checked':''} aria-label="Mark done"></td><td data-l="Task"><button class="tt" data-edit="${esc(t.id)}">${esc(t.title)}</button></td><td data-l="Assigned to"><button class="tt" style="font-weight:500" data-edit="${esc(t.id)}">${esc(t.who||UNASSIGNED)}</button></td><td data-l="Day">${sel(t.id,'day',dayOpts,t.day??'u')}</td><td data-l="Priority">${sel(t.id,'pri',[['H','High'],['M','Medium'],['L','Low']],t.pri)}</td><td data-l="Status">${sel(t.id,'st',Object.entries(STN),t.st)}</td><td data-l="Stage"><div class="stg">${t.st==='done'?'':esc(STG[stage(t)])}${t.st!=='done'&&stage(t)==='parts'?`<input type="date" class="eta" data-f="eta" data-id="${esc(t.id)}" value="${esc(t.eta||'')}" aria-label="Parts expected" title="Parts expected"><input type="text" class="eta pn" data-f="pn" data-id="${esc(t.id)}" value="${esc(t.pn||'')}" placeholder="Part number" aria-label="Part number" title="Part number" autocomplete="off" spellcheck="false">${etaLate(t)?'<span class="late">Arrives after '+esc(fmtS(t.day).split(',')[0])+'</span>':''}`:t.pn?`<span class="pnt">P/N ${esc(t.pn)}</span>`:''}</div></td><td data-l="Category">${sel(t.id,'cat',[['','—'],['stop','Show stopper'],['discrep','Discrep'],['install','Install + Test']],t.cat||'')}</td><td data-l="Notes" class="nt">${esc(t.notes)}${pre(t)?'<br>After: '+esc(pre(t).title):''}</td></tr>`).join('')||'<tr><td colspan="8" class="empty">No tasks match.</td></tr>')+'</tbody>';
 }
 
 /* ---------- import ---------- */
@@ -1151,13 +1186,13 @@ function openEd(id,preset={}){
   $('eD').innerHTML='<option value="u">Unscheduled</option>'+[0,1,2,3,4,LATER].map(i=>`<option value="${i}">${esc(dayShort(i))}</option>`).join('');
   $('eG').innerHTML=`<option value="">Automatic (${STG[autoStage(t)]})</option>`+Object.entries(STG).map(([k,l])=>`<option value="${k}">${l}</option>`).join('');
   $('eA').innerHTML='<option value="">Nothing</option>'+S.tasks.filter(o=>o.id!==id).sort((a,b)=>a.title.localeCompare(b.title)).map(o=>`<option value="${esc(o.id)}">${esc((hasRef(o)?o.ref+' ':'')+o.title).slice(0,90)}</option>`).join('');
-  $('eT').value=t.title;$('eW').value='';edSel=owners(t).filter(o=>o!==UNASSIGNED);$('eMsg').textContent='';$('eTeam').classList.add('hide');$('eTeamBtn').setAttribute('aria-expanded','false');$('eTeamBtn').textContent='Edit team';renderPick();$('eD').value=t.day==null?'u':String(t.day);$('eP').value=t.pri;$('eS').value=t.st;$('eN').value=t.notes||'';$('eG').value=t.stg||'';$('eA').value=t.after||'';$('eEta').value=t.eta||'';$('ePn').value=t.pn||'';etaVis();
+  $('eT').value=t.title;$('eW').value='';edSel=owners(t).filter(o=>o!==UNASSIGNED);$('eMsg').textContent='';$('eTeam').classList.add('hide');$('eTeamBtn').setAttribute('aria-expanded','false');$('eTeamBtn').textContent='Edit team';renderPick();$('eD').value=t.day==null?'u':String(t.day);$('eP').value=t.pri;$('eS').value=t.st;$('eN').value=t.notes||'';$('eG').value=t.stg||'';$('eA').value=t.after||'';$('eC').value=t.cat||'';$('eSh').value=t.short||'';$('eSh').placeholder=shortName({title:t.title||''});$('eEta').value=t.eta||'';$('ePn').value=t.pn||'';etaVis();
   $('eDel').classList.toggle('hide',!id);
   $('dlg').showModal();$('eT').focus();
 }
 $('ed').addEventListener('submit',e=>{
   e.preventDefault();const title=$('eT').value.trim();if(!title){$('eT').focus();return}
-  const v={eta:$('eEta').value,pn:$('ePn').value.trim(),stg:$('eG').value,after:$('eA').value,title,who:(addPick(),edSel.join(', ')),day:$('eD').value==='u'?null:+$('eD').value,pri:$('eP').value,st:$('eS').value,notes:$('eN').value.trim()};
+  const v={cat:$('eC').value,short:$('eSh').value.trim(),eta:$('eEta').value,pn:$('ePn').value.trim(),stg:$('eG').value,after:$('eA').value,title,who:(addPick(),edSel.join(', ')),day:$('eD').value==='u'?null:+$('eD').value,pri:$('eP').value,st:$('eS').value,notes:$('eN').value.trim()};
   $('dlg').close();
   if(edId)mut(()=>{const t=task(edId);if(v.day!==(t.day??null)){v.pin=true;delete t.ord}if(v.after!==(t.after||'')){v.noLink=!v.after;v.autoLink=false}Object.assign(t,v)});else mut(()=>S.tasks.push({id:newId(),...v}),'Task added');
 });
@@ -1174,7 +1209,7 @@ $('eCancel').onclick=()=>$('dlg').close();
 $('eDel').onclick=()=>{const id=edId;$('dlg').close();mut(()=>{S.tasks=S.tasks.filter(t=>t.id!==id)},'Task deleted')};
 
 /* ---------- app updates (website only) ---------- */
-const APP_VER='2026-12-08.2';
+const APP_VER='2026-12-08.3';
 async function verCheck(){
   if(window.claude||location.protocol==='file:')return;
   try{const r=await fetch(location.pathname,{cache:'no-store'});if(!r.ok)return;const m=(await r.text()).match(/const APP_VER='([^']+)'/);
@@ -1241,7 +1276,7 @@ $('bWho').onchange=e=>{bWho=e.target.value;renderBoard()};
 $('bAdd').onclick=()=>openEd(null);
 $('mAdd').onclick=()=>openEd(null,{who:$('mWho').value&&$('mWho').value!==UNASSIGNED?$('mWho').value:''});
 $('bSpread').onclick=()=>{let n=0;mut(()=>{n=plan()});const pinned=S.tasks.filter(t=>t.pin&&t.st!=='done').length;toast(`Planned ${n} tasks`+(pinned?`; ${pinned} you placed by hand stayed put`:''))};
-['mQ','mWho','mDay','mSt','mStg'].forEach(id=>$(id).addEventListener(id==='mQ'?'input':'change',renderMaster));
+['mQ','mWho','mDay','mSt','mStg','mCat'].forEach(id=>$(id).addEventListener(id==='mQ'?'input':'change',renderMaster));
 $('mCopy').onclick=()=>{const rows=[['Ref','Task','Assigned to','Day','Date','Priority','Status','Stage','Parts due','Part number','Notes'],...S.tasks.slice().sort((a,b)=>(a.day??9)-(b.day??9)||(a.who||'').localeCompare(b.who||'')).map(t=>[t.ref||'',t.title,t.who||UNASSIGNED,dayName(t.day),t.day==null||t.day===LATER?'':dayDate(t.day).toLocaleDateString('en-US'),PRN[t.pri],STN[t.st],t.st==='done'?'':STG[stage(t)],t.eta?etaD(t).toLocaleDateString('en-US'):'',t.pn||'',t.notes||''])];copyText(rows.map(r=>r.map(c=>String(c).replace(/[\t\n\r]+/g,' ')).join('\t')).join('\n'))};
 ['incNotes','incCarry'].forEach(id=>$(id).addEventListener('change',()=>{for(const k in mails){const [w,i]=k.split('|');mails[k]=email(w,+i)}renderDaily()}));
 $('paste').addEventListener('input',e=>{grid=parseTable(e.target.value);guess();renderImport()});
@@ -1307,7 +1342,8 @@ function dgMove(){
   const g=$('ghost');g.style.left=DG.x+'px';g.style.top=DG.y+'px';
   const el=document.elementFromPoint(DG.x,DG.y),tg=el&&el.closest('[data-drop]');
   if(tg!==DG.over){if(DG.over)DG.over.classList.remove('over');DG.over=tg;if(tg)tg.classList.add('over')}
-  const t=task(DG.id);if(t)g.querySelector('small').textContent=tg?'→ '+dayShort(tg.dataset.drop==='u'?null:+tg.dataset.drop):dayShort(t.day??null);
+  const t=task(DG.id);if(t&&tg&&tg.dataset.drop.startsWith('c:')){g.querySelector('small').textContent='→ '+CAT[tg.dataset.drop.slice(2)];dgIns(null);return}
+  if(t)g.querySelector('small').textContent=tg?'→ '+dayShort(tg.dataset.drop==='u'?null:+tg.dataset.drop):dayShort(t.day??null);
   dgIns(tg);if(t&&DG.ins){const day=tg.dataset.drop==='u'?null:+tg.dataset.drop,col=S.tasks.filter(x=>x!==t&&(x.day??null)===day&&x.st!=='done').sort(seqCmp);let at=DG.ins.before?col.findIndex(x=>x.id===DG.ins.before):col.length;if(at<0)at=col.length;g.querySelector('small').textContent+=' · position '+(at+1)}
 }
 function dgScroll(){
@@ -1336,7 +1372,9 @@ document.addEventListener('pointerup',e=>{
   if(!DG.on){dgEnd();return}
   DG.x=e.clientX;DG.y=e.clientY;dgMove();
   const tg=DG.over,id=DG.id,ins=DG.ins;DG.eatClick=Date.now();dgEnd();
-  if(!tg)return;const day=tg.dataset.drop==='u'?null:+tg.dataset.drop,t=task(id);if(!t)return;
+  if(!tg)return;
+  if(tg.dataset.drop.startsWith('c:')){const k=tg.dataset.drop.slice(2),t=task(id);if(t&&t.cat!==k)mut(()=>{t.cat=k},'Added to '+CAT[k]);return}
+  const day=tg.dataset.drop==='u'?null:+tg.dataset.drop,t=task(id);if(!t)return;
   const moved=(t.day??null)!==day;
   if(ins){
     const col=S.tasks.filter(x=>x!==t&&(x.day??null)===day&&x.st!=='done').sort(seqCmp);
