@@ -80,7 +80,6 @@ button.kpi:focus-visible{outline:3px solid var(--acc);outline-offset:-3px}
 .cq i.late{background:var(--warn)}
 .cq i+.cn{padding-right:10px}
 .cat .empty{grid-column:1/-1;padding:2px 0;font-size:13px}
-.cats-foot{grid-column:1/-1;font-size:13px;color:var(--mute);margin:-2px 2px 0}
 .navband{position:sticky;top:0;z-index:30;background:var(--bg);padding-top:6px;padding-bottom:10px}
 .tabs{display:flex;gap:6px;padding:6px;background:#1f2933;border-radius:12px;overflow-x:auto;box-shadow:0 2px 10px rgba(15,23,42,.14);scrollbar-width:none}
 .tabs a{flex:1 0 auto;display:flex;flex-direction:column;gap:1px;padding:9px 16px;border-radius:8px;color:#e6eaef;text-decoration:none;white-space:nowrap;line-height:1.2}
@@ -732,8 +731,7 @@ function renderCats(){
     return `<div class="cat ${k}" data-drop="c:${k}"><h3>${CAT[k]} <b>${ts.length}</b>${d?`<small>${d} done</small>`:''}</h3><div class="cqs">${ts.map(t=>`<button class="cq ${t.pri==='H'?'H':''} ${t.st==='blocked'?'blocked':''}" data-edit="${esc(t.id)}" data-drag="${esc(t.id)}" title="${esc(t.title)} · ${esc(dayShort(t.day??null))}">${stage(t)==='parts'?`<i class="${etaLate(t)||!t.eta?'late':''}" title="Waiting on parts"></i>`:''}<span class="cn">${esc(shortName(t))}</span><small>${esc(t.day==null?'Unsch.':t.day===LATER?'Post Acc.':fmtS(t.day).split(',')[0])}</small></button>`).join('')||'<div class="empty">Drag a card here, or pick this category in the task.</div>'}</div></div>`};
   const pa=open.filter(t=>t.day===LATER).sort(seqCmp),paD=S.tasks.filter(t=>t.day===LATER).length-pa.length,CS={stop:'Stopper',discrep:'Discrep',install:'I+T'};
   const post=`<div class="cat post" data-drop="${LATER}"><h3>Post Acceptance <b>${pa.length}</b>${paD?`<small>${paD} done</small>`:''}</h3><div class="cqs">${pa.map(t=>`<button class="cq ${t.pri==='H'?'H':''} ${t.st==='blocked'?'blocked':''}" data-edit="${esc(t.id)}" data-drag="${esc(t.id)}" title="${esc(t.title)} · after the customer accepts">${stage(t)==='parts'?`<i class="${etaLate(t)||!t.eta?'late':''}" title="Waiting on parts"></i>`:''}<span class="cn">${esc(shortName(t))}</span>${CS[t.cat]?`<small>${CS[t.cat]}</small>`:''}</button>`).join('')||'<div class="empty">Drag a card here to park it until after the customer accepts.</div>'}</div></div>`;
-  const un=open.filter(t=>!CAT[t.cat]).length;
-  $('cats').innerHTML=box('stop')+box('discrep')+box('install')+post+(un?`<p class="cats-foot">${un} open task${un>1?'s':''} not in a category yet. Drag a card onto a category above, or set it on the Master list.</p>`:'');
+  $('cats').innerHTML=box('stop')+box('discrep')+box('install')+post;
 }
 function renderHead(){
   renderCats();
@@ -1188,7 +1186,7 @@ $('eCancel').onclick=()=>$('dlg').close();
 $('eDel').onclick=()=>{const id=edId;$('dlg').close();mut(()=>{S.tasks=S.tasks.filter(t=>t.id!==id)},'Task deleted')};
 
 /* ---------- app updates (website only) ---------- */
-const APP_VER='2026-12-08.7';
+const APP_VER='2026-12-08.8';
 async function verCheck(){
   if(window.claude||location.protocol==='file:')return;
   try{const r=await fetch(location.pathname,{cache:'no-store'});if(!r.ok)return;const m=(await r.text()).match(/const APP_VER='([^']+)'/);
