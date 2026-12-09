@@ -1060,7 +1060,9 @@ function renderToday(){
   const dayLbl=d=>d.toLocaleDateString('en-US',{weekday:'long',month:'long',day:'numeric'});
   if(!have){
     $('tdSub').textContent=dayLbl(now);
-    $('tdBody').innerHTML=`<div class="td-none">${now<six?'The day starts at 6:00 AM.':'Nothing has changed since 6:00 AM today.'} The first change made after 6:00 AM keeps a copy of the plan as it was, and it appears here next to the plan as it is now.</div>`;
+    $('tdBody').innerHTML=now<six?`<div class="td-none">The day starts at 6:00 AM. The first change made after 6:00 AM keeps a copy of the plan as it was then, and it appears here next to the plan as it is now.</div>`:
+      `<div class="td-none"><p style="margin:0 0 10px">There’s no start-of-day copy for today yet. From now on, the first change made after 6:00 AM keeps a copy of the plan as it was just before that change, and it shows here next to the plan as it is now. Changes made earlier today, before this feature was added, weren’t recorded and can’t be shown.</p><button class="btn pri" id="tdStart">Start today’s comparison from now (${esc(fmtT(now))})</button></div>`;
+    const b=$('tdStart');if(b)b.onclick=()=>{if(viewer){toast('Enter the passcode to save this online.',false);return}const t=new Date();S.dayStart={date:dKey(t),asOf:t.toISOString(),taken:t.toISOString(),tasks:JSON.parse(JSON.stringify(S.tasks||[]))};persist();renderToday();toast('Today’s comparison starts from '+fmtT(t),false)};
     return;
   }
   const [y,m,d]=ds.date.split('-').map(Number),day=new Date(y,m-1,d);
@@ -1079,7 +1081,7 @@ function renderToday(){
   const right=(finished.length?`<div class="cat fin"><h3>Finished today <b>${finished.length}</b></h3><div class="cqs">${finished.sort((x,y)=>dCmp(x,y)||seqCmp(x,y)).map(t=>tdTile(t,'fin')).join('')}</div></div>`:'')+
     tdGroups(openB,t=>!byA.has(t.id)?tdTile(t,'','New'):byA.get(t.id).st==='done'?tdTile(t,'','Reopened'):tdTile(t));
   const ch=B.filter(t=>byA.has(t.id)).map(t=>({t,c:tdChanges(byA.get(t.id),t)})).filter(x=>x.c.length);
-  $('tdBody').innerHTML=kpis+`<div class="td-grid"><section class="td-col"><h3>Start of the day · ${esc(startLbl)}</h3><p>${openA.length} open${exact?'':' · this copy was made at '+esc(startLbl)+', the first change after this feature was added'}. Green tiles were finished since.</p>${left||'<div class="td-none">Nothing was open.</div>'}</section>`+
+  $('tdBody').innerHTML=kpis+`<div class="td-grid"><section class="td-col"><h3>Start of the day · ${esc(startLbl)}</h3><p>${openA.length} open${exact?'':' · copy saved at '+esc(startLbl)+', not 6:00 AM, because nothing was recorded earlier today'}. Green tiles were finished since.</p>${left||'<div class="td-none">Nothing was open.</div>'}</section>`+
     `<section class="td-col"><h3>Now · ${esc(fmtT(now))}</h3><p>${openB.length} open · ${finished.length} finished today.</p>${right||'<div class="td-none">Nothing open.</div>'}</section></div>`+
     (ch.length?`<div class="td-ch"><h3>Other changes today · ${ch.length}</h3><ul>${ch.map(({t,c})=>`<li><b>${esc(shortName(t))}</b> <span>— ${esc(c.join(' · '))}</span></li>`).join('')}</ul></div>`:'');
 }
@@ -1288,7 +1290,7 @@ $('eCancel').onclick=()=>$('dlg').close();
 $('eDel').onclick=()=>{const id=edId;$('dlg').close();mut(()=>{S.tasks=S.tasks.filter(t=>t.id!==id)},'Task deleted')};
 
 /* ---------- app updates (website only) ---------- */
-const APP_VER='2026-12-09.4';
+const APP_VER='2026-12-09.5';
 async function verCheck(){
   if(window.claude||location.protocol==='file:')return;
   try{const r=await fetch(location.pathname,{cache:'no-store'});if(!r.ok)return;const m=(await r.text()).match(/const APP_VER='([^']+)'/);
