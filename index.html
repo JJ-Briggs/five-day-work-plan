@@ -146,6 +146,31 @@ td.nt{color:var(--mute);font-size:14px;max-width:260px}
 .pname:hover{color:var(--acc);text-decoration:underline;text-underline-offset:3px}
 .pname:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 .pname::after{content:" ›";color:var(--mute);font-weight:500}
+dialog.tdlg{width:min(1500px,calc(100vw - 24px))}
+.td-sub{margin:4px 0 0;color:var(--mute);font-size:15px}
+#tdBody{padding:14px 20px 22px}
+.td-k{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));border:1px solid var(--line);border-radius:12px;background:var(--card);overflow:hidden;margin-bottom:16px}
+.td-k>div{padding:10px 14px;border-right:1px solid var(--line)}.td-k>div:last-child{border-right:0}
+.td-k .kl{display:block;font-size:13px;font-weight:600;color:var(--mute)}
+.td-k .kv{display:block;font-size:22px;font-weight:650;font-variant-numeric:tabular-nums;white-space:nowrap}
+.td-k .kv small{font-size:15px;color:var(--mute);font-weight:600}
+.td-k .dl{font-size:13px;font-weight:700;margin-left:4px}.td-k .dl.good{color:var(--ok)}.td-k .dl.bad{color:var(--warn)}.td-k .dl.same{color:var(--mute)}
+.td-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px}
+.td-col>h3{font-size:19px;margin:0 0 2px}.td-col>p{margin:0 0 10px;color:var(--mute);font-size:14px}
+.td-col .cat{margin-bottom:10px;min-height:0}
+.td-col .cqs{grid-template-columns:repeat(auto-fill,minmax(98px,1fr));gap:7px}
+.td-col .cq{cursor:default;padding:9px 9px 8px}.td-col .cq .cn{font-size:14px}.td-col .cq:hover{transform:none}
+.cat.other{--cc:#94a3b8}.cat.fin{--cc:#2e7d32}
+.cq.fin{background:linear-gradient(160deg,#e8f5e9,#b9e0bd);border-color:#7cc383}
+.cq.fin .cn{color:#1b5e20}
+.cq.fin::after{content:'✓';position:absolute;right:7px;bottom:3px;font-size:30px;font-weight:800;color:#2e7d32;line-height:1}
+.cq.gone{opacity:.55;background:repeating-linear-gradient(135deg,#f3f4f6 0 6px,#e5e7eb 6px 12px)}
+.cq .bdg{position:absolute;bottom:7px;right:7px;font-size:10px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;background:#1f2933;color:#fff;border-radius:4px;padding:1px 5px}
+.cq.fin .bdg{background:#2e7d32}
+.td-none{background:var(--card);border:1px dashed var(--line);border-radius:12px;padding:16px;color:var(--mute)}
+.td-ch{margin-top:16px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 16px}
+.td-ch h3{font-size:17px;margin:0 0 6px}.td-ch ul{margin:0;padding-left:18px}.td-ch li{margin:4px 0;font-size:14px}.td-ch li b{font-weight:650}.td-ch li span{color:var(--mute)}
+@media(max-width:900px){.td-k{grid-template-columns:repeat(3,minmax(0,1fr))}.td-k>div{border-bottom:1px solid var(--line)}.td-grid{grid-template-columns:minmax(0,1fr)}}
 dialog.pdlg{width:min(1040px,calc(100vw - 24px));max-height:calc(100dvh - 24px)}
 .pd-top{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-start;gap:10px 16px;padding:18px 20px 12px;border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--bg);z-index:1}
 .pd-top h2{font-size:28px}
@@ -291,6 +316,7 @@ td .late{color:var(--warn);font-size:13px;font-weight:600;display:block}
     <div class="tools">
       <span class="sync" id="sync">Loading…</span>
       <button class="btn ghost sm hide" id="backBtn" title="Back to the Board">&larr; Back</button>
+      <button class="btn ghost sm" id="todayBtn" title="The plan at the start of the day next to the plan now">Today’s progress</button>
       <button class="btn ghost sm" id="printBtn">Print</button>
       <button class="btn ghost sm" id="undoBtn" disabled>Undo</button>
       <a class="rsg" href="builds.html" aria-label="RSG"><img src="rsg-logo.png" alt="RSG" width="131" height="36"></a>
@@ -430,6 +456,13 @@ td .late{color:var(--warn);font-size:13px;font-weight:600;display:block}
     <section class="pd-main"><div class="pd-sum" id="pdSum"></div><ul class="pd-list" id="pdList"></ul><div id="pdLate"></div></section>
     <aside class="pd-side"><h3>Rest of the week</h3><div id="pdWeek"></div></aside>
   </div>
+</dialog>
+<dialog id="tdDlg" class="pdlg tdlg" aria-labelledby="tdTitle">
+  <div class="pd-top">
+    <div><h2 id="tdTitle">Today’s progress</h2><p class="td-sub" id="tdSub"></p></div>
+    <div class="pd-acts"><button class="btn ghost sm" id="tdClose">Close</button></div>
+  </div>
+  <div id="tdBody"></div>
 </dialog>
 <dialog id="dlg">
   <form id="ed" method="dialog">
@@ -633,9 +666,18 @@ async function connect(){
 
 /* ---------- mutations + undo ---------- */
 const hist=[];
+const dKey=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const sixAM=(d=new Date())=>{const x=new Date(d);x.setHours(6,0,0,0);return x};
+/* The first change after 6:00 AM keeps a copy of the tasks as they were just before it: that is the start of the day.
+   S.savedAt is the time of the last change, so the copy knows whether it really shows the plan as of 6:00 AM. */
+function markDayStart(){
+  const now=new Date();if(now<sixAM(now)||S.sample)return;
+  const k=dKey(now);if(S.dayStart&&S.dayStart.date===k)return;
+  S.dayStart={date:k,asOf:S.savedAt||null,taken:now.toISOString(),tasks:JSON.parse(JSON.stringify(S.tasks||[]))};
+}
 function mut(fn,msg){
   hist.push(JSON.stringify(S));if(hist.length>40)hist.shift();
-  fn();S.sample=false;persist();render();
+  markDayStart();fn();S.sample=false;S.savedAt=new Date().toISOString();persist();render();
   $('undoBtn').disabled=false;
   if(msg)toast(msg);
 }
@@ -994,6 +1036,55 @@ function renderPerson(){
   $('pdWeek').innerHTML=(rows||'<p style="margin:0">This is the last day of the week.</p>')+(lat?`<p style="margin:10px 0 0">${lat} more not scheduled this week</p>`:'');
   if(!$('pdMail').classList.contains('hide'))$('pdMailT').value=email(p,i);
 }
+/* ---------- today's progress: start of the day next to now ---------- */
+const fmtT=d=>d.toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'});
+function tdTile(t,cls='',badge=''){return `<div class="cq ${t.pri==='H'?'H':''} ${t.st==='blocked'?'blocked':''} ${cls}" title="${esc(t.title)}">${badge?`<span class="bdg">${esc(badge)}</span>`:''}<span class="cn">${esc(shortName(t))}</span><small>${esc(t.day==null?'Unsch.':t.day===LATER?'Post Acc.':fmtS(t.day).split(',')[0])}</small></div>`}
+const TDG=[['stop','Show stoppers',t=>t.cat==='stop'],['discrep','Discreps',t=>t.cat==='discrep'],['install','Install + Test',t=>t.cat==='install'],['post','Post Acceptance',t=>!CAT[t.cat]&&t.day===LATER],['other','Not in a category',t=>!CAT[t.cat]&&t.day!==LATER]];
+function tdGroups(list,tile){return TDG.map(([k,name,f])=>{const ts=list.filter(f).sort((a,b)=>dCmp(a,b)||seqCmp(a,b));return ts.length?`<div class="cat ${k}"><h3>${name} <b>${ts.length}</b></h3><div class="cqs">${ts.map(tile).join('')}</div></div>`:''}).join('')}
+function tdChanges(a,b){
+  const out=[],nm=t=>t.who||UNASSIGNED;
+  if(a.title!==b.title)out.push('Renamed');
+  if((a.day??null)!==(b.day??null))out.push('Moved '+dayName(a.day??null)+' → '+dayName(b.day??null));
+  if(nm(a)!==nm(b))out.push('Assigned to '+nm(b));
+  if(b.st!=='done'&&a.st!==b.st)out.push(STN[b.st]||b.st);
+  if(b.st!=='done'&&stage(a)!==stage(b))out.push(STG[stage(b)]||stage(b));
+  if((a.eta||'')!==(b.eta||''))out.push(b.eta?'Parts expected '+etaD(b).toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric'}):'Parts date cleared');
+  if((a.pn||'')!==(b.pn||''))out.push(b.pn?'Part number '+b.pn:'Part number cleared');
+  if((a.cat||'')!==(b.cat||''))out.push(CAT[b.cat]?'Now in '+CAT[b.cat]:'Category removed');
+  if(a.pri!==b.pri)out.push((PRN[b.pri]||b.pri)+' priority');
+  return out;
+}
+function renderToday(){
+  const now=new Date(),ds=S.dayStart,six=sixAM(now),today=dKey(now);
+  const have=ds&&Array.isArray(ds.tasks)&&(ds.date===today||now<six);
+  const dayLbl=d=>d.toLocaleDateString('en-US',{weekday:'long',month:'long',day:'numeric'});
+  if(!have){
+    $('tdSub').textContent=dayLbl(now);
+    $('tdBody').innerHTML=`<div class="td-none">${now<six?'The day starts at 6:00 AM.':'Nothing has changed since 6:00 AM today.'} The first change made after 6:00 AM keeps a copy of the plan as it was, and it appears here next to the plan as it is now.</div>`;
+    return;
+  }
+  const [y,m,d]=ds.date.split('-').map(Number),day=new Date(y,m-1,d);
+  const exact=ds.asOf&&new Date(ds.asOf)<sixAM(day);
+  const startLbl=exact?'6:00 AM':fmtT(new Date(ds.asOf||ds.taken));
+  $('tdSub').textContent=dayLbl(day)+' · start of the day ('+startLbl+') next to now ('+fmtT(now)+')';
+  const A=ds.tasks,B=S.tasks,byA=new Map(A.map(t=>[t.id,t])),byB=new Map(B.map(t=>[t.id,t]));
+  const openA=A.filter(t=>t.st!=='done'),openB=B.filter(t=>t.st!=='done');
+  const finished=B.filter(t=>t.st==='done'&&(!byA.has(t.id)||byA.get(t.id).st!=='done'));
+  const finIds=new Set(finished.map(t=>t.id));
+  const M=(L,o)=>{const op=L.filter(t=>t.st!=='done');return {open:op.length,done:L.length-op.length,blocked:op.filter(t=>t.st==='blocked').length,high:op.filter(t=>t.pri==='H').length,parts:op.filter(t=>stage(t)==='parts').length,stop:op.filter(t=>t.cat==='stop').length}};
+  const a=M(A),b=M(B);
+  const K=[['done','Done',1],['open','Open',-1],['stop','Show stoppers open',-1],['high','High priority open',-1],['blocked','Blocked',-1],['parts','Waiting on parts',-1]];
+  const kpis=`<div class="td-k">${K.map(([k,l,dir])=>{const dv=b[k]-a[k],c=dv===0?'same':dv*dir>0?'good':'bad';return `<div><span class="kl">${l}</span><span class="kv"><small>${a[k]} →</small> ${b[k]}<span class="dl ${c}">${dv>0?'+'+dv:dv<0?'−'+(-dv):'±0'}</span></span></div>`}).join('')}</div>`;
+  const left=tdGroups(openA,t=>finIds.has(t.id)?tdTile(byB.get(t.id)||t,'fin'):!byB.has(t.id)?tdTile(t,'gone','Removed'):tdTile(t));
+  const right=(finished.length?`<div class="cat fin"><h3>Finished today <b>${finished.length}</b></h3><div class="cqs">${finished.sort((x,y)=>dCmp(x,y)||seqCmp(x,y)).map(t=>tdTile(t,'fin')).join('')}</div></div>`:'')+
+    tdGroups(openB,t=>!byA.has(t.id)?tdTile(t,'','New'):byA.get(t.id).st==='done'?tdTile(t,'','Reopened'):tdTile(t));
+  const ch=B.filter(t=>byA.has(t.id)).map(t=>({t,c:tdChanges(byA.get(t.id),t)})).filter(x=>x.c.length);
+  $('tdBody').innerHTML=kpis+`<div class="td-grid"><section class="td-col"><h3>Start of the day · ${esc(startLbl)}</h3><p>${openA.length} open${exact?'':' · this copy was made at '+esc(startLbl)+', the first change after this feature was added'}. Green tiles were finished since.</p>${left||'<div class="td-none">Nothing was open.</div>'}</section>`+
+    `<section class="td-col"><h3>Now · ${esc(fmtT(now))}</h3><p>${openB.length} open · ${finished.length} finished today.</p>${right||'<div class="td-none">Nothing open.</div>'}</section></div>`+
+    (ch.length?`<div class="td-ch"><h3>Other changes today · ${ch.length}</h3><ul>${ch.map(({t,c})=>`<li><b>${esc(shortName(t))}</b> <span>— ${esc(c.join(' · '))}</span></li>`).join('')}</ul></div>`:'');
+}
+$('todayBtn').onclick=()=>{renderToday();$('tdDlg').showModal();$('tdDlg').scrollTop=0};
+$('tdClose').onclick=()=>$('tdDlg').close();
 function openPerson(p){pdWho=p;$('pdMail').classList.add('hide');renderPerson();$('pDlg').showModal();$('pDlg').scrollTop=0}
 $('pdClose').onclick=()=>$('pDlg').close();
 $('pDlg').addEventListener('close',()=>{pdWho=null});
@@ -1197,7 +1288,7 @@ $('eCancel').onclick=()=>$('dlg').close();
 $('eDel').onclick=()=>{const id=edId;$('dlg').close();mut(()=>{S.tasks=S.tasks.filter(t=>t.id!==id)},'Task deleted')};
 
 /* ---------- app updates (website only) ---------- */
-const APP_VER='2026-12-09.3';
+const APP_VER='2026-12-09.4';
 async function verCheck(){
   if(window.claude||location.protocol==='file:')return;
   try{const r=await fetch(location.pathname,{cache:'no-store'});if(!r.ok)return;const m=(await r.text()).match(/const APP_VER='([^']+)'/);
