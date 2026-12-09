@@ -155,23 +155,24 @@ dialog.tdlg{width:min(1500px,calc(100vw - 24px))}
 .td-k .kv{display:block;font-size:22px;font-weight:650;font-variant-numeric:tabular-nums;white-space:nowrap}
 .td-k .kv small{font-size:15px;color:var(--mute);font-weight:600}
 .td-k .dl{font-size:13px;font-weight:700;margin-left:4px}.td-k .dl.good{color:var(--ok)}.td-k .dl.bad{color:var(--warn)}.td-k .dl.same{color:var(--mute)}
-.td-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px}
-.td-col>h3{font-size:19px;margin:0 0 2px}.td-col>p{margin:0 0 10px;color:var(--mute);font-size:14px}
-.td-col .cat{margin-bottom:10px;min-height:0}
-.td-col .cqs{grid-template-columns:repeat(auto-fill,minmax(98px,1fr));gap:7px}
-.td-col .cq{cursor:default;padding:9px 9px 8px}.td-col .cq .cn{font-size:14px}.td-col .cq:hover{transform:none}
-.cat.other{--cc:#94a3b8}.cat.fin{--cc:#2e7d32}
-.cq.fin{background:linear-gradient(160deg,#e8f5e9,#b9e0bd);border-color:#7cc383}
-.cq.fin .cn{color:#1b5e20}
-.cq.fin::after{content:'✓';position:absolute;right:7px;bottom:3px;font-size:30px;font-weight:800;color:#2e7d32;line-height:1}
-.cq.gone{opacity:.55;background:repeating-linear-gradient(135deg,#f3f4f6 0 6px,#e5e7eb 6px 12px)}
-.cq .bdg{position:absolute;bottom:7px;right:7px;font-size:10px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;background:#1f2933;color:#fff;border-radius:4px;padding:1px 5px}
-.cq.fin .bdg{background:#2e7d32}
-.td-load{margin:0 20px 22px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 16px}.td-load summary{cursor:pointer;font-weight:650}
+.td-tbl{width:100%;border-collapse:separate;border-spacing:0;table-layout:fixed;background:var(--card);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.td-tbl thead th{background:var(--panel);text-align:left;font-size:17px;padding:10px 14px;border-bottom:1px solid var(--line);vertical-align:top}
+.td-tbl thead th small{display:block;font-size:13px;font-weight:500;color:var(--mute);margin-top:2px}
+.td-tbl th+th,.td-tbl td+td{border-left:2px solid var(--line)}
+.td-tbl tr.gh th{text-align:left;font-size:15px;padding:12px 14px 6px;border-top:1px solid var(--line);color:var(--cc);background:color-mix(in srgb,var(--cc) 7%,#fff)}
+.td-tbl tr.gh th span{font-size:13px;font-weight:600;color:var(--mute);margin-left:6px}
+.td-tbl tr.gh.stop{--cc:#c62828}.td-tbl tr.gh.discrep{--cc:#b45309}.td-tbl tr.gh.install{--cc:#2f6fdb}.td-tbl tr.gh.post{--cc:#4b5563}.td-tbl tr.gh.other{--cc:#64748b}
+.td-tbl td{padding:6px 14px;border-top:1px solid var(--line);vertical-align:top;font-size:14px;position:relative}
+.ti{display:flex;gap:8px;align-items:flex-start;line-height:1.35}.ti .bx{flex:none;width:16px;font-size:15px}.ti b{font-weight:650}.ti .w{color:var(--mute)}.ti .f{color:var(--mute);font-style:italic}.ti i{color:var(--mute)}
+.ti mark{background:#fde68a;color:inherit;border-radius:3px;padding:0 2px;font-style:normal}
+.td-tbl tr.fin td+td{background:#e8f5e9}.td-tbl tr.fin td+td .ti b{text-decoration:line-through;text-decoration-color:#2e7d32;color:#1b5e20}.td-tbl tr.fin td+td .bx{color:#2e7d32;font-weight:800}
+.td-tbl tr.fin td:first-child{background:#f3faf3}
+.td-tbl tr.gone td+td{background:#f3f4f6}
+.td-tbl tr.new td+td{background:#eef4ff}
+.tag-d,.tag-n{display:inline-block;margin:3px 0 0 24px;font-size:11px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;border-radius:4px;padding:1px 6px;color:#fff;background:#2e7d32}.tag-n{background:#2f6fdb}
+@media(max-width:700px){.td-tbl td,.td-tbl thead th{padding:6px 8px;font-size:13px}.ti .bx{display:none}.tag-d,.tag-n{margin-left:0}}
 .td-none{background:var(--card);border:1px dashed var(--line);border-radius:12px;padding:16px;color:var(--mute)}
-.td-ch{margin-top:16px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 16px}
-.td-ch h3{font-size:17px;margin:0 0 6px}.td-ch ul{margin:0;padding-left:18px}.td-ch li{margin:4px 0;font-size:14px}.td-ch li b{font-weight:650}.td-ch li span{color:var(--mute)}
-@media(max-width:900px){.td-k{grid-template-columns:repeat(3,minmax(0,1fr))}.td-k>div{border-bottom:1px solid var(--line)}.td-grid{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:900px){.td-k{grid-template-columns:repeat(3,minmax(0,1fr))}.td-k>div{border-bottom:1px solid var(--line)}}
 dialog.pdlg{width:min(1040px,calc(100vw - 24px));max-height:calc(100dvh - 24px)}
 .pd-top{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-start;gap:10px 16px;padding:18px 20px 12px;border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--bg);z-index:1}
 .pd-top h2{font-size:28px}
@@ -1045,21 +1046,14 @@ function renderPerson(){
 }
 /* ---------- today's progress: start of the day next to now ---------- */
 const fmtT=d=>d.toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'});
-function tdTile(t,cls='',badge=''){return `<div class="cq ${t.pri==='H'?'H':''} ${t.st==='blocked'?'blocked':''} ${cls}" title="${esc(t.title)}">${badge?`<span class="bdg">${esc(badge)}</span>`:''}<span class="cn">${esc(shortName(t))}</span><small>${esc(t.day==null?'Unsch.':t.day===LATER?'Post Acc.':fmtS(t.day).split(',')[0])}</small></div>`}
 const TDG=[['stop','Show stoppers',t=>t.cat==='stop'],['discrep','Discreps',t=>t.cat==='discrep'],['install','Install + Test',t=>t.cat==='install'],['post','Post Acceptance',t=>!CAT[t.cat]&&t.day===LATER],['other','Not in a category',t=>!CAT[t.cat]&&t.day!==LATER]];
-function tdGroups(list,tile){return TDG.map(([k,name,f])=>{const ts=list.filter(f).sort((a,b)=>dCmp(a,b)||seqCmp(a,b));return ts.length?`<div class="cat ${k}"><h3>${name} <b>${ts.length}</b></h3><div class="cqs">${ts.map(tile).join('')}</div></div>`:''}).join('')}
-function tdChanges(a,b){
-  const out=[],nm=t=>t.who||UNASSIGNED;
-  if(a.title!==b.title)out.push('Renamed');
-  if((a.day??null)!==(b.day??null))out.push('Moved '+dayName(a.day??null)+' → '+dayName(b.day??null));
-  if(nm(a)!==nm(b))out.push('Assigned to '+nm(b));
-  if(b.st!=='done'&&a.st!==b.st)out.push(STN[b.st]||b.st);
-  if(b.st!=='done'&&stage(a)!==stage(b))out.push(STG[stage(b)]||stage(b));
-  if((a.eta||'')!==(b.eta||''))out.push(b.eta?'Parts expected '+etaD(b).toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric'}):'Parts date cleared');
-  if((a.pn||'')!==(b.pn||''))out.push(b.pn?'Part number '+b.pn:'Part number cleared');
-  if((a.cat||'')!==(b.cat||''))out.push(CAT[b.cat]?'Now in '+CAT[b.cat]:'Category removed');
-  if(a.pri!==b.pri)out.push((PRN[b.pri]||b.pri)+' priority');
-  return out;
+/* one task as a line of the list, like the printed board; parts that differ from the other side are highlighted */
+function tdBits(t){return {title:t.title,who:t.who||UNASSIGNED,day:t.day==null?'Unscheduled':t.day===LATER?'Post Acceptance':fmtS(t.day).split(',')[0],pri:t.pri==='H'?'High':'',st:t.st==='doing'?'In progress':t.st==='blocked'?'Blocked':'',stg:t.st==='done'?'':stage(t)==='parts'?partsTxt(t):stage(t)==='ready'?'':STG[stage(t)]}}
+function tdItem(t,o){
+  if(!t)return '';
+  const x=tdBits(t),y=o?tdBits(o):null,mk=k=>{const v=esc(x[k]);return y&&x[k]!==y[k]&&x[k]?`<mark>${v}</mark>`:v};
+  const fl=['day','pri','st','stg'].filter(k=>x[k]).map(mk).join(' · ');
+  return `<div class="ti"><span class="bx">${t.st==='done'?'☑':'☐'}</span><div><b>${mk('title')}</b> <span class="w">— ${mk('who')}</span>${fl?` <span class="f">${fl}</span>`:''}</div></div>`;
 }
 function renderToday(){
   const now=new Date(),ds=S.dayStart,six=sixAM(now),today=dKey(now);
@@ -1084,13 +1078,16 @@ function renderToday(){
   const a=M(A),b=M(B);
   const K=[['done','Done',1],['open','Open',-1],['stop','Show stoppers open',-1],['high','High priority open',-1],['blocked','Blocked',-1],['parts','Waiting on parts',-1]];
   const kpis=`<div class="td-k">${K.map(([k,l,dir])=>{const dv=b[k]-a[k],c=dv===0?'same':dv*dir>0?'good':'bad';return `<div><span class="kl">${l}</span><span class="kv"><small>${a[k]} →</small> ${b[k]}<span class="dl ${c}">${dv>0?'+'+dv:dv<0?'−'+(-dv):'±0'}</span></span></div>`}).join('')}</div>`;
-  const left=tdGroups(openA,t=>finIds.has(t.id)?tdTile(byB.get(t.id)||t,'fin'):!byB.has(t.id)?tdTile(t,'gone','Removed'):tdTile(t));
-  const right=(finished.length?`<div class="cat fin"><h3>Finished today <b>${finished.length}</b></h3><div class="cqs">${finished.sort((x,y)=>dCmp(x,y)||seqCmp(x,y)).map(t=>tdTile(t,'fin')).join('')}</div></div>`:'')+
-    tdGroups(openB,t=>!byA.has(t.id)?tdTile(t,'','New'):byA.get(t.id).st==='done'?tdTile(t,'','Reopened'):tdTile(t));
-  const ch=B.filter(t=>byA.has(t.id)).map(t=>({t,c:tdChanges(byA.get(t.id),t)})).filter(x=>x.c.length);
-  $('tdBody').innerHTML=kpis+`<div class="td-grid"><section class="td-col"><h3>Start of the day · ${esc(startLbl)}</h3><p>${openA.length} open${ds.label?' · as printed; categories are shown as they are now':exact?'':' · copy saved at '+esc(startLbl)+', not 6:00 AM, because nothing was recorded earlier today'}. Green tiles were finished since.</p>${left||'<div class="td-none">Nothing was open.</div>'}</section>`+
-    `<section class="td-col"><h3>Now · ${esc(fmtT(now))}</h3><p>${openB.length} open · ${finished.length} finished today.</p>${right||'<div class="td-none">Nothing open.</div>'}</section></div>`+
-    (ch.length?`<div class="td-ch"><h3>Other changes today · ${ch.length}</h3><ul>${ch.map(({t,c})=>`<li><b>${esc(shortName(t))}</b> <span>— ${esc(c.join(' · '))}</span></li>`).join('')}</ul></div>`:'');
+  // one row per task: open at the start of the day, or new/reopened since
+  const rows=[...openA.map(t=>({a:t,b:byB.get(t.id)||null})),...B.filter(t=>{const o=byA.get(t.id);return !o||(o.st==='done'&&t.st!=='done')}).map(t=>({a:byA.get(t.id)||null,b:t}))];
+  const grp=r=>{const t=r.a&&r.a.st!=='done'?r.a:r.b;return TDG.findIndex(g=>g[2](t))};
+  const body=TDG.map(([k,name],gi)=>{const rs=rows.filter(r=>grp(r)===gi).sort((x,y)=>dCmp(x.a||x.b,y.a||y.b)||seqCmp(x.a||x.b,y.a||y.b));if(!rs.length)return '';
+    return `<tr class="gh ${k}"><th colspan="2">${name} <span>${rs.filter(r=>r.a&&r.a.st!=='done').length} → ${rs.filter(r=>r.b&&r.b.st!=='done').length} open</span></th></tr>`+rs.map(r=>{
+      const cls=!r.b?'gone':r.b.st==='done'?'fin':!r.a?'new':r.a.st==='done'?'new':'';
+      const right=!r.b?'<div class="ti"><span class="bx"></span><div><i>Removed from the plan</i></div></div>':tdItem(r.b,r.a);
+      const left=r.a&&r.a.st!=='done'?tdItem(r.a):`<div class="ti"><span class="bx"></span><div><i>${r.a?'Already done':'Not in the plan yet'}</i></div></div>`;
+      return `<tr class="${cls}"><td>${left}</td><td>${right}${cls==='fin'?'<span class="tag-d">Done today</span>':cls==='new'?`<span class="tag-n">${r.a?'Reopened':'New'}</span>`:''}</td></tr>`}).join('')}).join('');
+  $('tdBody').innerHTML=kpis+`<table class="td-tbl"><thead><tr><th>Start of the day · ${esc(startLbl)}<small>${openA.length} open${ds.label?' · as printed':exact?'':' · copy saved at '+esc(startLbl)+', not 6:00 AM, because nothing was recorded earlier today'}</small></th><th>Now · ${esc(fmtT(now))}<small>${openB.length} open · ${finished.length} finished today · changes highlighted</small></th></tr></thead><tbody>${body}</tbody></table>`;
 }
 /* load a start-of-day copy: a file made from a printed board, or a backup. Matched to the plan by id, else by name. */
 function startFrom(d){
@@ -1329,7 +1326,7 @@ $('eCancel').onclick=()=>$('dlg').close();
 $('eDel').onclick=()=>{const id=edId;$('dlg').close();mut(()=>{S.tasks=S.tasks.filter(t=>t.id!==id)},'Task deleted')};
 
 /* ---------- app updates (website only) ---------- */
-const APP_VER='2026-12-09.6';
+const APP_VER='2026-12-09.7';
 async function verCheck(){
   if(window.claude||location.protocol==='file:')return;
   try{const r=await fetch(location.pathname,{cache:'no-store'});if(!r.ok)return;const m=(await r.text()).match(/const APP_VER='([^']+)'/);
