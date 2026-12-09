@@ -888,6 +888,8 @@ function cardHTML(t){
     <div class="meta">${hasRef(t)?'<span class="chip">'+esc(t.ref)+'</span>':''}${owners(t).map((o,i,a)=>'<span class="chip">'+esc(o)+(i<a.length-1?',':'')+'</span>').join('')}${t.pri==='H'?'<span class="tag H">High</span>':''}${t.st==='blocked'?'<span class="tag blocked">Blocked</span>':''}${t.st==='doing'?'<span class="tag doing">In progress</span>':''}${stageTag(t)}</div>${depLine(t)}
   </div>`;
 }
+/* a day that has passed and has nothing open left drops off the board (and its printout) */
+function boardDays(){const t0=new Date();t0.setHours(0,0,0,0);const keep=c=>dayDate(c)>=t0||S.tasks.some(t=>t.day===c&&t.st!=='done');return {wk:WKD.filter(keep),we:[6,7].filter(keep)}}
 function renderBoard(){
   const ps=people();
   if(bWho&&!ps.includes(bWho))bWho='';
@@ -902,10 +904,7 @@ function renderBoard(){
     return `<div class="col" data-col="${c??'u'}" data-drop="${c??'u'}"><div class="ch"><h3>${esc(dayName(c))}<small>${side?(c===LATER?'after acceptance · ':'')+ts.length:esc(fmtS(c).split(', ')[1]||'')+' · '+d+'/'+all.length}</small></h3>${fin?`<p class="note fin">${fin} finished · on the Master list</p>`:''}</div><div class="cards">${ts.map(cardHTML).join('')||'<div class="empty">'+(c==null?'Nothing waiting':c===LATER?'Nothing parked':fin?'All done':'Drop tasks here')+'</div>'}</div></div>`;
   };
   renderPartsTbl();
-  /* a day that has passed and has nothing open left drops off the board */
-  const t0=new Date();t0.setHours(0,0,0,0);
-  const keep=c=>dayDate(c)>=t0||S.tasks.some(t=>t.day===c&&t.st!=='done');
-  const wk=WKD.filter(keep),we=[6,7].filter(keep);
+  const {wk,we}=boardDays();
   $('boardGrid').innerHTML=wk.map(col).join('')+`<div class="stackc">${we.map(col).join('')}${col(null)}</div>`;
   $('boardGrid').style.setProperty('--n',wk.length+1);
   {const n=c=>list.filter(t=>(t.day??null)===c&&t.st!=='done').length;const w=wk.map(c=>Math.max(2,n(c)));w.push(Math.max(2,we.reduce((a,c)=>a+n(c),0)+n(null)));
@@ -1195,7 +1194,7 @@ $('eCancel').onclick=()=>$('dlg').close();
 $('eDel').onclick=()=>{const id=edId;$('dlg').close();mut(()=>{S.tasks=S.tasks.filter(t=>t.id!==id)},'Task deleted')};
 
 /* ---------- app updates (website only) ---------- */
-const APP_VER='2026-12-09.1';
+const APP_VER='2026-12-09.2';
 async function verCheck(){
   if(window.claude||location.protocol==='file:')return;
   try{const r=await fetch(location.pathname,{cache:'no-store'});if(!r.ok)return;const m=(await r.text()).match(/const APP_VER='([^']+)'/);
@@ -1395,9 +1394,10 @@ const pOrder=(a,b)=>(a.st==='done')-(b.st==='done')||seqCmp(a,b);
 function printBoard(land){
   const list=S.tasks.filter(t=>!bWho||hasOwner(t,bWho));
   const col=c=>{const all=list.filter(t=>(t.day??null)===c),ts=all.filter(t=>t.st!=='done').sort(pOrder);return `<section class="pa-col"><h2>${esc(c==null?'Unscheduled':c===LATER?'Post Acceptance':fmtS(c))} <span>${all.length-ts.length}/${all.length} done</span></h2>${ts.map(t=>pTask(t)).join('')||'<p class="pa-e">Nothing</p>'}</section>`};
-  const side=[6,7,null,LATER].filter(c=>list.some(t=>(t.day??null)===c&&t.st!=='done'));
-  return pHead('Board',(bWho?bWho+' · ':'')+fmtS(0)+' – '+fmtS(4))+
-    `<div class="pa-grid">${[0,1,2,3,4].map(col).join('')}</div>`+(side.length?`<div class="pa-side">${side.map(col).join('')}</div>`:'');
+  const has=c=>list.some(t=>(t.day??null)===c&&t.st!=='done'),{wk,we}=boardDays(),days=[...wk,...we.filter(has)];
+  const side=[null,LATER].filter(has);
+  return pHead('Board',(bWho?bWho+' · ':'')+(days.length?fmtS(days[0])+' – '+fmtS(days[days.length-1]):''))+
+    `<div class="pa-grid" style="grid-template-columns:repeat(${Math.max(1,days.length)},minmax(0,1fr))">${days.map(col).join('')}</div>`+(side.length?`<div class="pa-side">${side.map(col).join('')}</div>`:'');
 }
 function printDaily(land){
   const carry=$('incCarry').checked,notes=$('incNotes').checked;
