@@ -167,6 +167,7 @@ dialog.tdlg{width:min(1500px,calc(100vw - 24px))}
 .cq.gone{opacity:.55;background:repeating-linear-gradient(135deg,#f3f4f6 0 6px,#e5e7eb 6px 12px)}
 .cq .bdg{position:absolute;bottom:7px;right:7px;font-size:10px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;background:#1f2933;color:#fff;border-radius:4px;padding:1px 5px}
 .cq.fin .bdg{background:#2e7d32}
+.td-load{margin:0 20px 22px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 16px}.td-load summary{cursor:pointer;font-weight:650}
 .td-none{background:var(--card);border:1px dashed var(--line);border-radius:12px;padding:16px;color:var(--mute)}
 .td-ch{margin-top:16px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 16px}
 .td-ch h3{font-size:17px;margin:0 0 6px}.td-ch ul{margin:0;padding-left:18px}.td-ch li{margin:4px 0;font-size:14px}.td-ch li b{font-weight:650}.td-ch li span{color:var(--mute)}
@@ -463,6 +464,12 @@ td .late{color:var(--warn);font-size:13px;font-weight:600;display:block}
     <div class="pd-acts"><button class="btn ghost sm" id="tdClose">Close</button></div>
   </div>
   <div id="tdBody"></div>
+  <details class="td-load" id="tdLoad"><summary>Use a saved copy as today’s start</summary>
+    <p class="note">Choose a start-of-day file, or paste one here. A backup made with Copy backup works too. Tasks are matched to the plan by name. This replaces today’s start, and Undo reverses it.</p>
+    <div class="bar"><input type="file" id="tdFile" accept=".json,.txt,application/json,text/plain" aria-label="Start-of-day file"></div>
+    <textarea id="tdPaste" rows="3" placeholder="…or paste it here" aria-label="Paste a start-of-day copy" style="width:100%;margin-top:8px"></textarea>
+    <div class="bar" style="margin-top:8px"><button class="btn pri" id="tdUse">Use as today’s start</button></div>
+  </details>
 </dialog>
 <dialog id="dlg">
   <form id="ed" method="dialog">
@@ -683,7 +690,7 @@ function mut(fn,msg){
 }
 function doUndo(){if(!hist.length)return;S=JSON.parse(hist.pop());persist();render();$('undoBtn').disabled=!hist.length;hideToast();if($('dlg').open&&edId&&task(edId)){edSel=owners(task(edId)).filter(o=>o!==UNASSIGNED);refreshEd()}}
 let tT=null;
-function toast(m,undo=true){const h=$('dlg').open?$('dlg'):$('pDlg').open?$('pDlg'):document.body;if($('toast').parentNode!==h)h.appendChild($('toast'));$('toastT').textContent=m;$('toastU').style.display=undo?'':'none';$('toast').style.display='flex';clearTimeout(tT);tT=setTimeout(hideToast,5000)}
+function toast(m,undo=true){const h=$('dlg').open?$('dlg'):$('pDlg').open?$('pDlg'):$('tdDlg').open?$('tdDlg'):document.body;if($('toast').parentNode!==h)h.appendChild($('toast'));$('toastT').textContent=m;$('toastU').style.display=undo?'':'none';$('toast').style.display='flex';clearTimeout(tT);tT=setTimeout(hideToast,5000)}
 function hideToast(){$('toast').style.display='none'}
 const task=id=>S.tasks.find(t=>t.id===id);
 const STG={ready:'Ready',qc:'Needs QC / check',trouble:'Troubleshooting',vendor:'With vendor',parts:'Waiting on parts',after:'After acceptance'};
@@ -1067,7 +1074,7 @@ function renderToday(){
   }
   const [y,m,d]=ds.date.split('-').map(Number),day=new Date(y,m-1,d);
   const exact=ds.asOf&&new Date(ds.asOf)<sixAM(day);
-  const startLbl=exact?'6:00 AM':fmtT(new Date(ds.asOf||ds.taken));
+  const startLbl=ds.label||(exact?'6:00 AM':fmtT(new Date(ds.asOf||ds.taken)));
   $('tdSub').textContent=dayLbl(day)+' · start of the day ('+startLbl+') next to now ('+fmtT(now)+')';
   const A=ds.tasks,B=S.tasks,byA=new Map(A.map(t=>[t.id,t])),byB=new Map(B.map(t=>[t.id,t]));
   const openA=A.filter(t=>t.st!=='done'),openB=B.filter(t=>t.st!=='done');
@@ -1081,10 +1088,42 @@ function renderToday(){
   const right=(finished.length?`<div class="cat fin"><h3>Finished today <b>${finished.length}</b></h3><div class="cqs">${finished.sort((x,y)=>dCmp(x,y)||seqCmp(x,y)).map(t=>tdTile(t,'fin')).join('')}</div></div>`:'')+
     tdGroups(openB,t=>!byA.has(t.id)?tdTile(t,'','New'):byA.get(t.id).st==='done'?tdTile(t,'','Reopened'):tdTile(t));
   const ch=B.filter(t=>byA.has(t.id)).map(t=>({t,c:tdChanges(byA.get(t.id),t)})).filter(x=>x.c.length);
-  $('tdBody').innerHTML=kpis+`<div class="td-grid"><section class="td-col"><h3>Start of the day · ${esc(startLbl)}</h3><p>${openA.length} open${exact?'':' · copy saved at '+esc(startLbl)+', not 6:00 AM, because nothing was recorded earlier today'}. Green tiles were finished since.</p>${left||'<div class="td-none">Nothing was open.</div>'}</section>`+
+  $('tdBody').innerHTML=kpis+`<div class="td-grid"><section class="td-col"><h3>Start of the day · ${esc(startLbl)}</h3><p>${openA.length} open${ds.label?' · as printed; categories are shown as they are now':exact?'':' · copy saved at '+esc(startLbl)+', not 6:00 AM, because nothing was recorded earlier today'}. Green tiles were finished since.</p>${left||'<div class="td-none">Nothing was open.</div>'}</section>`+
     `<section class="td-col"><h3>Now · ${esc(fmtT(now))}</h3><p>${openB.length} open · ${finished.length} finished today.</p>${right||'<div class="td-none">Nothing open.</div>'}</section></div>`+
     (ch.length?`<div class="td-ch"><h3>Other changes today · ${ch.length}</h3><ul>${ch.map(({t,c})=>`<li><b>${esc(shortName(t))}</b> <span>— ${esc(c.join(' · '))}</span></li>`).join('')}</ul></div>`:'');
 }
+/* load a start-of-day copy: a file made from a printed board, or a backup. Matched to the plan by id, else by name. */
+function startFrom(d){
+  const list=d&&Array.isArray(d.tasks)?d.tasks:null;if(!list)return 'That isn’t a start-of-day copy or a backup from this app.';
+  const today=dKey(new Date());if(d.date&&d.date!==today)return 'That copy is for '+d.date+', not today.';
+  const norm=x=>String(x||'').toLowerCase().replace(/…\s*$/,'').replace(/[^a-z0-9]/g,'');
+  const cur=S.tasks,used=new Set(),out=[];let miss=0;
+  list.forEach((e,i)=>{
+    if(!e||!e.title)return;
+    let m=e.id?cur.find(t=>t.id===e.id&&!used.has(t.id)):null;
+    if(m){used.add(m.id);out.push(JSON.parse(JSON.stringify(e)));return}
+    const n=norm(e.title);
+    m=cur.find(t=>!used.has(t.id)&&norm(t.title)===n)||(n.length>=12?cur.find(t=>!used.has(t.id)&&norm(t.title).startsWith(n)):null);
+    if(!m){miss++;out.push({id:'start-'+i,title:String(e.title).replace(/…\s*$/,''),who:e.who||'',day:e.day??null,pri:e.high?'H':(e.pri||'M'),st:e.st||'todo',stg:e.stg||undefined,eta:e.eta||'',cat:e.cat});return}
+    used.add(m.id);const c=JSON.parse(JSON.stringify(m));
+    for(const k of ['who','day','st','stg','eta'])if(k in e)c[k]=e[k];
+    if('high' in e)c.pri=e.high?'H':(c.pri==='H'?'M':c.pri);else if(e.pri)c.pri=e.pri;
+    out.push(c);
+  });
+  // anything in the plan that the copy doesn't list: finished ones were already finished, open ones are new today
+  cur.forEach(t=>{if(!used.has(t.id)&&t.st==='done')out.push(JSON.parse(JSON.stringify(t)))});
+  mut(()=>{S.dayStart={date:today,asOf:null,taken:new Date().toISOString(),label:d.label||'pasted copy',tasks:out}},'Today’s start set from '+(d.label||'the pasted copy')+(miss?' · '+miss+' task'+(miss>1?'s':'')+' not found in the plan':''));
+  return '';
+}
+$('tdUse').onclick=async()=>{
+  let txt=$('tdPaste').value.trim();const f=$('tdFile').files&&$('tdFile').files[0];
+  if(!txt&&f)txt=await f.text();
+  if(!txt){toast('Choose a file or paste a copy first.',false);return}
+  if(viewer){toast('Enter the passcode to save this online.',false);return}
+  let d;try{d=JSON.parse(txt)}catch(e){toast('That isn’t a start-of-day copy or a backup from this app.',false);return}
+  const err=startFrom(d);if(err){toast(err,false);return}
+  $('tdPaste').value='';$('tdFile').value='';$('tdLoad').open=false;renderToday();$('tdDlg').scrollTop=0;
+};
 $('todayBtn').onclick=()=>{renderToday();$('tdDlg').showModal();$('tdDlg').scrollTop=0};
 $('tdClose').onclick=()=>$('tdDlg').close();
 function openPerson(p){pdWho=p;$('pdMail').classList.add('hide');renderPerson();$('pDlg').showModal();$('pDlg').scrollTop=0}
@@ -1290,7 +1329,7 @@ $('eCancel').onclick=()=>$('dlg').close();
 $('eDel').onclick=()=>{const id=edId;$('dlg').close();mut(()=>{S.tasks=S.tasks.filter(t=>t.id!==id)},'Task deleted')};
 
 /* ---------- app updates (website only) ---------- */
-const APP_VER='2026-12-09.5';
+const APP_VER='2026-12-09.6';
 async function verCheck(){
   if(window.claude||location.protocol==='file:')return;
   try{const r=await fetch(location.pathname,{cache:'no-store'});if(!r.ok)return;const m=(await r.text()).match(/const APP_VER='([^']+)'/);
