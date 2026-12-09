@@ -199,6 +199,7 @@ dialog{border:0;border-radius:12px;padding:0;width:min(640px,calc(100vw - 24px))
 .pa-t{display:flex;gap:4px;padding:2px 0;border-bottom:.5px solid #ddd;break-inside:avoid}.pa-b{font-size:12px;line-height:1.1}.pa-w{color:#333}.pa-f{color:#555;font-style:italic}.pa-n{color:#444;font-size:10px}
 .pa-t.done b,.pa-tbl tr.done b{text-decoration:line-through;font-weight:500}.pa-e{color:#777;margin:2px 0}.pa-s{font-size:10px;font-weight:700;color:#555;margin:4px 0 1px;text-transform:uppercase;letter-spacing:.03em}
 .pa-cols.c2{column-count:2}.pa-cols.c3{column-count:3}.pa-cols{column-gap:14px}.pa-p{break-inside:avoid;margin-bottom:8px}
+.pa-parts td.pa-x{font-weight:700}.pa-parts td:nth-child(4),.pa-parts td:nth-child(5),.pa-parts td:nth-child(6){white-space:nowrap}.pa-wr{display:inline-block;min-width:80px;border-bottom:.5px solid #000;height:1em}
 .pa-tbl{width:100%;border-collapse:collapse}.pa-tbl th,.pa-tbl td{border-bottom:.5px solid #bbb;padding:2px 4px;text-align:left;vertical-align:top}.pa-tbl th{border-bottom:1px solid #000;font-size:10px;text-transform:uppercase}
 @media print{html,body{background:#fff!important;margin:0!important;padding:0!important}body>*:not(#printArea){display:none!important}#printArea{display:block!important}}
 dialog::backdrop{background:rgba(15,23,42,.3)}
@@ -227,6 +228,7 @@ td .late{color:var(--warn);font-size:13px;font-weight:600;display:block}
 .ptab header{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:6px 14px;margin-bottom:8px}
 .ptab h3{font-size:17px}
 .ptab .sum{font-size:14px;color:var(--mute)}
+.ptab .pbtns{display:flex;gap:6px}
 .ptab td{font-size:14px;vertical-align:top}
 .ptab td input{min-height:36px;padding:4px 6px;font-size:14px}
 .ptab td input.pn{width:170px}
@@ -924,8 +926,9 @@ function partsRows(){
 }
 function renderPartsTbl(){
   const R=partsRows(),late=R.filter(r=>r.c==='late').length,nd=R.filter(r=>r.c==='nodate').length;
-  $('partsTbl').innerHTML=`<header><h3>Waiting on parts · ${R.length}</h3><span class="sum">${late} late · ${nd} without a date · ${R.length-late-nd} on track</span><button class="btn ghost sm" id="partsCopy">Copy for Excel</button></header>`+
+  $('partsTbl').innerHTML=`<header><h3>Waiting on parts · ${R.length}</h3><span class="sum">${late} late · ${nd} without a date · ${R.length-late-nd} on track</span><span class="pbtns"><button class="btn ghost sm" id="partsPrint">Print</button><button class="btn ghost sm" id="partsCopy">Copy for Excel</button></span></header>`+
   (R.length?`<div class="scroll"><table class="stack"><thead><tr><th>Task</th><th>Assigned to</th><th>Planned</th><th>Parts expected</th><th>Part number</th><th>Status</th><th>Notes</th></tr></thead><tbody>${R.map(({t,f,c})=>`<tr><td data-l="Task"><button class="tt" data-edit="${esc(t.id)}">${esc(t.title)}</button></td><td data-l="Assigned to">${esc(t.who||UNASSIGNED)}</td><td data-l="Planned" style="white-space:nowrap">${esc(pDay(t))}</td><td data-l="Parts expected"><input type="date" class="eta" data-f="eta" data-id="${esc(t.id)}" value="${esc(t.eta||'')}" aria-label="Parts expected"></td><td data-l="Part number"><input type="text" class="eta pn" data-f="pn" data-id="${esc(t.id)}" value="${esc(t.pn||'')}" placeholder="Part number" aria-label="Part number" autocomplete="off" spellcheck="false"></td><td data-l="Status"><span class="flag ${c}">${esc(f)}</span></td><td data-l="Notes" class="nt">${esc(t.notes||'')}</td></tr>`).join('')}</tbody></table></div>`:'<p class="empty">Nothing is waiting on parts.</p>');
+  $('partsPrint').onclick=()=>{printParts=true;doPrint(true)};
   $('partsCopy').onclick=()=>copyText([['Task','Assigned to','Planned','Parts expected','Part number','Status','Notes'],...R.map(({t,d,f})=>[t.title,t.who||UNASSIGNED,pDay(t),d?d.toLocaleDateString('en-US'):'',t.pn||'',f,t.notes||''])].map(r=>r.map(x=>String(x).replace(/[\t\n\r]+/g,' ')).join('\t')).join('\n'));
 }
 
@@ -975,7 +978,7 @@ function renderDaily(){
 }
 
 /* ---------- one person's tasking ---------- */
-let pdWho=null,printWho=null;
+let pdWho=null,printWho=null,printParts=false;
 function personDay(p,i){const all=S.tasks.filter(t=>hasOwner(t,p)&&t.day===i);return {all,open:all.filter(t=>t.st!=='done').sort(seqCmp)}}
 function personLate(p,i){return $('incCarry').checked?S.tasks.filter(t=>hasOwner(t,p)&&before(t.day,i)&&t.st!=='done').sort((a,b)=>dCmp(a,b)||seqCmp(a,b)):[]}
 function renderPerson(){
@@ -1194,7 +1197,7 @@ $('eCancel').onclick=()=>$('dlg').close();
 $('eDel').onclick=()=>{const id=edId;$('dlg').close();mut(()=>{S.tasks=S.tasks.filter(t=>t.id!==id)},'Task deleted')};
 
 /* ---------- app updates (website only) ---------- */
-const APP_VER='2026-12-09.2';
+const APP_VER='2026-12-09.3';
 async function verCheck(){
   if(window.claude||location.protocol==='file:')return;
   try{const r=await fetch(location.pathname,{cache:'no-store'});if(!r.ok)return;const m=(await r.text()).match(/const APP_VER='([^']+)'/);
@@ -1409,6 +1412,11 @@ function printDaily(land){
   }).join('')||`<p class="pa-e">No one has tasks on ${esc(fmtL(dSel))}.</p>`;
   return pHead('Daily assignments',fmtL(dSel))+`<div class="pa-cols ${land?'c3':'c2'}">${body}</div>`;
 }
+function printPartsList(){
+  const R=partsRows(),late=R.filter(r=>r.c==='late').length,nd=R.filter(r=>r.c==='nodate').length,blank='<span class="pa-wr"></span>';
+  return pHead('Waiting on parts',`${R.length} task${R.length===1?'':'s'} · ${late} late · ${nd} without a date · ${R.length-late-nd} on track · printed ${new Date().toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric'})}`)+
+    (R.length?`<table class="pa-tbl pa-parts"><thead><tr><th>In</th><th>Task</th><th>Assigned to</th><th>Planned</th><th>Parts expected</th><th>Part number</th><th>Status</th><th>Notes</th></tr></thead><tbody>${R.map(({t,d,f,c})=>`<tr><td class="pa-b">☐</td><td><b>${esc(t.title)}</b></td><td>${esc(t.who||UNASSIGNED)}</td><td>${esc(pDay(t))}</td><td>${d?esc(d.toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric'})):blank}</td><td>${t.pn?esc(t.pn):blank}</td><td class="${c==='ok'?'':'pa-x'}">${esc(f)}</td><td class="pa-n">${esc(cut(t.notes,200))}</td></tr>`).join('')}</tbody></table>`:'<p class="pa-e">Nothing is waiting on parts.</p>');
+}
 function printMaster(land){
   const rows=mRows;
   return pHead('Master list',`${rows.length} of ${S.tasks.length} tasks`)+
@@ -1416,7 +1424,7 @@ function printMaster(land){
 }
 function preparePrint(land){
   const v=view(),a=$('printArea');
-  a.innerHTML=`<div id="paRot"><div id="paFit">${printWho!=null?printPerson():v==='daily'?printDaily(land):v==='master'?printMaster(land):printBoard(land)}</div></div>`;
+  a.innerHTML=`<div id="paRot"><div id="paFit">${printParts?printPartsList():printWho!=null?printPerson():v==='daily'?printDaily(land):v==='master'?printMaster(land):printBoard(land)}</div></div>`;
   // Always print on a portrait sheet: Safari on iPhone and iPad ignores @page orientation, so asking for a
   // landscape sheet isn't reliable. Landscape instead turns the layout sideways on that portrait sheet.
   // The short side uses A4 width (8.27in) so a sheet fits on both Letter and A4.
@@ -1437,7 +1445,7 @@ function doPrint(land){preparePrint(land);setTimeout(()=>{window.print()},60)}
 $('printBtn').onclick=()=>{const v=view();$('prHint').textContent=v==='daily'?'Prints '+fmtL(dSel)+' for everyone on this day.':v==='master'?'Prints the Master list with your current search and filters.':'Prints the Board'+(bWho?' for '+bWho:'')+'.';$('prDlg').showModal()};
 $('prDlg').addEventListener('close',()=>{const r=$('prDlg').returnValue;$('prDlg').returnValue='';if(r==='p'||r==='l')setTimeout(()=>doPrint(r==='l'),80)});
 window.addEventListener('beforeprint',()=>{if(!printReady)preparePrint(view()==='board'||view()==='import')});
-window.addEventListener('afterprint',()=>{printReady=false;printWho=null});
+window.addEventListener('afterprint',()=>{printReady=false;printWho=null;printParts=false});
 
 let lastDay=new Date().toDateString();setInterval(()=>{const d=new Date().toDateString();if(d!==lastDay){lastDay=d;render()}},60000);
 render();
