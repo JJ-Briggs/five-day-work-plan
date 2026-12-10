@@ -63,6 +63,14 @@ button.kpi:focus-visible{outline:3px solid var(--acc);outline-offset:-3px}
 .pg{display:block;height:4px;border-radius:2px;background:var(--panel);overflow:hidden;margin-top:6px}
 .pg i{display:block;height:100%;background:var(--ok);border-radius:2px;transition:width .5s ease}
 .cats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-top:10px}
+.uncat{grid-column:1/-1;background:#fff7ed;border:2px dashed #f59e0b;border-radius:12px;padding:10px 12px 12px}
+.uncat h3{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 10px;font-size:16px;margin:0 0 8px}.uncat h3 b{color:#b45309;font-size:20px}.uncat h3 small{font-size:13px;color:var(--mute);font-weight:500}
+.uqs{display:flex;flex-wrap:wrap;gap:6px}
+.uq{all:unset;box-sizing:border-box;display:inline-flex;align-items:baseline;gap:6px;max-width:100%;padding:6px 10px;border-radius:7px;background:#fff;border:1px solid #f3c98b;font-size:14px;font-weight:650;color:var(--ink);cursor:grab;white-space:nowrap}
+.uq span{overflow:hidden;text-overflow:ellipsis}.uq small{font-size:12px;font-weight:700;color:var(--mute);text-transform:uppercase}
+.uq:hover{border-color:#d97706}.uq:focus-visible{outline:3px solid var(--acc);outline-offset:1px}.uq.H{box-shadow:inset 3px 0 0 #e8892f}
+.allcat{grid-column:1/-1;margin:0;font-size:14px;font-weight:600;color:var(--ok)}
+.tag.nocat{background:#fff7ed;color:#b45309;border:1px dashed #f59e0b}
 .cat{background:var(--card);border:1px solid var(--line);border-top:4px solid var(--cc);border-radius:12px;padding:10px 12px 12px;min-height:84px}
 .cat.stop{--cc:#c62828}.cat.discrep{--cc:#d97706}.cat.install{--cc:#2f6fdb}.cat.post{--cc:#6b7280}
 .cat h3{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-size:16px;margin:0 0 8px}
@@ -798,13 +806,18 @@ function placeIn(k,t,pos){ // put t at position pos (0-based) in box k and numbe
   L.forEach((x,i)=>{x.rk=Object.assign({},x.rk,{[k]:i+1})});
 }
 function dropRank(t,k){if(t.rk&&k in t.rk){t.rk=Object.assign({},t.rk);delete t.rk[k]}}
+const needsCat=t=>t.st!=='done'&&!CAT[t.cat]&&t.day!==LATER;
 function renderCats(){
   const open=S.tasks.filter(t=>t.st!=='done');
   const box=k=>{const all=S.tasks.filter(t=>t.cat===k),ts=open.filter(t=>t.cat===k).sort(rkCmp(k)),d=all.length-ts.length;
     return `<div class="cat ${k}" data-drop="c:${k}"><h3>${CAT[k]} <b>${ts.length}</b>${d?`<small>${d} done</small>`:''}</h3><div class="cqs">${ts.map((t,i)=>`<button class="cq ${t.pri==='H'?'H':''} ${t.st==='blocked'?'blocked':''}" data-edit="${esc(t.id)}" data-drag="${esc(t.id)}" title="${esc(t.title)} · ${esc(dayShort(t.day??null))} · priority ${i+1} in ${esc(CAT[k])}"><b class="rk">${i+1}</b>${stage(t)==='parts'?`<i class="${etaLate(t)||!t.eta?'late':''}" title="Waiting on parts"></i>`:''}<span class="cn">${esc(shortName(t))}</span><small>${esc(t.day==null?'Unsch.':t.day===LATER?'Post Acc.':fmtS(t.day).split(',')[0])}</small></button>`).join('')||'<div class="empty">Drag a card here, or pick this category in the task.</div>'}</div></div>`};
   const pa=open.filter(t=>t.day===LATER).sort(rkCmp('post')),paD=S.tasks.filter(t=>t.day===LATER).length-pa.length,CS={stop:'Stopper',discrep:'Discrep',install:'I+T'};
   const post=`<div class="cat post" data-drop="${LATER}"><h3>Post Acceptance <b>${pa.length}</b>${paD?`<small>${paD} done</small>`:''}</h3><div class="cqs">${pa.map((t,i)=>`<button class="cq ${t.pri==='H'?'H':''} ${t.st==='blocked'?'blocked':''}" data-edit="${esc(t.id)}" data-drag="${esc(t.id)}" title="${esc(t.title)} · after the customer accepts · priority ${i+1}"><b class="rk">${i+1}</b>${stage(t)==='parts'?`<i class="${etaLate(t)||!t.eta?'late':''}" title="Waiting on parts"></i>`:''}<span class="cn">${esc(shortName(t))}</span>${CS[t.cat]?`<small>${CS[t.cat]}</small>`:''}</button>`).join('')||'<div class="empty">Drag a card here to park it until after the customer accepts.</div>'}</div></div>`;
-  $('cats').innerHTML=box('stop')+box('discrep')+box('install')+post;
+  // every open task should sit in one of the four boxes; the rest wait here until they're dragged up
+  const un=open.filter(needsCat).sort((a,b)=>dCmp(a,b)||seqCmp(a,b));
+  const tray=un.length?`<div class="uncat"><h3>Needs a category <b>${un.length}</b><small>Drag each one up into a box, or click it to pick a category.</small></h3><div class="uqs">${un.map(t=>`<button class="uq ${t.pri==='H'?'H':''}" data-edit="${esc(t.id)}" data-drag="${esc(t.id)}" title="${esc(t.title)} · ${esc(dayShort(t.day??null))}"><span>${esc(shortName(t))}</span><small>${esc(t.day==null?'Unsch.':fmtS(t.day).split(',')[0])}</small></button>`).join('')}</div></div>`:
+    `<p class="allcat">✓ Every open task is in one of the four boxes.</p>`;
+  $('cats').innerHTML=box('stop')+box('discrep')+box('install')+post+tray;
 }
 function renderHead(){
   renderCats();
@@ -954,7 +967,7 @@ function cardHTML(t){
   return `<div class="card ${t.pri==='H'?'H':''} ${t.st}" data-drag="${esc(t.id)}" data-id="${esc(t.id)}">
     <input type="checkbox" data-done="${esc(t.id)}" ${t.st==='done'?'checked':''} aria-label="Mark done">
     <button class="tt" data-edit="${esc(t.id)}" title="${esc(t.title)}">${esc(t.title)}</button>
-    <div class="meta">${hasRef(t)?'<span class="chip">'+esc(t.ref)+'</span>':''}${owners(t).map((o,i,a)=>'<span class="chip">'+esc(o)+(i<a.length-1?',':'')+'</span>').join('')}${t.pri==='H'?'<span class="tag H">High</span>':''}${t.st==='blocked'?'<span class="tag blocked">Blocked</span>':''}${t.st==='doing'?'<span class="tag doing">In progress</span>':''}${stageTag(t)}</div>${depLine(t)}
+    <div class="meta">${hasRef(t)?'<span class="chip">'+esc(t.ref)+'</span>':''}${owners(t).map((o,i,a)=>'<span class="chip">'+esc(o)+(i<a.length-1?',':'')+'</span>').join('')}${t.pri==='H'?'<span class="tag H">High</span>':''}${t.st==='blocked'?'<span class="tag blocked">Blocked</span>':''}${t.st==='doing'?'<span class="tag doing">In progress</span>':''}${stageTag(t)}${needsCat(t)?'<span class="tag nocat">No category</span>':''}</div>${depLine(t)}
   </div>`;
 }
 /* a day that has passed and has nothing open left drops off the board (and its printout) */
@@ -1355,7 +1368,7 @@ $('eCancel').onclick=()=>$('dlg').close();
 $('eDel').onclick=()=>{const id=edId;$('dlg').close();mut(()=>{S.tasks=S.tasks.filter(t=>t.id!==id)},'Task deleted')};
 
 /* ---------- app updates (website only) ---------- */
-const APP_VER='2026-12-10.1';
+const APP_VER='2026-12-10.2';
 async function verCheck(){
   if(window.claude||location.protocol==='file:')return;
   try{const r=await fetch(location.pathname,{cache:'no-store'});if(!r.ok)return;const m=(await r.text()).match(/const APP_VER='([^']+)'/);
