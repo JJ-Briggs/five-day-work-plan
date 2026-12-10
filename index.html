@@ -78,6 +78,8 @@ button.kpi:focus-visible{outline:3px solid var(--acc);outline-offset:-3px}
 .cq.blocked{background:linear-gradient(160deg,#fdecea,#f8c9c3);border-color:#ef9a90}
 .cq i{position:absolute;top:8px;right:8px;width:10px;height:10px;border-radius:50%;background:#d9b84a;box-shadow:0 0 0 2px #fff}
 .cq i.late{background:var(--warn)}
+.cq .rk{position:absolute;right:8px;bottom:7px;min-width:24px;height:24px;padding:0 6px;border-radius:12px;background:var(--cc);color:#fff;font-size:13px;font-weight:800;display:grid;place-items:center;line-height:1}
+.cq.ins-b{outline:3px solid var(--acc);outline-offset:2px}.cq.ins-a{outline:3px dashed var(--acc);outline-offset:2px}
 .cq i+.cn{padding-right:10px}
 .cat .empty{grid-column:1/-1;padding:2px 0;font-size:13px}
 .navband{position:sticky;top:0;z-index:30;background:var(--bg);padding-top:6px;padding-bottom:10px}
@@ -492,6 +494,10 @@ td .late{color:var(--warn);font-size:13px;font-weight:600;display:block}
       <div class="fld"><label for="eC">Category</label><select id="eC"><option value="">None</option><option value="stop">Show stoppers</option><option value="discrep">Discreps</option><option value="install">Install + Test</option></select></div>
       <div class="fld"><label for="eSh">Short name</label><input type="text" id="eSh" autocomplete="off"></div>
     </div>
+    <div class="f2" id="eRF" style="grid-template-columns:minmax(0,1fr) minmax(0,1fr)">
+      <div class="fld" id="eRCF"><label for="eR">Priority in category</label><input type="number" id="eR" min="1" step="1" inputmode="numeric" placeholder="1, 2, 3…"></div>
+      <div class="fld" id="eRPF"><label for="eRP">Priority in Post Acceptance</label><input type="number" id="eRP" min="1" step="1" inputmode="numeric" placeholder="1, 2, 3…"></div>
+    </div>
     <div class="f2 hide" id="eEtaF" style="grid-template-columns:minmax(0,1fr) minmax(0,1.4fr)">
       <div class="fld"><label for="eEta">Parts expected</label><input type="date" id="eEta"></div>
       <div class="fld"><label for="ePn">Part number</label><input type="text" id="ePn" autocomplete="off" spellcheck="false"></div>
@@ -781,12 +787,23 @@ function spreadOld(only){
 
 /* ---------- header ---------- */
 function dueInfo(){const due=S.due||'2026-12-11',[y,m,d]=due.split('-').map(Number),t=new Date(),dt=new Date(y,m-1,d);return {n:Math.max(0,Math.round((dt-new Date(t.getFullYear(),t.getMonth(),t.getDate()))/864e5)),lbl:dt.toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric'})}}
+/* priority 1, 2, 3… inside each box (Show stoppers, Discreps, Install + Test, Post Acceptance); stored as t.rk[box] */
+const rkOf=(t,k)=>t.rk&&t.rk[k]!=null?t.rk[k]:null;
+const boxMembers=k=>S.tasks.filter(t=>t.st!=='done'&&(k==='post'?t.day===LATER:t.cat===k));
+const rkCmp=k=>(a,b)=>(rkOf(a,k)??1e6)-(rkOf(b,k)??1e6)||dCmp(a,b)||seqCmp(a,b);
+const boxPos=(k,t)=>boxMembers(k).sort(rkCmp(k)).indexOf(t)+1;
+function placeIn(k,t,pos){ // put t at position pos (0-based) in box k and number the box 1..n
+  const L=boxMembers(k).filter(x=>x!==t).sort(rkCmp(k));
+  L.splice(Math.max(0,Math.min(pos,L.length)),0,t);
+  L.forEach((x,i)=>{x.rk=Object.assign({},x.rk,{[k]:i+1})});
+}
+function dropRank(t,k){if(t.rk&&k in t.rk){t.rk=Object.assign({},t.rk);delete t.rk[k]}}
 function renderCats(){
   const open=S.tasks.filter(t=>t.st!=='done');
-  const box=k=>{const all=S.tasks.filter(t=>t.cat===k),ts=open.filter(t=>t.cat===k).sort((a,b)=>dCmp(a,b)||seqCmp(a,b)),d=all.length-ts.length;
-    return `<div class="cat ${k}" data-drop="c:${k}"><h3>${CAT[k]} <b>${ts.length}</b>${d?`<small>${d} done</small>`:''}</h3><div class="cqs">${ts.map(t=>`<button class="cq ${t.pri==='H'?'H':''} ${t.st==='blocked'?'blocked':''}" data-edit="${esc(t.id)}" data-drag="${esc(t.id)}" title="${esc(t.title)} · ${esc(dayShort(t.day??null))}">${stage(t)==='parts'?`<i class="${etaLate(t)||!t.eta?'late':''}" title="Waiting on parts"></i>`:''}<span class="cn">${esc(shortName(t))}</span><small>${esc(t.day==null?'Unsch.':t.day===LATER?'Post Acc.':fmtS(t.day).split(',')[0])}</small></button>`).join('')||'<div class="empty">Drag a card here, or pick this category in the task.</div>'}</div></div>`};
-  const pa=open.filter(t=>t.day===LATER).sort(seqCmp),paD=S.tasks.filter(t=>t.day===LATER).length-pa.length,CS={stop:'Stopper',discrep:'Discrep',install:'I+T'};
-  const post=`<div class="cat post" data-drop="${LATER}"><h3>Post Acceptance <b>${pa.length}</b>${paD?`<small>${paD} done</small>`:''}</h3><div class="cqs">${pa.map(t=>`<button class="cq ${t.pri==='H'?'H':''} ${t.st==='blocked'?'blocked':''}" data-edit="${esc(t.id)}" data-drag="${esc(t.id)}" title="${esc(t.title)} · after the customer accepts">${stage(t)==='parts'?`<i class="${etaLate(t)||!t.eta?'late':''}" title="Waiting on parts"></i>`:''}<span class="cn">${esc(shortName(t))}</span>${CS[t.cat]?`<small>${CS[t.cat]}</small>`:''}</button>`).join('')||'<div class="empty">Drag a card here to park it until after the customer accepts.</div>'}</div></div>`;
+  const box=k=>{const all=S.tasks.filter(t=>t.cat===k),ts=open.filter(t=>t.cat===k).sort(rkCmp(k)),d=all.length-ts.length;
+    return `<div class="cat ${k}" data-drop="c:${k}"><h3>${CAT[k]} <b>${ts.length}</b>${d?`<small>${d} done</small>`:''}</h3><div class="cqs">${ts.map((t,i)=>`<button class="cq ${t.pri==='H'?'H':''} ${t.st==='blocked'?'blocked':''}" data-edit="${esc(t.id)}" data-drag="${esc(t.id)}" title="${esc(t.title)} · ${esc(dayShort(t.day??null))} · priority ${i+1} in ${esc(CAT[k])}"><b class="rk">${i+1}</b>${stage(t)==='parts'?`<i class="${etaLate(t)||!t.eta?'late':''}" title="Waiting on parts"></i>`:''}<span class="cn">${esc(shortName(t))}</span><small>${esc(t.day==null?'Unsch.':t.day===LATER?'Post Acc.':fmtS(t.day).split(',')[0])}</small></button>`).join('')||'<div class="empty">Drag a card here, or pick this category in the task.</div>'}</div></div>`};
+  const pa=open.filter(t=>t.day===LATER).sort(rkCmp('post')),paD=S.tasks.filter(t=>t.day===LATER).length-pa.length,CS={stop:'Stopper',discrep:'Discrep',install:'I+T'};
+  const post=`<div class="cat post" data-drop="${LATER}"><h3>Post Acceptance <b>${pa.length}</b>${paD?`<small>${paD} done</small>`:''}</h3><div class="cqs">${pa.map((t,i)=>`<button class="cq ${t.pri==='H'?'H':''} ${t.st==='blocked'?'blocked':''}" data-edit="${esc(t.id)}" data-drag="${esc(t.id)}" title="${esc(t.title)} · after the customer accepts · priority ${i+1}"><b class="rk">${i+1}</b>${stage(t)==='parts'?`<i class="${etaLate(t)||!t.eta?'late':''}" title="Waiting on parts"></i>`:''}<span class="cn">${esc(shortName(t))}</span>${CS[t.cat]?`<small>${CS[t.cat]}</small>`:''}</button>`).join('')||'<div class="empty">Drag a card here to park it until after the customer accepts.</div>'}</div></div>`;
   $('cats').innerHTML=box('stop')+box('discrep')+box('install')+post;
 }
 function renderHead(){
@@ -1081,7 +1098,7 @@ function renderToday(){
   // one row per task: open at the start of the day, or new/reopened since
   const rows=[...openA.map(t=>({a:t,b:byB.get(t.id)||null})),...B.filter(t=>{const o=byA.get(t.id);return !o||(o.st==='done'&&t.st!=='done')}).map(t=>({a:byA.get(t.id)||null,b:t}))];
   const grp=r=>{const t=r.a&&r.a.st!=='done'?r.a:r.b;return TDG.findIndex(g=>g[2](t))};
-  const body=TDG.map(([k,name],gi)=>{const rs=rows.filter(r=>grp(r)===gi).sort((x,y)=>dCmp(x.a||x.b,y.a||y.b)||seqCmp(x.a||x.b,y.a||y.b));if(!rs.length)return '';
+  const body=TDG.map(([k,name],gi)=>{const rs=rows.filter(r=>grp(r)===gi).sort(k==='other'?(x,y)=>dCmp(x.a||x.b,y.a||y.b)||seqCmp(x.a||x.b,y.a||y.b):(x,y)=>rkCmp(k)(x.b||x.a,y.b||y.a));if(!rs.length)return '';
     return `<tr class="gh ${k}"><th colspan="2">${name} <span>${rs.filter(r=>r.a&&r.a.st!=='done').length} → ${rs.filter(r=>r.b&&r.b.st!=='done').length} open</span></th></tr>`+rs.map(r=>{
       const cls=!r.b?'gone':r.b.st==='done'?'fin':!r.a?'new':r.a.st==='done'?'new':'';
       const right=!r.b?'<div class="ti"><span class="bx"></span><div><i>Removed from the plan</i></div></div>':tdItem(r.b,r.a);
@@ -1303,15 +1320,27 @@ function openEd(id,preset={}){
   $('eD').innerHTML='<option value="u">Unscheduled</option>'+[...WD,LATER].map(i=>`<option value="${i}">${esc(dayShort(i))}</option>`).join('');
   $('eG').innerHTML=`<option value="">Automatic (${STG[autoStage(t)]})</option>`+Object.entries(STG).map(([k,l])=>`<option value="${k}">${l}</option>`).join('');
   $('eA').innerHTML='<option value="">Nothing</option>'+S.tasks.filter(o=>o.id!==id).sort((a,b)=>a.title.localeCompare(b.title)).map(o=>`<option value="${esc(o.id)}">${esc((hasRef(o)?o.ref+' ':'')+o.title).slice(0,90)}</option>`).join('');
-  $('eT').value=t.title;$('eW').value='';edSel=owners(t).filter(o=>o!==UNASSIGNED);$('eMsg').textContent='';$('eTeam').classList.add('hide');$('eTeamBtn').setAttribute('aria-expanded','false');$('eTeamBtn').textContent='Edit team';renderPick();$('eD').value=t.day==null?'u':String(t.day);$('eP').value=t.pri;$('eS').value=t.st;$('eN').value=t.notes||'';$('eG').value=t.stg||'';$('eA').value=t.after||'';$('eC').value=t.cat||'';$('eSh').value=t.short||'';$('eSh').placeholder=shortName({title:t.title||''});$('eEta').value=t.eta||'';$('ePn').value=t.pn||'';etaVis();
+  $('eT').value=t.title;$('eW').value='';edSel=owners(t).filter(o=>o!==UNASSIGNED);$('eMsg').textContent='';$('eTeam').classList.add('hide');$('eTeamBtn').setAttribute('aria-expanded','false');$('eTeamBtn').textContent='Edit team';renderPick();$('eD').value=t.day==null?'u':String(t.day);$('eP').value=t.pri;$('eS').value=t.st;$('eN').value=t.notes||'';$('eG').value=t.stg||'';$('eA').value=t.after||'';$('eC').value=t.cat||'';edRk={c:t.cat&&t.st!=='done'&&t.id?boxPos(t.cat,t)||'':'',p:t.day===LATER&&t.st!=='done'&&t.id?boxPos('post',t)||'':''};$('eR').value=edRk.c;$('eRP').value=edRk.p;rkVis();$('eSh').value=t.short||'';$('eSh').placeholder=shortName({title:t.title||''});$('eEta').value=t.eta||'';$('ePn').value=t.pn||'';etaVis();
   $('eDel').classList.toggle('hide',!id);
   $('dlg').showModal();$('eT').focus();
+}
+let edRk={c:'',p:''};
+function rkVis(){const c=!!$('eC').value,p=$('eD').value===String(LATER);$('eRCF').classList.toggle('hide',!c);$('eRPF').classList.toggle('hide',!p);$('eRF').classList.toggle('hide',!c&&!p)}
+$('eC').addEventListener('change',rkVis);$('eD').addEventListener('change',rkVis);
+function saveRanks(t,oldCat,oldDay,rc,rp){
+  if(oldCat&&oldCat!==t.cat)dropRank(t,oldCat);
+  if(oldDay===LATER&&t.day!==LATER)dropRank(t,'post');
+  if(t.st==='done')return;
+  const n=v=>{const x=parseInt(v,10);return x>=1?x:null};
+  if(t.cat&&n(rc)!=null&&(String(n(rc))!==String(edRk.c)||oldCat!==t.cat))placeIn(t.cat,t,n(rc)-1);
+  if(t.day===LATER&&n(rp)!=null&&(String(n(rp))!==String(edRk.p)||oldDay!==LATER))placeIn('post',t,n(rp)-1);
 }
 $('ed').addEventListener('submit',e=>{
   e.preventDefault();const title=$('eT').value.trim();if(!title){$('eT').focus();return}
   const v={cat:$('eC').value,short:$('eSh').value.trim(),eta:$('eEta').value,pn:$('ePn').value.trim(),stg:$('eG').value,after:$('eA').value,title,who:(addPick(),edSel.join(', ')),day:$('eD').value==='u'?null:+$('eD').value,pri:$('eP').value,st:$('eS').value,notes:$('eN').value.trim()};
+  const rc=$('eR').value,rp=$('eRP').value;
   $('dlg').close();
-  if(edId)mut(()=>{const t=task(edId);if(v.day!==(t.day??null)){v.pin=true;delete t.ord}if(v.after!==(t.after||'')){v.noLink=!v.after;v.autoLink=false}Object.assign(t,v)});else mut(()=>S.tasks.push({id:newId(),...v}),'Task added');
+  if(edId)mut(()=>{const t=task(edId),oc=t.cat||'',od=t.day??null;if(v.day!==(t.day??null)){v.pin=true;delete t.ord}if(v.after!==(t.after||'')){v.noLink=!v.after;v.autoLink=false}Object.assign(t,v);saveRanks(t,oc,od,rc,rp)});else mut(()=>{const t={id:newId(),...v};S.tasks.push(t);saveRanks(t,'',null,rc,rp)},'Task added');
 });
 $('eTeamBtn').onclick=()=>{const h=$('eTeam').classList.toggle('hide');$('eTeamBtn').setAttribute('aria-expanded',String(!h));$('eTeamBtn').textContent=h?'Edit team':'Done editing team';if(!h)$('eTeam').innerHTML=teamRows()};
 document.addEventListener('change',e=>{const el=e.target;if(el.dataset&&el.dataset.ren!=null){const a=el.dataset.ren,b=el.value.trim();if(!b){el.value=a;return}renamePerson(a,b)}});
@@ -1326,7 +1355,7 @@ $('eCancel').onclick=()=>$('dlg').close();
 $('eDel').onclick=()=>{const id=edId;$('dlg').close();mut(()=>{S.tasks=S.tasks.filter(t=>t.id!==id)},'Task deleted')};
 
 /* ---------- app updates (website only) ---------- */
-const APP_VER='2026-12-09.7';
+const APP_VER='2026-12-10.1';
 async function verCheck(){
   if(window.claude||location.protocol==='file:')return;
   try{const r=await fetch(location.pathname,{cache:'no-store'});if(!r.ok)return;const m=(await r.text()).match(/const APP_VER='([^']+)'/);
@@ -1443,6 +1472,13 @@ function dgIns(tg){
   else if(after){const i=cs.indexOf(after),nx=cs[i+1];DG.ins={before:nx?nx.c.dataset.id:null};DG.mark=after.c;after.c.classList.add('ins-a')}
   else DG.ins={before:null};
 }
+function catIns(tg){ // where a drop lands inside a category box: before which tile
+  const tiles=[...tg.querySelectorAll('.cq[data-drag]')].filter(c=>c.dataset.drag!==DG.id);
+  let at=tiles.length;for(let i=0;i<tiles.length;i++){const r=tiles[i].getBoundingClientRect();if(DG.y<r.top||(DG.y<=r.bottom&&DG.x<r.left+r.width/2)){at=i;break}}
+  const m=at<tiles.length?tiles[at]:tiles[tiles.length-1];if(m){m.classList.add(at<tiles.length?'ins-b':'ins-a');DG.mark=m}
+  DG.ins={box:true,at};return at;
+}
+const catKey=tg=>tg&&tg.closest('#cats')?(tg.dataset.drop.startsWith('c:')?tg.dataset.drop.slice(2):+tg.dataset.drop===LATER?'post':null):null;
 function dgEnd(){
   clearTimeout(DG.timer);cancelAnimationFrame(DG.raf);
   if(DG.src)DG.src.classList.remove('lift');if(DG.over)DG.over.classList.remove('over');if(DG.mark)DG.mark.classList.remove('ins-b','ins-a');
@@ -1460,7 +1496,7 @@ function dgMove(){
   const g=$('ghost');g.style.left=DG.x+'px';g.style.top=DG.y+'px';
   const el=document.elementFromPoint(DG.x,DG.y),tg=el&&el.closest('[data-drop]');
   if(tg!==DG.over){if(DG.over)DG.over.classList.remove('over');DG.over=tg;if(tg)tg.classList.add('over')}
-  const t=task(DG.id);if(t&&tg&&tg.dataset.drop.startsWith('c:')){g.querySelector('small').textContent='→ '+CAT[tg.dataset.drop.slice(2)];dgIns(null);return}
+  const t=task(DG.id),ck=catKey(tg);if(t&&ck){dgIns(null);const at=catIns(tg);g.querySelector('small').textContent='→ '+(ck==='post'?'Post Acceptance':CAT[ck])+' · priority '+(at+1);return}
   if(t)g.querySelector('small').textContent=tg?'→ '+dayShort(tg.dataset.drop==='u'?null:+tg.dataset.drop):dayShort(t.day??null);
   dgIns(tg);if(t&&DG.ins){const day=tg.dataset.drop==='u'?null:+tg.dataset.drop,col=S.tasks.filter(x=>x!==t&&(x.day??null)===day&&x.st!=='done').sort(seqCmp);let at=DG.ins.before?col.findIndex(x=>x.id===DG.ins.before):col.length;if(at<0)at=col.length;g.querySelector('small').textContent+=' · position '+(at+1)}
 }
@@ -1491,7 +1527,9 @@ document.addEventListener('pointerup',e=>{
   DG.x=e.clientX;DG.y=e.clientY;dgMove();
   const tg=DG.over,id=DG.id,ins=DG.ins;DG.eatClick=Date.now();dgEnd();
   if(!tg)return;
-  if(tg.dataset.drop.startsWith('c:')){const k=tg.dataset.drop.slice(2),t=task(id);if(t&&t.cat!==k)mut(()=>{t.cat=k},'Added to '+CAT[k]);return}
+  const ck=catKey(tg);
+  if(ck&&ins&&ins.box){const t=task(id);if(!t)return;const nm=ck==='post'?'Post Acceptance':CAT[ck];
+    mut(()=>{if(ck==='post'){if(t.day!==LATER){t.day=LATER;t.pin=true;delete t.ord}}else if(t.cat!==ck){dropRank(t,t.cat);t.cat=ck}placeIn(ck,t,ins.at)},(ck==='post'?'Post Acceptance':nm)+' · priority '+(ins.at+1));return}
   const day=tg.dataset.drop==='u'?null:+tg.dataset.drop,t=task(id);if(!t)return;
   const moved=(t.day??null)!==day;
   if(ins){
