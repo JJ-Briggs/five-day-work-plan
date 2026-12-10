@@ -233,7 +233,9 @@ dialog{border:0;border-radius:12px;padding:0;width:min(640px,calc(100vw - 24px))
 #printArea h1{font-size:16px;margin:0}#printArea h2{font-size:12px;margin:0 0 3px;padding-bottom:2px;border-bottom:1px solid #888;display:flex;justify-content:space-between;gap:6px}#printArea h2 span{font-weight:500;color:#555}
 .pa-h{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;border-bottom:1.5px solid #000;padding-bottom:4px;margin-bottom:8px}.pa-h p{margin:2px 0 0;color:#444}.pa-k{font-weight:700;font-size:12px;text-align:right;white-space:nowrap}
 .pa-r{flex:none;min-width:14px;font-weight:800;text-align:right}.pa-un{margin:6px 0 0;color:#333}.pa-sep{font-size:13px;margin:12px 0 4px;padding-top:6px;border-top:1.5px solid #000}
-.pa-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}.pa-side{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+.pa-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
+.pc{--cc:#6b7280;background:color-mix(in srgb,var(--cc) 9%,#fff);border:1px solid color-mix(in srgb,var(--cc) 45%,#fff);border-top:4px solid var(--cc);border-radius:4px;padding:3px 5px 4px;-webkit-print-color-adjust:exact;print-color-adjust:exact}.pc-stop{--cc:#c62828}.pc-discrep{--cc:#d97706}.pc-install{--cc:#2f6fdb}.pc-post{--cc:#6b7280}
+#printArea .pc h2{color:var(--cc);border-bottom-color:color-mix(in srgb,var(--cc) 50%,#fff)}#printArea .pc .pa-r{color:var(--cc)}.pc .pa-t{border-bottom-color:color-mix(in srgb,var(--cc) 22%,#fff)}.pa-side{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
 .pa-t{display:flex;gap:4px;padding:2px 0;border-bottom:.5px solid #ddd;break-inside:avoid}.pa-b{font-size:12px;line-height:1.1}.pa-w{color:#333}.pa-f{color:#555;font-style:italic}.pa-n{color:#444;font-size:10px}
 .pa-t.done b,.pa-tbl tr.done b{text-decoration:line-through;font-weight:500}.pa-e{color:#777;margin:2px 0}.pa-s{font-size:10px;font-weight:700;color:#555;margin:4px 0 1px;text-transform:uppercase;letter-spacing:.03em}
 .pa-cols.c2{column-count:2}.pa-cols.c3{column-count:3}.pa-cols{column-gap:14px}.pa-p{break-inside:avoid;margin-bottom:8px}
@@ -1375,7 +1377,7 @@ $('eCancel').onclick=()=>$('dlg').close();
 $('eDel').onclick=()=>{const id=edId;$('dlg').close();mut(()=>{S.tasks=S.tasks.filter(t=>t.id!==id)},'Task deleted')};
 
 /* ---------- app updates (website only) ---------- */
-const APP_VER='2026-12-10.4';
+const APP_VER='2026-12-10.5';
 async function verCheck(){
   if(window.claude||location.protocol==='file:')return;
   try{const r=await fetch(location.pathname,{cache:'no-store'});if(!r.ok)return;const m=(await r.text()).match(/const APP_VER='([^']+)'/);
@@ -1587,7 +1589,7 @@ function printCatsBody(){
   const boxes=[...['stop','discrep','install'].map(k=>[k,CAT[k],open.filter(t=>t.cat===k).sort(rkCmp(k))]),['post','Post Acceptance',open.filter(t=>t.day===LATER).sort(rkCmp('post'))]];
   const line=(t,i,k)=>{const f=pFlags(t),d=k==='post'?(CAT[t.cat]||''):dayName(t.day??null);return `<div class="pa-t"><span class="pa-r">${i+1}</span><div><b>${esc(cut(t.title,110))}</b> <span class="pa-w">— ${esc(t.who||UNASSIGNED)}</span>${d||f?' <span class="pa-f">'+esc([d,f].filter(Boolean).join(' · '))+'</span>':''}</div></div>`};
   const un=open.filter(needsCat);
-  return `<div class="pa-grid pa-cats" style="grid-template-columns:repeat(4,minmax(0,1fr))">${boxes.map(([k,name,ts])=>`<section class="pa-col"><h2>${esc(name)} <span>${ts.length} open</span></h2>${ts.map((t,i)=>line(t,i,k)).join('')||'<p class="pa-e">Nothing</p>'}</section>`).join('')}</div>`+
+  return `<div class="pa-grid pa-cats" style="grid-template-columns:repeat(4,minmax(0,1fr))">${boxes.map(([k,name,ts])=>`<section class="pa-col pc pc-${k}"><h2>${esc(name)} <span>${ts.length} open</span></h2>${ts.map((t,i)=>line(t,i,k)).join('')||'<p class="pa-e">Nothing</p>'}</section>`).join('')}</div>`+
     (un.length?`<p class="pa-un"><b>Needs a category (${un.length}):</b> ${un.map(t=>esc(shortName(t))).join(' · ')}</p>`:'');
 }
 let printWhat='both';
