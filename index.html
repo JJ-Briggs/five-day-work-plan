@@ -232,6 +232,7 @@ dialog{border:0;border-radius:12px;padding:0;width:min(640px,calc(100vw - 24px))
  #printArea{display:none;color:#000;background:#fff;font:11px/1.3 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
 #printArea h1{font-size:16px;margin:0}#printArea h2{font-size:12px;margin:0 0 3px;padding-bottom:2px;border-bottom:1px solid #888;display:flex;justify-content:space-between;gap:6px}#printArea h2 span{font-weight:500;color:#555}
 .pa-h{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;border-bottom:1.5px solid #000;padding-bottom:4px;margin-bottom:8px}.pa-h p{margin:2px 0 0;color:#444}.pa-k{font-weight:700;font-size:12px;text-align:right;white-space:nowrap}
+.pa-r{flex:none;min-width:14px;font-weight:800;text-align:right}.pa-un{margin:6px 0 0;color:#333}.pa-sep{font-size:13px;margin:12px 0 4px;padding-top:6px;border-top:1.5px solid #000}
 .pa-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}.pa-side{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
 .pa-t{display:flex;gap:4px;padding:2px 0;border-bottom:.5px solid #ddd;break-inside:avoid}.pa-b{font-size:12px;line-height:1.1}.pa-w{color:#333}.pa-f{color:#555;font-style:italic}.pa-n{color:#444;font-size:10px}
 .pa-t.done b,.pa-tbl tr.done b{text-decoration:line-through;font-weight:500}.pa-e{color:#777;margin:2px 0}.pa-s{font-size:10px;font-weight:700;color:#555;margin:4px 0 1px;text-transform:uppercase;letter-spacing:.03em}
@@ -239,6 +240,7 @@ dialog{border:0;border-radius:12px;padding:0;width:min(640px,calc(100vw - 24px))
 .pa-parts td.pa-x{font-weight:700}.pa-parts td:nth-child(4),.pa-parts td:nth-child(5),.pa-parts td:nth-child(6){white-space:nowrap}.pa-wr{display:inline-block;min-width:80px;border-bottom:.5px solid #000;height:1em}
 .pa-tbl{width:100%;border-collapse:collapse}.pa-tbl th,.pa-tbl td{border-bottom:.5px solid #bbb;padding:2px 4px;text-align:left;vertical-align:top}.pa-tbl th{border-bottom:1px solid #000;font-size:10px;text-transform:uppercase}
 @media print{html,body{background:#fff!important;margin:0!important;padding:0!important}body>*:not(#printArea){display:none!important}#printArea{display:block!important}}
+.prwhat{border:1px solid var(--line);border-radius:10px;margin:0;padding:8px 12px 10px;display:grid;gap:6px}.prwhat legend{font-weight:650;padding:0 4px}
 dialog::backdrop{background:rgba(15,23,42,.3)}
 dialog form{padding:20px;display:grid;gap:12px}
 .f2{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
@@ -455,6 +457,11 @@ td .late{color:var(--warn);font-size:13px;font-weight:600;display:block}
 <dialog id="prDlg" style="width:min(420px,calc(100vw - 24px))"><form method="dialog">
   <h3 style="margin:0">Print this view</h3>
   <p class="note" id="prHint" style="margin:0"></p>
+  <fieldset id="prWhatF" class="prwhat"><legend>What to print</legend>
+    <label class="chk"><input type="radio" name="prWhat" value="both" checked> Both on one page</label>
+    <label class="chk"><input type="radio" name="prWhat" value="cats"> Only the four boxes (Show stoppers, Discreps, Install / Test / Verify, Post Acceptance)</label>
+    <label class="chk"><input type="radio" name="prWhat" value="week"> Only the week (task calendar)</label>
+  </fieldset>
   <p class="note" style="margin:0">Fits on one sheet of letter paper. Landscape prints sideways on the sheet, so leave Orientation on Portrait in the print options. Choose a layout:</p>
   <div class="bar" style="margin:0"><button class="btn pri" value="p">Portrait</button><button class="btn pri" value="l">Landscape</button><button class="btn ghost" value="">Cancel</button></div>
 </form></dialog>
@@ -1368,7 +1375,7 @@ $('eCancel').onclick=()=>$('dlg').close();
 $('eDel').onclick=()=>{const id=edId;$('dlg').close();mut(()=>{S.tasks=S.tasks.filter(t=>t.id!==id)},'Task deleted')};
 
 /* ---------- app updates (website only) ---------- */
-const APP_VER='2026-12-10.3';
+const APP_VER='2026-12-10.4';
 async function verCheck(){
   if(window.claude||location.protocol==='file:')return;
   try{const r=await fetch(location.pathname,{cache:'no-store'});if(!r.ok)return;const m=(await r.text()).match(/const APP_VER='([^']+)'/);
@@ -1574,13 +1581,29 @@ function pHead(title,sub){
   return `<header class="pa-h"><div><h1>Five-day work plan · ${esc(title)}</h1><p>${esc(sub)}</p></div><div class="pa-k">DAYS: ${dueInfo().n} · until ${esc(dueInfo().lbl)}<br>${done} of ${S.tasks.length} done</div></header>`;
 }
 const pOrder=(a,b)=>(a.st==='done')-(b.st==='done')||seqCmp(a,b);
-function printBoard(land){
+/* the four boxes as numbered lists, in their priority order */
+function printCatsBody(){
+  const open=S.tasks.filter(t=>t.st!=='done'&&(!bWho||hasOwner(t,bWho)));
+  const boxes=[...['stop','discrep','install'].map(k=>[k,CAT[k],open.filter(t=>t.cat===k).sort(rkCmp(k))]),['post','Post Acceptance',open.filter(t=>t.day===LATER).sort(rkCmp('post'))]];
+  const line=(t,i,k)=>{const f=pFlags(t),d=k==='post'?(CAT[t.cat]||''):dayName(t.day??null);return `<div class="pa-t"><span class="pa-r">${i+1}</span><div><b>${esc(cut(t.title,110))}</b> <span class="pa-w">— ${esc(t.who||UNASSIGNED)}</span>${d||f?' <span class="pa-f">'+esc([d,f].filter(Boolean).join(' · '))+'</span>':''}</div></div>`};
+  const un=open.filter(needsCat);
+  return `<div class="pa-grid pa-cats" style="grid-template-columns:repeat(4,minmax(0,1fr))">${boxes.map(([k,name,ts])=>`<section class="pa-col"><h2>${esc(name)} <span>${ts.length} open</span></h2>${ts.map((t,i)=>line(t,i,k)).join('')||'<p class="pa-e">Nothing</p>'}</section>`).join('')}</div>`+
+    (un.length?`<p class="pa-un"><b>Needs a category (${un.length}):</b> ${un.map(t=>esc(shortName(t))).join(' · ')}</p>`:'');
+}
+let printWhat='both';
+function printBoardSel(land){
+  if(printWhat==='week')return printBoard(land);
+  const sub=(bWho?bWho+' · ':'');
+  if(printWhat==='cats')return pHead('Show stoppers, Discreps, Install / Test / Verify, Post Acceptance',sub+'open tasks in priority order')+printCatsBody();
+  return printBoard(land,true);
+}
+function printBoard(land,withCats){
   const list=S.tasks.filter(t=>!bWho||hasOwner(t,bWho));
   const col=c=>{const all=list.filter(t=>(t.day??null)===c),ts=all.filter(t=>t.st!=='done').sort(pOrder);return `<section class="pa-col"><h2>${esc(c==null?'Unscheduled':c===LATER?'Post Acceptance':fmtS(c))} <span>${all.length-ts.length}/${all.length} done</span></h2>${ts.map(t=>pTask(t)).join('')||'<p class="pa-e">Nothing</p>'}</section>`};
   const has=c=>list.some(t=>(t.day??null)===c&&t.st!=='done'),{wk,we}=boardDays(),days=[...wk,...we.filter(has)];
-  const side=[null,LATER].filter(has);
-  return pHead('Board',(bWho?bWho+' · ':'')+(days.length?fmtS(days[0])+' – '+fmtS(days[days.length-1]):''))+
-    `<div class="pa-grid" style="grid-template-columns:repeat(${Math.max(1,days.length)},minmax(0,1fr))">${days.map(col).join('')}</div>`+(side.length?`<div class="pa-side">${side.map(col).join('')}</div>`:'');
+  const side=(withCats?[null]:[null,LATER]).filter(has);
+  return pHead(withCats?'Categories and week':'Board',(bWho?bWho+' · ':'')+(days.length?fmtS(days[0])+' – '+fmtS(days[days.length-1]):''))+
+    (withCats?printCatsBody()+'<h3 class="pa-sep">The week</h3>':'')+`<div class="pa-grid" style="grid-template-columns:repeat(${Math.max(1,days.length)},minmax(0,1fr))">${days.map(col).join('')}</div>`+(side.length?`<div class="pa-side">${side.map(col).join('')}</div>`:'');
 }
 function printDaily(land){
   const carry=$('incCarry').checked,notes=$('incNotes').checked;
@@ -1604,7 +1627,7 @@ function printMaster(land){
 }
 function preparePrint(land){
   const v=view(),a=$('printArea');
-  a.innerHTML=`<div id="paRot"><div id="paFit">${printParts?printPartsList():printWho!=null?printPerson():v==='daily'?printDaily(land):v==='master'?printMaster(land):printBoard(land)}</div></div>`;
+  a.innerHTML=`<div id="paRot"><div id="paFit">${printParts?printPartsList():printWho!=null?printPerson():v==='daily'?printDaily(land):v==='master'?printMaster(land):printBoardSel(land)}</div></div>`;
   // Always print on a portrait sheet: Safari on iPhone and iPad ignores @page orientation, so asking for a
   // landscape sheet isn't reliable. Landscape instead turns the layout sideways on that portrait sheet.
   // The short side uses A4 width (8.27in) so a sheet fits on both Letter and A4.
@@ -1622,8 +1645,8 @@ function preparePrint(land){
   printReady=true;
 }
 function doPrint(land){preparePrint(land);setTimeout(()=>{window.print()},60)}
-$('printBtn').onclick=()=>{const v=view();$('prHint').textContent=v==='daily'?'Prints '+fmtL(dSel)+' for everyone on this day.':v==='master'?'Prints the Master list with your current search and filters.':'Prints the Board'+(bWho?' for '+bWho:'')+'.';$('prDlg').showModal()};
-$('prDlg').addEventListener('close',()=>{const r=$('prDlg').returnValue;$('prDlg').returnValue='';if(r==='p'||r==='l')setTimeout(()=>doPrint(r==='l'),80)});
+$('printBtn').onclick=()=>{const v=view();$('prWhatF').classList.toggle('hide',v!=='board');$('prHint').textContent=v==='daily'?'Prints '+fmtL(dSel)+' for everyone on this day.':v==='master'?'Prints the Master list with your current search and filters.':'Prints the Board'+(bWho?' for '+bWho:'')+'.';$('prDlg').showModal()};
+$('prDlg').addEventListener('close',()=>{const r=$('prDlg').returnValue;$('prDlg').returnValue='';const w=document.querySelector('input[name=prWhat]:checked');if(w)printWhat=w.value;if(r==='p'||r==='l')setTimeout(()=>doPrint(r==='l'),80)});
 window.addEventListener('beforeprint',()=>{if(!printReady)preparePrint(view()==='board'||view()==='import')});
 window.addEventListener('afterprint',()=>{printReady=false;printWho=null;printParts=false});
 
