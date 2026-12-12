@@ -71,6 +71,8 @@ button.kpi:focus-visible{outline:3px solid var(--acc);outline-offset:-3px}
 .uq:hover{border-color:#d97706}.uq:focus-visible{outline:3px solid var(--acc);outline-offset:1px}.uq.H{box-shadow:inset 3px 0 0 #e8892f}
 .allcat{grid-column:1/-1;margin:0;font-size:14px;font-weight:600;color:var(--ok)}
 .tag.nocat{background:#fff7ed;color:#b45309;border:1px dashed #f59e0b}
+.tag.dt{display:inline-block;margin:0 0 4px 26px;background:#eef2ff;color:#3730a3;font-weight:700}.dcol .ch h3{color:#3730a3}
+.dtf{margin-top:6px}.dtf.hide{display:none}
 .cat{background:var(--card);border:1px solid var(--line);border-top:4px solid var(--cc);border-radius:12px;padding:10px 12px 12px;min-height:84px}
 .cat.stop{--cc:#c62828}.cat.discrep{--cc:#d97706}.cat.install{--cc:#2f6fdb}.cat.post{--cc:#6b7280}
 .cat h3{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-size:16px;margin:0 0 8px}
@@ -499,7 +501,7 @@ td .late{color:var(--warn);font-size:13px;font-weight:600;display:block}
       <div class="bar" style="margin:6px 0 0"><input type="text" id="eW" list="whoList" placeholder="Add someone not listed" aria-label="Add someone not listed" class="grow"><button type="button" class="btn sm" id="eWAdd">Add</button></div><p class="note" id="eMsg" style="margin:6px 0 0;color:var(--ok)" aria-live="polite"></p></div>
     <datalist id="whoList"></datalist>
     <div class="f2">
-      <div class="fld"><label for="eD">Day</label><select id="eD"></select></div>
+      <div class="fld"><label for="eD">Day</label><select id="eD"></select><input type="date" id="eDt" class="dtf hide" aria-label="Date"></div>
       <div class="fld"><label for="eP">Priority</label><select id="eP"><option value="H">High</option><option value="M">Medium</option><option value="L">Low</option></select></div>
       <div class="fld"><label for="eS">Status</label><select id="eS"><option value="todo">To do</option><option value="doing">In progress</option><option value="blocked">Blocked</option><option value="done">Done</option></select></div>
     </div>
@@ -563,15 +565,21 @@ try{const j=localStorage.getItem(LS);if(j)S=JSON.parse(j)}catch(e){}
 if(!S||!Array.isArray(S.tasks))S=sample();
 
 /* ---------- dates ---------- */
-function dayDate(i){if(i===6||i===7){const f=dayDate(4),x=new Date(f);x.setDate(f.getDate()+i-5);return x}const [y,m,d]=S.start.split('-').map(Number);const dt=new Date(y,m-1,d);let n=-1;for(let k=0;k<20;k++){if(dt.getDay()%6!==0){n++;if(n===i)return dt}dt.setDate(dt.getDate()+1)}return dt}
+function dayDate(i){if(isDt(i)){const [y,m,d]=i.split('-').map(Number);return new Date(y,m-1,d)}if(i===6||i===7){const f=dayDate(4),x=new Date(f);x.setDate(f.getDate()+i-5);return x}const [y,m,d]=S.start.split('-').map(Number);const dt=new Date(y,m-1,d);let n=-1;for(let k=0;k<20;k++){if(dt.getDay()%6!==0){n++;if(n===i)return dt}dt.setDate(dt.getDate()+1)}return dt}
 const fmtS=i=>dayDate(i).toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric'});
 const fmtL=i=>dayDate(i).toLocaleDateString('en-US',{weekday:'long',month:'long',day:'numeric'});
 const LATER=5;
+/* a task's day can also be a calendar date ('YYYY-MM-DD') for any day outside the plan week */
+const isDt=d=>typeof d==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(d);
+const ymd=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+function dateToDay(v){if(!isDt(v))return null;for(const i of WD)if(ymd(dayDate(i))===v)return i;return v}
+const dayAbbr=i=>isDt(i)?dayDate(i).toLocaleDateString('en-US',{month:'short',day:'numeric'}):fmtS(i).split(',')[0];
+function normDates(){S.tasks.forEach(t=>{if(isDt(t.day)){const d=dateToDay(t.day);if(d!==t.day){t.day=d;delete t.ord}}})}
 /* scheduled days in order: Mon–Fri are 0–4, Sat is 6, Sun is 7 (5 stays Post Acceptance) */
 const WD=[0,1,2,3,4,6,7],WKD=[0,1,2,3,4];
-const isWk=d=>d!=null&&WD.includes(d),dPos=d=>d==null?99:d===LATER?50:WD.indexOf(d),dCmp=(a,b)=>dPos(a.day??null)-dPos(b.day??null),before=(d,i)=>isWk(d)&&dPos(d)<dPos(i);
+const isWk=d=>d!=null&&WD.includes(d),dPos=d=>d==null?99:d===LATER?50:isDt(d)?10+dayDate(d).getTime()/864e5/1e6:WD.indexOf(d),dCmp=(a,b)=>dPos(a.day??null)-dPos(b.day??null),before=(d,i)=>isWk(d)&&dPos(d)<dPos(i);
 const dayShort=i=>i==null?'Unscheduled':i===LATER?'Post Acceptance':fmtS(i);
-const dayName=i=>i==null?'Unscheduled':i===LATER?'Post Acceptance':fmtS(i).split(',')[0];
+const dayName=i=>i==null?'Unscheduled':i===LATER?'Post Acceptance':isDt(i)?fmtS(i):fmtS(i).split(',')[0];
 const sameDay=(a,b)=>a.getFullYear()===b.getFullYear()&&a.getMonth()===b.getMonth()&&a.getDate()===b.getDate();
 function todayIdx(){const t=new Date();for(const i of WD)if(sameDay(dayDate(i),t))return i;return -1}
 
@@ -729,7 +737,7 @@ const SHORTV=/^(install(ation of)?|replace|perform|check|repair|remove|update|in
 function shortName(t){if(t.short&&t.short.trim())return t.short.trim();const full=String(t.title||'').trim();let x=/^(in|when|if|on|at|after|during|with|while)\b/i.test(full)?full:full.split(/[,.;:(]|\s[–—-]\s/)[0].trim();const y=x.replace(SHORTV,'').trim();if(y.length>=3)x=y;if(x.length>26){x=x.slice(0,26);const k=x.lastIndexOf(' ');x=(k>12?x.slice(0,k):x).replace(/[\s,;:–—-]+$/,'')+'…'}x=x.charAt(0).toUpperCase()+x.slice(1);return x||t.title}
 const etaD=t=>{if(!t.eta)return null;const [y,m,d]=t.eta.split('-').map(Number);return new Date(y,m-1,d)};
 const etaS=t=>{const d=etaD(t);return d?d.toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric'}):''};
-const etaLate=t=>{const d=etaD(t);return !!d&&t.st!=='done'&&stage(t)==='parts'&&isWk(t.day)&&d>dayDate(t.day)};
+const etaLate=t=>{const d=etaD(t);return !!d&&t.st!=='done'&&stage(t)==='parts'&&(isWk(t.day)||isDt(t.day))&&d>dayDate(t.day)};
 const etaIdx=t=>{const d=etaD(t);if(!d)return 2;for(let k=0;k<5;k++)if(dayDate(k)>=d)return k;return 4};
 const partsTxt=t=>t.eta?'Parts due '+etaS(t):'Waiting on parts · no date';
 const isPrior=t=>RXS.prior.test(t.notes||'');
@@ -751,7 +759,7 @@ function isLater(t,seen=new Set()){if(stage(t)==='after')return true;const p=pre
 function plan(only){
   autoLink();
   const open=S.tasks.filter(t=>t.st!=='done');
-  const free=t=>!t.pin&&(!only||only.has(t.id));
+  const free=t=>!t.pin&&!isDt(t.day)&&(!only||only.has(t.id));
   open.forEach(t=>{if(free(t))t.day=null});
   open.forEach(t=>{if(free(t)&&isLater(t))t.day=LATER});
   const todo=open.filter(t=>free(t)&&t.day==null);
@@ -819,12 +827,12 @@ const needsCat=t=>t.st!=='done'&&!CAT[t.cat]&&t.day!==LATER;
 function renderCats(){
   const open=S.tasks.filter(t=>t.st!=='done');
   const box=k=>{const all=S.tasks.filter(t=>t.cat===k),ts=open.filter(t=>t.cat===k).sort(rkCmp(k)),d=all.length-ts.length;
-    return `<div class="cat ${k}" data-drop="c:${k}"><h3>${CAT[k]} <b>${ts.length}</b>${d?`<small>${d} done</small>`:''}</h3><div class="cqs">${ts.map((t,i)=>`<button class="cq ${t.pri==='H'?'H':''} ${t.st==='blocked'?'blocked':''}" data-edit="${esc(t.id)}" data-drag="${esc(t.id)}" title="${esc(t.title)} · ${esc(dayShort(t.day??null))} · priority ${i+1} in ${esc(CAT[k])}"><b class="rk">${i+1}</b>${stage(t)==='parts'?`<i class="${etaLate(t)||!t.eta?'late':''}" title="Waiting on parts"></i>`:''}<span class="cn">${esc(shortName(t))}</span><small>${esc(t.day==null?'Unsch.':t.day===LATER?'Post Acc.':fmtS(t.day).split(',')[0])}</small></button>`).join('')||'<div class="empty">Drag a card here, or pick this category in the task.</div>'}</div></div>`};
+    return `<div class="cat ${k}" data-drop="c:${k}"><h3>${CAT[k]} <b>${ts.length}</b>${d?`<small>${d} done</small>`:''}</h3><div class="cqs">${ts.map((t,i)=>`<button class="cq ${t.pri==='H'?'H':''} ${t.st==='blocked'?'blocked':''}" data-edit="${esc(t.id)}" data-drag="${esc(t.id)}" title="${esc(t.title)} · ${esc(dayShort(t.day??null))} · priority ${i+1} in ${esc(CAT[k])}"><b class="rk">${i+1}</b>${stage(t)==='parts'?`<i class="${etaLate(t)||!t.eta?'late':''}" title="Waiting on parts"></i>`:''}<span class="cn">${esc(shortName(t))}</span><small>${esc(t.day==null?'Unsch.':t.day===LATER?'Post Acc.':dayAbbr(t.day))}</small></button>`).join('')||'<div class="empty">Drag a card here, or pick this category in the task.</div>'}</div></div>`};
   const pa=open.filter(t=>t.day===LATER).sort(rkCmp('post')),paD=S.tasks.filter(t=>t.day===LATER).length-pa.length,CS={stop:'Stopper',discrep:'Discrep',install:'I/T/V'};
   const post=`<div class="cat post" data-drop="${LATER}"><h3>Post Acceptance <b>${pa.length}</b>${paD?`<small>${paD} done</small>`:''}</h3><div class="cqs">${pa.map((t,i)=>`<button class="cq ${t.pri==='H'?'H':''} ${t.st==='blocked'?'blocked':''}" data-edit="${esc(t.id)}" data-drag="${esc(t.id)}" title="${esc(t.title)} · after the customer accepts · priority ${i+1}"><b class="rk">${i+1}</b>${stage(t)==='parts'?`<i class="${etaLate(t)||!t.eta?'late':''}" title="Waiting on parts"></i>`:''}<span class="cn">${esc(shortName(t))}</span>${CS[t.cat]?`<small>${CS[t.cat]}</small>`:''}</button>`).join('')||'<div class="empty">Drag a card here to park it until after the customer accepts.</div>'}</div></div>`;
   // every open task should sit in one of the four boxes; the rest wait here until they're dragged up
   const un=open.filter(needsCat).sort((a,b)=>dCmp(a,b)||seqCmp(a,b));
-  const tray=un.length?`<div class="uncat"><h3>Needs a category <b>${un.length}</b><small>Drag each one up into a box, or click it to pick a category.</small></h3><div class="uqs">${un.map(t=>`<button class="uq ${t.pri==='H'?'H':''}" data-edit="${esc(t.id)}" data-drag="${esc(t.id)}" title="${esc(t.title)} · ${esc(dayShort(t.day??null))}"><span>${esc(shortName(t))}</span><small>${esc(t.day==null?'Unsch.':fmtS(t.day).split(',')[0])}</small></button>`).join('')}</div></div>`:
+  const tray=un.length?`<div class="uncat"><h3>Needs a category <b>${un.length}</b><small>Drag each one up into a box, or click it to pick a category.</small></h3><div class="uqs">${un.map(t=>`<button class="uq ${t.pri==='H'?'H':''}" data-edit="${esc(t.id)}" data-drag="${esc(t.id)}" title="${esc(t.title)} · ${esc(dayShort(t.day??null))}"><span>${esc(shortName(t))}</span><small>${esc(t.day==null?'Unsch.':dayAbbr(t.day))}</small></button>`).join('')}</div></div>`:
     `<p class="allcat">✓ Every open task is in one of the four boxes.</p>`;
   $('cats').innerHTML=box('stop')+box('discrep')+box('install')+post+tray;
 }
@@ -868,7 +876,7 @@ function suggestions(){
 }
 const sig=g=>g.ts.map(t=>t.id).sort().join(',');
 const proposals={};let sampleFn=null,busy=null,ctl=null;
-function chipTag(t){if(t.st==='done'||stage(t)!=='parts')return '';const late=etaLate(t);return `<span class="tag st-parts${late?' late':t.eta?'':' nodate'}">${t.eta?esc('Due '+etaS(t))+(late?' · planned '+esc(fmtS(t.day).split(',')[0]):''):'No date'}</span>`}
+function chipTag(t){if(t.st==='done'||stage(t)!=='parts')return '';const late=etaLate(t);return `<span class="tag st-parts${late?' late':t.eta?'':' nodate'}">${t.eta?esc('Due '+etaS(t))+(late?' · planned '+esc(dayAbbr(t.day)):''):'No date'}</span>`}
 function chip(t){return `<button class="chipb" data-edit="${esc(t.id)}" title="${esc(t.title)}"><span class="ct">${esc((hasRef(t)?t.ref+' · ':'')+(t.title.length>44?t.title.slice(0,42)+'…':t.title))}</span>${chipTag(t)}</button>`}
 function sugCard(g,ask){
   const k=g.key,cm=ask?Object.values(S.cmt||{}).flat().slice(-5):(S.cmt||{})[k]||[],draft=(S.draft||{})[k]||'',pr=proposals[k];
@@ -970,10 +978,10 @@ function applyProp(k){
   },`Applied ${n} change${n===1?'':'s'}`);
   delete proposals[k];render();
 }
-function stageTag(t){if(t.st==='done')return '';const g=stage(t);return (isPrior(t)?'<span class="tag prior">Before arrival</span>':'')+(g==='ready'?'':g==='parts'?`<span class="tag st-parts${etaLate(t)?' late':t.eta?'':' nodate'}"${etaLate(t)?' title="Parts arrive after the day this task is planned for"':''}>${esc(partsTxt(t))}${etaLate(t)?' · after '+esc(fmtS(t.day).split(',')[0]):''}</span>`:`<span class="tag st-${g}">${esc(STG[g])}</span>`)}
+function stageTag(t){if(t.st==='done')return '';const g=stage(t);return (isPrior(t)?'<span class="tag prior">Before arrival</span>':'')+(g==='ready'?'':g==='parts'?`<span class="tag st-parts${etaLate(t)?' late':t.eta?'':' nodate'}"${etaLate(t)?' title="Parts arrive after the day this task is planned for"':''}>${esc(partsTxt(t))}${etaLate(t)?' · after '+esc(dayAbbr(t.day)):''}</span>`:`<span class="tag st-${g}">${esc(STG[g])}</span>`)}
 function depLine(t){const p=pre(t);if(!p||t.st==='done')return '';const bad=p.st!=='done'&&isWk(t.day)&&(p.day==null||dPos(p.day)>=dPos(t.day));return `<div class="dep"${bad?' style="color:var(--warn)"':''}>After: ${esc((hasRef(p)?p.ref+' ':'')+p.title)}${p.st==='done'?' (done)':' ('+esc(dayName(p.day))+')'}</div>`}
 function cardHTML(t){
-  return `<div class="card ${t.pri==='H'?'H':''} ${t.st}" data-drag="${esc(t.id)}" data-id="${esc(t.id)}">
+  return `<div class="card ${t.pri==='H'?'H':''} ${t.st}" data-drag="${esc(t.id)}" data-id="${esc(t.id)}">${isDt(t.day)?`<span class="tag dt">${esc(fmtS(t.day))}</span>`:''}
     <input type="checkbox" data-done="${esc(t.id)}" ${t.st==='done'?'checked':''} aria-label="Mark done">
     <button class="tt" data-edit="${esc(t.id)}" title="${esc(t.title)}">${esc(t.title)}</button>
     <div class="meta">${hasRef(t)?'<span class="chip">'+esc(t.ref)+'</span>':''}${owners(t).map((o,i,a)=>'<span class="chip">'+esc(o)+(i<a.length-1?',':'')+'</span>').join('')}${t.pri==='H'?'<span class="tag H">High</span>':''}${t.st==='blocked'?'<span class="tag blocked">Blocked</span>':''}${t.st==='doing'?'<span class="tag doing">In progress</span>':''}${stageTag(t)}${needsCat(t)?'<span class="tag nocat">No category</span>':''}</div>${depLine(t)}
@@ -996,9 +1004,11 @@ function renderBoard(){
   };
   renderPartsTbl();
   const {wk,we}=boardDays();
-  $('boardGrid').innerHTML=wk.map(col).join('')+`<div class="stackc">${we.map(col).join('')}${col(null)}</div>`;
+  const dts=list.filter(t=>isDt(t.day)&&t.st!=='done').sort((a,b)=>dCmp(a,b)||seqCmp(a,b));
+  const dcol=dts.length?`<div class="col dcol"><div class="ch"><h3>Later dates<small>${dts.length}</small></h3><p class="note">After this week · drag a card onto a day to bring it in</p></div><div class="cards">${dts.map(cardHTML).join('')}</div></div>`:'';
+  $('boardGrid').innerHTML=wk.map(col).join('')+`<div class="stackc">${we.map(col).join('')}${dcol}${col(null)}</div>`;
   $('boardGrid').style.setProperty('--n',wk.length+1);
-  {const n=c=>list.filter(t=>(t.day??null)===c&&t.st!=='done').length;const w=wk.map(c=>Math.max(2,n(c)));w.push(Math.max(2,we.reduce((a,c)=>a+n(c),0)+n(null)));
+  {const n=c=>list.filter(t=>(t.day??null)===c&&t.st!=='done').length;const w=wk.map(c=>Math.max(2,n(c)));w.push(Math.max(2,we.reduce((a,c)=>a+n(c),0)+n(null)+dts.length));
    $('boardGrid').style.setProperty('--cols',w.map(x=>`minmax(190px,${x}fr)`).join(' '));}
 }
 
@@ -1087,7 +1097,7 @@ function renderPerson(){
 const fmtT=d=>d.toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'});
 const TDG=[['stop','Show stoppers',t=>t.cat==='stop'],['discrep','Discreps',t=>t.cat==='discrep'],['install','Install / Test / Verify',t=>t.cat==='install'],['post','Post Acceptance',t=>!CAT[t.cat]&&t.day===LATER],['other','Not in a category',t=>!CAT[t.cat]&&t.day!==LATER]];
 /* one task as a line of the list, like the printed board; parts that differ from the other side are highlighted */
-function tdBits(t){return {title:t.title,who:t.who||UNASSIGNED,day:t.day==null?'Unscheduled':t.day===LATER?'Post Acceptance':fmtS(t.day).split(',')[0],pri:t.pri==='H'?'High':'',st:t.st==='doing'?'In progress':t.st==='blocked'?'Blocked':'',stg:t.st==='done'?'':stage(t)==='parts'?partsTxt(t):stage(t)==='ready'?'':STG[stage(t)]}}
+function tdBits(t){return {title:t.title,who:t.who||UNASSIGNED,day:t.day==null?'Unscheduled':t.day===LATER?'Post Acceptance':dayAbbr(t.day),pri:t.pri==='H'?'High':'',st:t.st==='doing'?'In progress':t.st==='blocked'?'Blocked':'',stg:t.st==='done'?'':stage(t)==='parts'?partsTxt(t):stage(t)==='ready'?'':STG[stage(t)]}}
 function tdItem(t,o){
   if(!t)return '';
   const x=tdBits(t),y=o?tdBits(o):null,mk=k=>{const v=esc(x[k]);return y&&x[k]!==y[k]&&x[k]?`<mark>${v}</mark>`:v};
@@ -1188,19 +1198,19 @@ let sortK='day',sortD=1,mRows=[];
 function renderMaster(){
   const ps=people();const mw=$('mWho').value,md=$('mDay').value;
   $('mWho').innerHTML='<option value="">Everyone</option>'+ps.map(p=>`<option ${p===mw?'selected':''}>${esc(p)}</option>`).join('');
-  $('mDay').innerHTML='<option value="">All days</option><option value="u" '+(md==='u'?'selected':'')+'>Unscheduled</option>'+[...WD,LATER].map(i=>`<option value="${i}" ${String(i)===md?'selected':''}>${esc(dayShort(i))}</option>`).join('');
+  $('mDay').innerHTML='<option value="">All days</option><option value="u" '+(md==='u'?'selected':'')+'>Unscheduled</option>'+[...WD,LATER].map(i=>`<option value="${i}" ${String(i)===md?'selected':''}>${esc(dayShort(i))}</option>`).join('')+`<option value="x" ${md==='x'?'selected':''}>Later dates</option>`;
   const mg=$('mStg').value;$('mStg').innerHTML='<option value="">All stages</option>'+Object.entries(STG).map(([k,l])=>`<option value="${k}" ${k===mg?'selected':''}>${l}</option>`).join('');
   const q=$('mQ').value.trim().toLowerCase(),st=$('mSt').value;
-  let rows=S.tasks.filter(t=>(!mw||hasOwner(t,mw))&&(!md||(md==='u'?t.day==null:t.day===+md))&&(!st||(st==='open'?t.st!=='done':t.st===st))&&(!mg||stage(t)===mg)&&(!$('mCat').value||($('mCat').value==='none'?!CAT[t.cat]:t.cat===$('mCat').value))&&(!q||(t.title+' '+(t.ref||'')+' '+t.who+' '+t.notes+' '+(t.pn||'')).toLowerCase().includes(q)));
+  let rows=S.tasks.filter(t=>(!mw||hasOwner(t,mw))&&(!md||(md==='u'?t.day==null:md==='x'?isDt(t.day):t.day===+md))&&(!st||(st==='open'?t.st!=='done':t.st===st))&&(!mg||stage(t)===mg)&&(!$('mCat').value||($('mCat').value==='none'?!CAT[t.cat]:t.cat===$('mCat').value))&&(!q||(t.title+' '+(t.ref||'')+' '+t.who+' '+t.notes+' '+(t.pn||'')).toLowerCase().includes(q)));
   const key={cat:t=>({stop:0,discrep:1,install:2})[t.cat]??3,day:t=>dPos(t.day??null),who:t=>(t.who||'~').toLowerCase(),pri:t=>PR[t.pri],st:t=>['blocked','doing','todo','done'].indexOf(t.st),title:t=>t.title.toLowerCase(),ref:t=>t.ref&&t.ref!=='-'?t.ref:'~',stg:t=>STO[stage(t)]}[sortK];
   rows.sort((a,b)=>{const x=key(a),y=key(b);return (typeof x==='string'?x.localeCompare(y,undefined,{numeric:true}):x-y)*sortD||seqCmp(a,b)});
   mRows=rows;
   $('mCount').textContent=`Showing ${rows.length} of ${S.tasks.length} tasks. Changes here update the Board and Daily assignments.`;
   const sel=(id,f,opts,v)=>`<select data-f="${f}" data-id="${esc(id)}" aria-label="${f}">${opts.map(([k,l])=>`<option value="${k}" ${String(k)===String(v)?'selected':''}>${esc(l)}</option>`).join('')}</select>`;
-  const dayOpts=[['u','Unscheduled'],...WD.map(i=>[i,fmtS(i)]),[LATER,'Post Acceptance']];
+  const dayOpts=[['u','Unscheduled'],...WD.map(i=>[i,fmtS(i)]),[LATER,'Post Acceptance'],['d','Pick a date…']];
   const th=(k,l)=>`<th><button data-sort="${k}">${l}${sortK===k?(sortD>0?' ↑':' ↓'):''}</button></th>`;
   $('mTable').innerHTML=`<thead><tr><th>Done</th>${th('title','Task')}${th('who','Assigned to')}${th('day','Day')}${th('pri','Priority')}${th('st','Status')}${th('stg','Stage')}${th('cat','Category')}<th>Notes</th></tr></thead><tbody>`+
-    (rows.map(t=>`<tr class="${t.st}" data-drag="${esc(t.id)}"><td data-l="Done"><input type="checkbox" data-done="${esc(t.id)}" ${t.st==='done'?'checked':''} aria-label="Mark done"></td><td data-l="Task"><button class="tt" data-edit="${esc(t.id)}">${esc(t.title)}</button></td><td data-l="Assigned to"><button class="tt" style="font-weight:500" data-edit="${esc(t.id)}">${esc(t.who||UNASSIGNED)}</button></td><td data-l="Day">${sel(t.id,'day',dayOpts,t.day??'u')}</td><td data-l="Priority">${sel(t.id,'pri',[['H','High'],['M','Medium'],['L','Low']],t.pri)}</td><td data-l="Status">${sel(t.id,'st',Object.entries(STN),t.st)}</td><td data-l="Stage"><div class="stg">${t.st==='done'?'':esc(STG[stage(t)])}${t.st!=='done'&&stage(t)==='parts'?`<input type="date" class="eta" data-f="eta" data-id="${esc(t.id)}" value="${esc(t.eta||'')}" aria-label="Parts expected" title="Parts expected"><input type="text" class="eta pn" data-f="pn" data-id="${esc(t.id)}" value="${esc(t.pn||'')}" placeholder="Part number" aria-label="Part number" title="Part number" autocomplete="off" spellcheck="false">${etaLate(t)?'<span class="late">Arrives after '+esc(fmtS(t.day).split(',')[0])+'</span>':''}`:t.pn?`<span class="pnt">P/N ${esc(t.pn)}</span>`:''}</div></td><td data-l="Category">${sel(t.id,'cat',[['','—'],['stop','Show stopper'],['discrep','Discrep'],['install','Install / Test / Verify']],t.cat||'')}</td><td data-l="Notes" class="nt">${esc(t.notes)}${pre(t)?'<br>After: '+esc(pre(t).title):''}</td></tr>`).join('')||'<tr><td colspan="8" class="empty">No tasks match.</td></tr>')+'</tbody>';
+    (rows.map(t=>`<tr class="${t.st}" data-drag="${esc(t.id)}"><td data-l="Done"><input type="checkbox" data-done="${esc(t.id)}" ${t.st==='done'?'checked':''} aria-label="Mark done"></td><td data-l="Task"><button class="tt" data-edit="${esc(t.id)}">${esc(t.title)}</button></td><td data-l="Assigned to"><button class="tt" style="font-weight:500" data-edit="${esc(t.id)}">${esc(t.who||UNASSIGNED)}</button></td><td data-l="Day">${sel(t.id,'day',isDt(t.day)?[...dayOpts.slice(0,-1),[t.day,fmtS(t.day)],...dayOpts.slice(-1)]:dayOpts,t.day??'u')}</td><td data-l="Priority">${sel(t.id,'pri',[['H','High'],['M','Medium'],['L','Low']],t.pri)}</td><td data-l="Status">${sel(t.id,'st',Object.entries(STN),t.st)}</td><td data-l="Stage"><div class="stg">${t.st==='done'?'':esc(STG[stage(t)])}${t.st!=='done'&&stage(t)==='parts'?`<input type="date" class="eta" data-f="eta" data-id="${esc(t.id)}" value="${esc(t.eta||'')}" aria-label="Parts expected" title="Parts expected"><input type="text" class="eta pn" data-f="pn" data-id="${esc(t.id)}" value="${esc(t.pn||'')}" placeholder="Part number" aria-label="Part number" title="Part number" autocomplete="off" spellcheck="false">${etaLate(t)?'<span class="late">Arrives after '+esc(dayAbbr(t.day))+'</span>':''}`:t.pn?`<span class="pnt">P/N ${esc(t.pn)}</span>`:''}</div></td><td data-l="Category">${sel(t.id,'cat',[['','—'],['stop','Show stopper'],['discrep','Discrep'],['install','Install / Test / Verify']],t.cat||'')}</td><td data-l="Notes" class="nt">${esc(t.notes)}${pre(t)?'<br>After: '+esc(pre(t).title):''}</td></tr>`).join('')||'<tr><td colspan="8" class="empty">No tasks match.</td></tr>')+'</tbody>';
 }
 
 /* ---------- import ---------- */
@@ -1253,6 +1263,7 @@ function parseDay(v){
   for(const i of WD)if(sameDay(dt,dayDate(i)))return i;
   if(dt<dayDate(0))return 0;
   if(dt.getDay()%6===0&&dt<dayDate(4))for(let i=4;i>=0;i--)if(dayDate(i)<dt)return i;
+  if(dt>dayDate(7))return ymd(dt);
   return null;
 }
 const PLAIN_PRI=/^(high|medium|med|low|h|m|l|[1-3]|p[1-3])$/i;
@@ -1339,16 +1350,18 @@ function openEd(id,preset={}){
   if(!t)return;
   $('edH').textContent=id?'Edit task':'New task';
   $('whoList').innerHTML=people().filter(p=>p!==UNASSIGNED).map(p=>`<option value="${esc(p)}">`).join('');
-  $('eD').innerHTML='<option value="u">Unscheduled</option>'+[...WD,LATER].map(i=>`<option value="${i}">${esc(dayShort(i))}</option>`).join('');
+  $('eD').innerHTML='<option value="u">Unscheduled</option>'+[...WD,LATER].map(i=>`<option value="${i}">${esc(dayShort(i))}</option>`).join('')+'<option value="d">Pick a date…</option>';
+  $('eDt').min=ymd(new Date());$('eDt').value=isDt(t.day)?t.day:'';
   $('eG').innerHTML=`<option value="">Automatic (${STG[autoStage(t)]})</option>`+Object.entries(STG).map(([k,l])=>`<option value="${k}">${l}</option>`).join('');
   $('eA').innerHTML='<option value="">Nothing</option>'+S.tasks.filter(o=>o.id!==id).sort((a,b)=>a.title.localeCompare(b.title)).map(o=>`<option value="${esc(o.id)}">${esc((hasRef(o)?o.ref+' ':'')+o.title).slice(0,90)}</option>`).join('');
-  $('eT').value=t.title;$('eW').value='';edSel=owners(t).filter(o=>o!==UNASSIGNED);$('eMsg').textContent='';$('eTeam').classList.add('hide');$('eTeamBtn').setAttribute('aria-expanded','false');$('eTeamBtn').textContent='Edit team';renderPick();$('eD').value=t.day==null?'u':String(t.day);$('eP').value=t.pri;$('eS').value=t.st;$('eN').value=t.notes||'';$('eG').value=t.stg||'';$('eA').value=t.after||'';$('eC').value=t.cat||'';edRk={c:t.cat&&t.st!=='done'&&t.id?boxPos(t.cat,t)||'':'',p:t.day===LATER&&t.st!=='done'&&t.id?boxPos('post',t)||'':''};$('eR').value=edRk.c;$('eRP').value=edRk.p;rkVis();$('eSh').value=t.short||'';$('eSh').placeholder=shortName({title:t.title||''});$('eEta').value=t.eta||'';$('ePn').value=t.pn||'';etaVis();
+  $('eT').value=t.title;$('eW').value='';edSel=owners(t).filter(o=>o!==UNASSIGNED);$('eMsg').textContent='';$('eTeam').classList.add('hide');$('eTeamBtn').setAttribute('aria-expanded','false');$('eTeamBtn').textContent='Edit team';renderPick();$('eD').value=t.day==null?'u':isDt(t.day)?'d':String(t.day);dtVis();$('eP').value=t.pri;$('eS').value=t.st;$('eN').value=t.notes||'';$('eG').value=t.stg||'';$('eA').value=t.after||'';$('eC').value=t.cat||'';edRk={c:t.cat&&t.st!=='done'&&t.id?boxPos(t.cat,t)||'':'',p:t.day===LATER&&t.st!=='done'&&t.id?boxPos('post',t)||'':''};$('eR').value=edRk.c;$('eRP').value=edRk.p;rkVis();$('eSh').value=t.short||'';$('eSh').placeholder=shortName({title:t.title||''});$('eEta').value=t.eta||'';$('ePn').value=t.pn||'';etaVis();
   $('eDel').classList.toggle('hide',!id);
   $('dlg').showModal();$('eT').focus();
 }
 let edRk={c:'',p:''};
 function rkVis(){const c=!!$('eC').value,p=$('eD').value===String(LATER);$('eRCF').classList.toggle('hide',!c);$('eRPF').classList.toggle('hide',!p);$('eRF').classList.toggle('hide',!c&&!p)}
-$('eC').addEventListener('change',rkVis);$('eD').addEventListener('change',rkVis);
+function dtVis(){const on=$('eD').value==='d';$('eDt').classList.toggle('hide',!on);$('eDt').required=on}
+$('eC').addEventListener('change',rkVis);$('eD').addEventListener('change',rkVis);$('eD').addEventListener('change',()=>{dtVis();if($('eD').value==='d'){$('eDt').focus();try{$('eDt').showPicker()}catch(e){}}});
 function saveRanks(t,oldCat,oldDay,rc,rp){
   if(oldCat&&oldCat!==t.cat)dropRank(t,oldCat);
   if(oldDay===LATER&&t.day!==LATER)dropRank(t,'post');
@@ -1359,7 +1372,7 @@ function saveRanks(t,oldCat,oldDay,rc,rp){
 }
 $('ed').addEventListener('submit',e=>{
   e.preventDefault();const title=$('eT').value.trim();if(!title){$('eT').focus();return}
-  const v={cat:$('eC').value,short:$('eSh').value.trim(),eta:$('eEta').value,pn:$('ePn').value.trim(),stg:$('eG').value,after:$('eA').value,title,who:(addPick(),edSel.join(', ')),day:$('eD').value==='u'?null:+$('eD').value,pri:$('eP').value,st:$('eS').value,notes:$('eN').value.trim()};
+  const v={cat:$('eC').value,short:$('eSh').value.trim(),eta:$('eEta').value,pn:$('ePn').value.trim(),stg:$('eG').value,after:$('eA').value,title,who:(addPick(),edSel.join(', ')),day:$('eD').value==='u'?null:$('eD').value==='d'?dateToDay($('eDt').value):+$('eD').value,pri:$('eP').value,st:$('eS').value,notes:$('eN').value.trim()};
   const rc=$('eR').value,rp=$('eRP').value;
   $('dlg').close();
   if(edId)mut(()=>{const t=task(edId),oc=t.cat||'',od=t.day??null;if(v.day!==(t.day??null)){v.pin=true;delete t.ord}if(v.after!==(t.after||'')){v.noLink=!v.after;v.autoLink=false}Object.assign(t,v);saveRanks(t,oc,od,rc,rp)});else mut(()=>{const t={id:newId(),...v};S.tasks.push(t);saveRanks(t,'',null,rc,rp)},'Task added');
@@ -1377,7 +1390,7 @@ $('eCancel').onclick=()=>$('dlg').close();
 $('eDel').onclick=()=>{const id=edId;$('dlg').close();mut(()=>{S.tasks=S.tasks.filter(t=>t.id!==id)},'Task deleted')};
 
 /* ---------- app updates (website only) ---------- */
-const APP_VER='2026-12-10.5';
+const APP_VER='2026-12-12.1';
 async function verCheck(){
   if(window.claude||location.protocol==='file:')return;
   try{const r=await fetch(location.pathname,{cache:'no-store'});if(!r.ok)return;const m=(await r.text()).match(/const APP_VER='([^']+)'/);
@@ -1390,7 +1403,7 @@ setInterval(verCheck,300000);window.addEventListener('focus',verCheck);document.
 const VIEWS=['board','daily','master','import'];
 function view(){const h=location.hash.slice(1);return VIEWS.includes(h)?h:'board'}
 function render(){
-  renderHead();const v=view();
+  normDates();renderHead();const v=view();
   VIEWS.forEach(n=>$('v-'+n).classList.toggle('hide',n!==v));
   $('backBtn').classList.toggle('hide',v==='board');
   document.querySelectorAll('#tabs a').forEach(a=>{if(a.getAttribute('href')==='#'+v)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});
@@ -1417,7 +1430,8 @@ document.addEventListener('click',e=>{
 document.addEventListener('change',e=>{
   const el=e.target;
   if(el.dataset.done){const id=el.dataset.done;mut(()=>{const t=task(id);t.st=el.checked?'done':'todo'},el.checked?'Done · moved to the Master list':'Marked not done');return}
-  if(el.dataset.f){const id=el.dataset.id,f=el.dataset.f;mut(()=>{const t=task(id);if(f==='day'){const nd=el.value==='u'?null:+el.value;if(nd!==(t.day??null))delete t.ord;t.day=nd;t.pin=true}else t[f]=el.value});return}
+  if(el.dataset.f==='day'&&el.value==='d'){const id=el.dataset.id,t=task(id);if(!t)return;el.value=t.day==null?'u':String(t.day);openEd(id);$('eD').value='d';dtVis();$('eDt').focus();return}
+  if(el.dataset.f){const id=el.dataset.id,f=el.dataset.f;mut(()=>{const t=task(id);if(f==='day'){const nd=el.value==='u'?null:isDt(el.value)?el.value:+el.value;if(nd!==(t.day??null))delete t.ord;t.day=nd;t.pin=true}else t[f]=el.value});return}
   if(el.dataset.role!=null){const i=+el.dataset.role;if(el.value)roles=roles.map(r=>r===el.value?'':r);roles[i]=el.value;renderImport()}
 });
 document.addEventListener('input',e=>{if(e.target.dataset.mt)mails[e.target.dataset.mt]=e.target.value;if(e.target.dataset.cm!=null){(S.draft??={})[e.target.dataset.cm]=e.target.value}});
@@ -1573,7 +1587,7 @@ normOwners();/* ---------- print: the current view on one sheet ---------- */
 let printReady=false;
 const cut=(s,n)=>{s=String(s||'');return s.length>n?s.slice(0,n-1).trimEnd()+'…':s};
 const pBox=t=>t.st==='done'?'☑':'☐';
-const pFlags=t=>[t.pri==='H'?'High':'',t.st==='blocked'?'Blocked':'',t.st==='doing'?'In progress':'',t.st!=='done'&&stage(t)!=='ready'?(stage(t)==='parts'?partsTxt(t)+(etaLate(t)?' (after '+fmtS(t.day).split(',')[0]+')':''):STG[stage(t)]):''].filter(Boolean).join(' · ');
+const pFlags=t=>[isDt(t.day)?fmtS(t.day):'',t.pri==='H'?'High':'',t.st==='blocked'?'Blocked':'',t.st==='doing'?'In progress':'',t.st!=='done'&&stage(t)!=='ready'?(stage(t)==='parts'?partsTxt(t)+(etaLate(t)?' (after '+dayAbbr(t.day)+')':''):STG[stage(t)]):''].filter(Boolean).join(' · ');
 function pTask(t,o={}){
   const f=pFlags(t);
   return `<div class="pa-t ${t.st}"><span class="pa-b">${pBox(t)}</span><div><b>${esc(o.full?t.title:cut(t.title,110))}</b>${o.who===false?'':' <span class="pa-w">— '+esc(t.who||UNASSIGNED)+'</span>'}${f?' <span class="pa-f">'+esc(f)+'</span>':''}${o.notes&&t.notes?'<div class="pa-n">'+esc(cut(t.notes,180))+'</div>':''}</div></div>`;
@@ -1587,7 +1601,7 @@ const pOrder=(a,b)=>(a.st==='done')-(b.st==='done')||seqCmp(a,b);
 function printCatsBody(){
   const open=S.tasks.filter(t=>t.st!=='done'&&(!bWho||hasOwner(t,bWho)));
   const boxes=[...['stop','discrep','install'].map(k=>[k,CAT[k],open.filter(t=>t.cat===k).sort(rkCmp(k))]),['post','Post Acceptance',open.filter(t=>t.day===LATER).sort(rkCmp('post'))]];
-  const line=(t,i,k)=>{const f=pFlags(t),d=k==='post'?(CAT[t.cat]||''):dayName(t.day??null);return `<div class="pa-t"><span class="pa-r">${i+1}</span><div><b>${esc(cut(t.title,110))}</b> <span class="pa-w">— ${esc(t.who||UNASSIGNED)}</span>${d||f?' <span class="pa-f">'+esc([d,f].filter(Boolean).join(' · '))+'</span>':''}</div></div>`};
+  const line=(t,i,k)=>{const f=pFlags(t),d=k==='post'?(CAT[t.cat]||''):isDt(t.day)?'':dayName(t.day??null);return `<div class="pa-t"><span class="pa-r">${i+1}</span><div><b>${esc(cut(t.title,110))}</b> <span class="pa-w">— ${esc(t.who||UNASSIGNED)}</span>${d||f?' <span class="pa-f">'+esc([d,f].filter(Boolean).join(' · '))+'</span>':''}</div></div>`};
   const un=open.filter(needsCat);
   return `<div class="pa-grid pa-cats" style="grid-template-columns:repeat(4,minmax(0,1fr))">${boxes.map(([k,name,ts])=>`<section class="pa-col pc pc-${k}"><h2>${esc(name)} <span>${ts.length} open</span></h2>${ts.map((t,i)=>line(t,i,k)).join('')||'<p class="pa-e">Nothing</p>'}</section>`).join('')}</div>`+
     (un.length?`<p class="pa-un"><b>Needs a category (${un.length}):</b> ${un.map(t=>esc(shortName(t))).join(' · ')}</p>`:'');
@@ -1603,9 +1617,10 @@ function printBoard(land,withCats){
   const list=S.tasks.filter(t=>!bWho||hasOwner(t,bWho));
   const col=c=>{const all=list.filter(t=>(t.day??null)===c),ts=all.filter(t=>t.st!=='done').sort(pOrder);return `<section class="pa-col"><h2>${esc(c==null?'Unscheduled':c===LATER?'Post Acceptance':fmtS(c))} <span>${all.length-ts.length}/${all.length} done</span></h2>${ts.map(t=>pTask(t)).join('')||'<p class="pa-e">Nothing</p>'}</section>`};
   const has=c=>list.some(t=>(t.day??null)===c&&t.st!=='done'),{wk,we}=boardDays(),days=[...wk,...we.filter(has)];
-  const side=(withCats?[null]:[null,LATER]).filter(has);
+  const side=(withCats?[null]:[null,LATER]).filter(has),dts=list.filter(t=>isDt(t.day)&&t.st!=='done').sort((a,b)=>dCmp(a,b)||pOrder(a,b));
+  const dsec=dts.length?`<section class="pa-col"><h2>Later dates <span>${dts.length} open</span></h2>${dts.map(t=>pTask(t)).join('')}</section>`:'';
   return pHead(withCats?'Categories and week':'Board',(bWho?bWho+' · ':'')+(days.length?fmtS(days[0])+' – '+fmtS(days[days.length-1]):''))+
-    (withCats?printCatsBody()+'<h3 class="pa-sep">The week</h3>':'')+`<div class="pa-grid" style="grid-template-columns:repeat(${Math.max(1,days.length)},minmax(0,1fr))">${days.map(col).join('')}</div>`+(side.length?`<div class="pa-side">${side.map(col).join('')}</div>`:'');
+    (withCats?printCatsBody()+'<h3 class="pa-sep">The week</h3>':'')+`<div class="pa-grid" style="grid-template-columns:repeat(${Math.max(1,days.length)},minmax(0,1fr))">${days.map(col).join('')}</div>`+(side.length||dsec?`<div class="pa-side">${dsec}${side.map(col).join('')}</div>`:'');
 }
 function printDaily(land){
   const carry=$('incCarry').checked,notes=$('incNotes').checked;
