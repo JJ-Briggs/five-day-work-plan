@@ -71,7 +71,7 @@ button.kpi:focus-visible{outline:3px solid var(--acc);outline-offset:-3px}
 .uq:hover{border-color:#d97706}.uq:focus-visible{outline:3px solid var(--acc);outline-offset:1px}.uq.H{box-shadow:inset 3px 0 0 #e8892f}
 .allcat{grid-column:1/-1;margin:0;font-size:14px;font-weight:600;color:var(--ok)}
 .tag.nocat{background:#fff7ed;color:#b45309;border:1px dashed #f59e0b}
-.tag.dt{display:inline-block;margin:0 0 4px 26px;background:#eef2ff;color:#3730a3;font-weight:700}.dcol .ch h3{color:#3730a3}
+.tag.dt{display:inline-block;margin:0 0 4px 26px;background:#eef2ff;color:#3730a3;font-weight:700}.dcol .ch h3{color:#3730a3}.tag.dt.late{background:#fef2f2;color:#b91c1c}.ocol .ch h3{color:#b91c1c}.col.today{box-shadow:inset 0 3px 0 var(--acc)}.col.today h3{color:var(--acc)}
 .dtf{margin-top:6px}.dtf.hide{display:none}
 .cat{background:var(--card);border:1px solid var(--line);border-top:4px solid var(--cc);border-radius:12px;padding:10px 12px 12px;min-height:84px}
 .cat.stop{--cc:#c62828}.cat.discrep{--cc:#d97706}.cat.install{--cc:#2f6fdb}.cat.post{--cc:#6b7280}
@@ -114,9 +114,9 @@ main{padding-top:20px;padding-bottom:48px}
 #ghost{position:fixed;z-index:60;pointer-events:none;max-width:260px;padding:8px 12px;border-radius:10px;background:var(--card);border:1px solid var(--acc);box-shadow:0 8px 24px rgba(15,23,42,.18);font-size:14px;font-weight:600;color:var(--ink);transform:translate(12px,8px) rotate(-1.5deg);display:none}
 #ghost small{display:block;font-weight:500;color:var(--acc);margin-top:2px}
 body.dragging,body.dragging *{cursor:grabbing!important;-webkit-user-select:none;user-select:none}
-.col h3{font-size:16px;display:flex;justify-content:space-between;gap:6px;align-items:baseline;margin:2px 2px 10px}
+.col h3{font-size:16px;display:flex;flex-wrap:wrap;justify-content:space-between;gap:2px 6px;align-items:baseline;margin:2px 2px 10px}
 .note.fin{margin:-4px 2px 8px;font-size:13px}
-#boardGrid{grid-template-columns:repeat(var(--n,6),minmax(0,1fr))}
+#boardGrid{grid-template-columns:repeat(var(--n,6),minmax(140px,1fr));overflow-x:auto}
 @media(min-width:1300px){#boardGrid{grid-template-columns:var(--cols,repeat(6,minmax(0,1fr)))}}
 @media(min-width:901px){
 #boardGrid .cards{column-width:190px;column-gap:8px}
@@ -574,6 +574,12 @@ const isDt=d=>typeof d==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(d);
 const ymd=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
 function dateToDay(v){if(!isDt(v))return null;for(const i of WD)if(ymd(dayDate(i))===v)return i;return v}
 const dayAbbr=i=>isDt(i)?dayDate(i).toLocaleDateString('en-US',{month:'short',day:'numeric'}):fmtS(i).split(',')[0];
+/* the Board shows seven days starting today; a task's column comes from its real calendar date */
+function boardKeys(){const a=[],d=new Date();d.setHours(0,0,0,0);for(let i=0;i<7;i++){a.push(ymd(d));d.setDate(d.getDate()+1)}return a}
+const keyOf=t=>{const d=t.day??null;return d==null?'u':isWk(d)?ymd(dayDate(d)):isDt(d)?d:String(d)}; // 'u', 'YYYY-MM-DD', or '5' (Post Acceptance)
+const dropDay=v=>v==null||v==='u'?null:isDt(v)?dateToDay(v):+v;
+const isPastK=k=>isDt(k)&&k<ymd(new Date());
+function dayOptsFor(t){const K=boardKeys(),o=[['u','Unscheduled'],...K.map((k,i)=>[k,(i===0?'Today · ':'')+fmtS(k)]),[LATER,'Post Acceptance'],['d','Pick a date…']];const k=t?keyOf(t):'u';if(isDt(k)&&!K.includes(k))o.splice(isPastK(k)?1:8,0,[k,fmtS(k)+(isPastK(k)?' (past)':'')]);return o}
 function normDates(){S.tasks.forEach(t=>{if(isDt(t.day)){const d=dateToDay(t.day);if(d!==t.day){t.day=d;delete t.ord}}})}
 /* scheduled days in order: Mon–Fri are 0–4, Sat is 6, Sun is 7 (5 stays Post Acceptance) */
 const WD=[0,1,2,3,4,6,7],WKD=[0,1,2,3,4];
@@ -839,7 +845,7 @@ function renderCats(){
 function renderHead(){
   renderCats();
   const T=S.tasks,open=T.filter(t=>t.st!=='done'),done=T.length-open.length,pct=T.length?Math.round(done/T.length*100):0,du=dueInfo();
-  $('range').textContent=fmtS(0)+' – '+fmtS(4)+' · '+people().filter(p=>p!==UNASSIGNED).length+' people';
+  {const K=boardKeys();$('range').textContent=fmtS(K[0])+' – '+fmtS(K[6])+' · '+people().filter(p=>p!==UNASSIGNED).length+' people'}
   const n=f=>open.filter(f).length,blk=n(t=>t.st==='blocked'),hi=n(t=>t.pri==='H'),doing=n(t=>t.st==='doing'),uns=n(t=>t.day==null),lat=n(t=>t.day===LATER);
   const k=(cls,lbl,val,sub,go,extra='')=>{const tag=go?'button':'div';return `<${tag} class="kpi ${cls}"${go?` data-go="${go}" title="Show on the Master list"`:''}><span class="kl">${lbl}</span><span class="kv">${val}</span>${sub?`<span class="ks">${sub}</span>`:''}${extra}</${tag}>`};
   $('kpis').innerHTML=
@@ -980,15 +986,14 @@ function applyProp(k){
 }
 function stageTag(t){if(t.st==='done')return '';const g=stage(t);return (isPrior(t)?'<span class="tag prior">Before arrival</span>':'')+(g==='ready'?'':g==='parts'?`<span class="tag st-parts${etaLate(t)?' late':t.eta?'':' nodate'}"${etaLate(t)?' title="Parts arrive after the day this task is planned for"':''}>${esc(partsTxt(t))}${etaLate(t)?' · after '+esc(dayAbbr(t.day)):''}</span>`:`<span class="tag st-${g}">${esc(STG[g])}</span>`)}
 function depLine(t){const p=pre(t);if(!p||t.st==='done')return '';const bad=p.st!=='done'&&isWk(t.day)&&(p.day==null||dPos(p.day)>=dPos(t.day));return `<div class="dep"${bad?' style="color:var(--warn)"':''}>After: ${esc((hasRef(p)?p.ref+' ':'')+p.title)}${p.st==='done'?' (done)':' ('+esc(dayName(p.day))+')'}</div>`}
-function cardHTML(t){
-  return `<div class="card ${t.pri==='H'?'H':''} ${t.st}" data-drag="${esc(t.id)}" data-id="${esc(t.id)}">${isDt(t.day)?`<span class="tag dt">${esc(fmtS(t.day))}</span>`:''}
+function cardHTML(t,lbl,cls){
+  return `<div class="card ${t.pri==='H'?'H':''} ${t.st}" data-drag="${esc(t.id)}" data-id="${esc(t.id)}">${lbl?`<span class="tag dt${cls?' '+cls:''}">${esc(lbl)}</span>`:''}
     <input type="checkbox" data-done="${esc(t.id)}" ${t.st==='done'?'checked':''} aria-label="Mark done">
     <button class="tt" data-edit="${esc(t.id)}" title="${esc(t.title)}">${esc(t.title)}</button>
     <div class="meta">${hasRef(t)?'<span class="chip">'+esc(t.ref)+'</span>':''}${owners(t).map((o,i,a)=>'<span class="chip">'+esc(o)+(i<a.length-1?',':'')+'</span>').join('')}${t.pri==='H'?'<span class="tag H">High</span>':''}${t.st==='blocked'?'<span class="tag blocked">Blocked</span>':''}${t.st==='doing'?'<span class="tag doing">In progress</span>':''}${stageTag(t)}${needsCat(t)?'<span class="tag nocat">No category</span>':''}</div>${depLine(t)}
   </div>`;
 }
 /* a day that has passed and has nothing open left drops off the board (and its printout) */
-function boardDays(){const t0=new Date();t0.setHours(0,0,0,0);const keep=c=>dayDate(c)>=t0||S.tasks.some(t=>t.day===c&&t.st!=='done');return {wk:WKD.filter(keep),we:[6,7].filter(keep)}}
 function renderBoard(){
   const ps=people();
   if(bWho&&!ps.includes(bWho))bWho='';
@@ -1000,16 +1005,20 @@ function renderBoard(){
     const all=list.filter(t=>(t.day??null)===c),ts=all.filter(t=>t.st!=='done').sort(seqCmp);
     const fin=all.length-ts.length;
     const d=fin;const side=c==null||c===LATER;
-    return `<div class="col" data-col="${c??'u'}" data-drop="${c??'u'}"><div class="ch"><h3>${esc(dayName(c))}<small>${side?(c===LATER?'after acceptance · ':'')+ts.length:esc(fmtS(c).split(', ')[1]||'')+' · '+d+'/'+all.length}</small></h3>${fin?`<p class="note fin">${fin} finished · on the Master list</p>`:''}</div><div class="cards">${ts.map(cardHTML).join('')||'<div class="empty">'+(c==null?'Nothing waiting':c===LATER?'Nothing parked':fin?'All done':'Drop tasks here')+'</div>'}</div></div>`;
+    return `<div class="col" data-col="${c??'u'}" data-drop="${c??'u'}"><div class="ch"><h3>${esc(dayName(c))}<small>${side?(c===LATER?'after acceptance · ':'')+ts.length:esc(fmtS(c).split(', ')[1]||'')+' · '+d+'/'+all.length}</small></h3>${fin?`<p class="note fin">${fin} finished · on the Master list</p>`:''}</div><div class="cards">${ts.map(t=>cardHTML(t)).join('')||'<div class="empty">'+(c==null?'Nothing waiting':c===LATER?'Nothing parked':fin?'All done':'Drop tasks here')+'</div>'}</div></div>`;
   };
   renderPartsTbl();
-  const {wk,we}=boardDays();
-  const dts=list.filter(t=>isDt(t.day)&&t.st!=='done').sort((a,b)=>dCmp(a,b)||seqCmp(a,b));
-  const dcol=dts.length?`<div class="col dcol"><div class="ch"><h3>Later dates<small>${dts.length}</small></h3><p class="note">After this week · drag a card onto a day to bring it in</p></div><div class="cards">${dts.map(cardHTML).join('')}</div></div>`:'';
-  $('boardGrid').innerHTML=wk.map(col).join('')+`<div class="stackc">${we.map(col).join('')}${dcol}${col(null)}</div>`;
-  $('boardGrid').style.setProperty('--n',wk.length+1);
-  {const n=c=>list.filter(t=>(t.day??null)===c&&t.st!=='done').length;const w=wk.map(c=>Math.max(2,n(c)));w.push(Math.max(2,we.reduce((a,c)=>a+n(c),0)+n(null)+dts.length));
-   $('boardGrid').style.setProperty('--cols',w.map(x=>`minmax(190px,${x}fr)`).join(' '));}
+  const K=boardKeys(),k0=K[0],kN=K[6],open=list.filter(t=>t.st!=='done');
+  const dayCol=k=>{const all=list.filter(t=>keyOf(t)===k),ts=all.filter(t=>t.st!=='done').sort(seqCmp),fin=all.length-ts.length,dd=dayDate(k);
+    return `<div class="col${k===k0?' today':''}" data-col="${k}" data-drop="${k}"><div class="ch"><h3>${k===k0?'Today':esc(dd.toLocaleDateString('en-US',{weekday:'long'}))}<small>${esc(dd.toLocaleDateString('en-US',{weekday:k===k0?'short':undefined,month:'short',day:'numeric'}))} · ${fin}/${all.length}</small></h3>${fin?`<p class="note fin">${fin} finished · on the Master list</p>`:''}</div><div class="cards">${ts.map(t=>cardHTML(t)).join('')||'<div class="empty">'+(fin?'All done':'Drop tasks here')+'</div>'}</div></div>`};
+  const od=open.filter(t=>isPastK(keyOf(t))).sort((a,b)=>dCmp(a,b)||seqCmp(a,b));
+  const lt=open.filter(t=>{const k=keyOf(t);return isDt(k)&&k>kN}).sort((a,b)=>dCmp(a,b)||seqCmp(a,b));
+  const ocol=od.length?`<div class="col ocol"><div class="ch"><h3>Overdue<small>${od.length}</small></h3><p class="note">Still open from past days · drag each onto a day</p></div><div class="cards">${od.map(t=>cardHTML(t,'From '+fmtS(keyOf(t)),'late')).join('')}</div></div>`:'';
+  const dcol=lt.length?`<div class="col dcol"><div class="ch"><h3>Later dates<small>${lt.length}</small></h3><p class="note">After ${esc(fmtS(kN))} · drag a card onto a day to bring it in</p></div><div class="cards">${lt.map(t=>cardHTML(t,fmtS(keyOf(t)))).join('')}</div></div>`:'';
+  $('boardGrid').innerHTML=K.map(dayCol).join('')+`<div class="stackc">${ocol}${dcol}${col(null)}</div>`;
+  $('boardGrid').style.setProperty('--n',K.length+1);
+  {const n=k=>open.filter(t=>keyOf(t)===k).length;const w=K.map(k=>Math.max(2,n(k)));w.push(Math.max(2,od.length+lt.length+n('u')));
+   $('boardGrid').style.setProperty('--cols',w.map(x=>`minmax(150px,${x}fr)`).join(' '));}
 }
 
 /* ---------- every task waiting on parts ---------- */
@@ -1198,19 +1207,19 @@ let sortK='day',sortD=1,mRows=[];
 function renderMaster(){
   const ps=people();const mw=$('mWho').value,md=$('mDay').value;
   $('mWho').innerHTML='<option value="">Everyone</option>'+ps.map(p=>`<option ${p===mw?'selected':''}>${esc(p)}</option>`).join('');
-  $('mDay').innerHTML='<option value="">All days</option><option value="u" '+(md==='u'?'selected':'')+'>Unscheduled</option>'+[...WD,LATER].map(i=>`<option value="${i}" ${String(i)===md?'selected':''}>${esc(dayShort(i))}</option>`).join('')+`<option value="x" ${md==='x'?'selected':''}>Later dates</option>`;
+  $('mDay').innerHTML='<option value="">All days</option><option value="u" '+(md==='u'?'selected':'')+'>Unscheduled</option>'+[...WD,LATER].map(i=>`<option value="${i}" ${String(i)===md?'selected':''}>${esc(dayShort(i))}</option>`).join('')+`<option value="o" ${md==='o'?'selected':''}>Overdue (past days)</option><option value="x" ${md==='x'?'selected':''}>Later dates</option>`;
   const mg=$('mStg').value;$('mStg').innerHTML='<option value="">All stages</option>'+Object.entries(STG).map(([k,l])=>`<option value="${k}" ${k===mg?'selected':''}>${l}</option>`).join('');
   const q=$('mQ').value.trim().toLowerCase(),st=$('mSt').value;
-  let rows=S.tasks.filter(t=>(!mw||hasOwner(t,mw))&&(!md||(md==='u'?t.day==null:md==='x'?isDt(t.day):t.day===+md))&&(!st||(st==='open'?t.st!=='done':t.st===st))&&(!mg||stage(t)===mg)&&(!$('mCat').value||($('mCat').value==='none'?!CAT[t.cat]:t.cat===$('mCat').value))&&(!q||(t.title+' '+(t.ref||'')+' '+t.who+' '+t.notes+' '+(t.pn||'')).toLowerCase().includes(q)));
+  let rows=S.tasks.filter(t=>(!mw||hasOwner(t,mw))&&(!md||(md==='u'?t.day==null:md==='x'?(isDt(keyOf(t))&&keyOf(t)>boardKeys()[6]):md==='o'?(t.st!=='done'&&isPastK(keyOf(t))):t.day===+md))&&(!st||(st==='open'?t.st!=='done':t.st===st))&&(!mg||stage(t)===mg)&&(!$('mCat').value||($('mCat').value==='none'?!CAT[t.cat]:t.cat===$('mCat').value))&&(!q||(t.title+' '+(t.ref||'')+' '+t.who+' '+t.notes+' '+(t.pn||'')).toLowerCase().includes(q)));
   const key={cat:t=>({stop:0,discrep:1,install:2})[t.cat]??3,day:t=>dPos(t.day??null),who:t=>(t.who||'~').toLowerCase(),pri:t=>PR[t.pri],st:t=>['blocked','doing','todo','done'].indexOf(t.st),title:t=>t.title.toLowerCase(),ref:t=>t.ref&&t.ref!=='-'?t.ref:'~',stg:t=>STO[stage(t)]}[sortK];
   rows.sort((a,b)=>{const x=key(a),y=key(b);return (typeof x==='string'?x.localeCompare(y,undefined,{numeric:true}):x-y)*sortD||seqCmp(a,b)});
   mRows=rows;
   $('mCount').textContent=`Showing ${rows.length} of ${S.tasks.length} tasks. Changes here update the Board and Daily assignments.`;
   const sel=(id,f,opts,v)=>`<select data-f="${f}" data-id="${esc(id)}" aria-label="${f}">${opts.map(([k,l])=>`<option value="${k}" ${String(k)===String(v)?'selected':''}>${esc(l)}</option>`).join('')}</select>`;
-  const dayOpts=[['u','Unscheduled'],...WD.map(i=>[i,fmtS(i)]),[LATER,'Post Acceptance'],['d','Pick a date…']];
+  
   const th=(k,l)=>`<th><button data-sort="${k}">${l}${sortK===k?(sortD>0?' ↑':' ↓'):''}</button></th>`;
   $('mTable').innerHTML=`<thead><tr><th>Done</th>${th('title','Task')}${th('who','Assigned to')}${th('day','Day')}${th('pri','Priority')}${th('st','Status')}${th('stg','Stage')}${th('cat','Category')}<th>Notes</th></tr></thead><tbody>`+
-    (rows.map(t=>`<tr class="${t.st}" data-drag="${esc(t.id)}"><td data-l="Done"><input type="checkbox" data-done="${esc(t.id)}" ${t.st==='done'?'checked':''} aria-label="Mark done"></td><td data-l="Task"><button class="tt" data-edit="${esc(t.id)}">${esc(t.title)}</button></td><td data-l="Assigned to"><button class="tt" style="font-weight:500" data-edit="${esc(t.id)}">${esc(t.who||UNASSIGNED)}</button></td><td data-l="Day">${sel(t.id,'day',isDt(t.day)?[...dayOpts.slice(0,-1),[t.day,fmtS(t.day)],...dayOpts.slice(-1)]:dayOpts,t.day??'u')}</td><td data-l="Priority">${sel(t.id,'pri',[['H','High'],['M','Medium'],['L','Low']],t.pri)}</td><td data-l="Status">${sel(t.id,'st',Object.entries(STN),t.st)}</td><td data-l="Stage"><div class="stg">${t.st==='done'?'':esc(STG[stage(t)])}${t.st!=='done'&&stage(t)==='parts'?`<input type="date" class="eta" data-f="eta" data-id="${esc(t.id)}" value="${esc(t.eta||'')}" aria-label="Parts expected" title="Parts expected"><input type="text" class="eta pn" data-f="pn" data-id="${esc(t.id)}" value="${esc(t.pn||'')}" placeholder="Part number" aria-label="Part number" title="Part number" autocomplete="off" spellcheck="false">${etaLate(t)?'<span class="late">Arrives after '+esc(dayAbbr(t.day))+'</span>':''}`:t.pn?`<span class="pnt">P/N ${esc(t.pn)}</span>`:''}</div></td><td data-l="Category">${sel(t.id,'cat',[['','—'],['stop','Show stopper'],['discrep','Discrep'],['install','Install / Test / Verify']],t.cat||'')}</td><td data-l="Notes" class="nt">${esc(t.notes)}${pre(t)?'<br>After: '+esc(pre(t).title):''}</td></tr>`).join('')||'<tr><td colspan="8" class="empty">No tasks match.</td></tr>')+'</tbody>';
+    (rows.map(t=>`<tr class="${t.st}" data-drag="${esc(t.id)}"><td data-l="Done"><input type="checkbox" data-done="${esc(t.id)}" ${t.st==='done'?'checked':''} aria-label="Mark done"></td><td data-l="Task"><button class="tt" data-edit="${esc(t.id)}">${esc(t.title)}</button></td><td data-l="Assigned to"><button class="tt" style="font-weight:500" data-edit="${esc(t.id)}">${esc(t.who||UNASSIGNED)}</button></td><td data-l="Day">${sel(t.id,'day',dayOptsFor(t),keyOf(t))}</td><td data-l="Priority">${sel(t.id,'pri',[['H','High'],['M','Medium'],['L','Low']],t.pri)}</td><td data-l="Status">${sel(t.id,'st',Object.entries(STN),t.st)}</td><td data-l="Stage"><div class="stg">${t.st==='done'?'':esc(STG[stage(t)])}${t.st!=='done'&&stage(t)==='parts'?`<input type="date" class="eta" data-f="eta" data-id="${esc(t.id)}" value="${esc(t.eta||'')}" aria-label="Parts expected" title="Parts expected"><input type="text" class="eta pn" data-f="pn" data-id="${esc(t.id)}" value="${esc(t.pn||'')}" placeholder="Part number" aria-label="Part number" title="Part number" autocomplete="off" spellcheck="false">${etaLate(t)?'<span class="late">Arrives after '+esc(dayAbbr(t.day))+'</span>':''}`:t.pn?`<span class="pnt">P/N ${esc(t.pn)}</span>`:''}</div></td><td data-l="Category">${sel(t.id,'cat',[['','—'],['stop','Show stopper'],['discrep','Discrep'],['install','Install / Test / Verify']],t.cat||'')}</td><td data-l="Notes" class="nt">${esc(t.notes)}${pre(t)?'<br>After: '+esc(pre(t).title):''}</td></tr>`).join('')||'<tr><td colspan="8" class="empty">No tasks match.</td></tr>')+'</tbody>';
 }
 
 /* ---------- import ---------- */
@@ -1350,11 +1359,11 @@ function openEd(id,preset={}){
   if(!t)return;
   $('edH').textContent=id?'Edit task':'New task';
   $('whoList').innerHTML=people().filter(p=>p!==UNASSIGNED).map(p=>`<option value="${esc(p)}">`).join('');
-  $('eD').innerHTML='<option value="u">Unscheduled</option>'+[...WD,LATER].map(i=>`<option value="${i}">${esc(dayShort(i))}</option>`).join('')+'<option value="d">Pick a date…</option>';
+  $('eD').innerHTML=dayOptsFor(id?t:null).map(([k,l])=>`<option value="${k}">${esc(l)}</option>`).join('');
   $('eDt').min=ymd(new Date());$('eDt').value=isDt(t.day)?t.day:'';
   $('eG').innerHTML=`<option value="">Automatic (${STG[autoStage(t)]})</option>`+Object.entries(STG).map(([k,l])=>`<option value="${k}">${l}</option>`).join('');
   $('eA').innerHTML='<option value="">Nothing</option>'+S.tasks.filter(o=>o.id!==id).sort((a,b)=>a.title.localeCompare(b.title)).map(o=>`<option value="${esc(o.id)}">${esc((hasRef(o)?o.ref+' ':'')+o.title).slice(0,90)}</option>`).join('');
-  $('eT').value=t.title;$('eW').value='';edSel=owners(t).filter(o=>o!==UNASSIGNED);$('eMsg').textContent='';$('eTeam').classList.add('hide');$('eTeamBtn').setAttribute('aria-expanded','false');$('eTeamBtn').textContent='Edit team';renderPick();$('eD').value=t.day==null?'u':isDt(t.day)?'d':String(t.day);dtVis();$('eP').value=t.pri;$('eS').value=t.st;$('eN').value=t.notes||'';$('eG').value=t.stg||'';$('eA').value=t.after||'';$('eC').value=t.cat||'';edRk={c:t.cat&&t.st!=='done'&&t.id?boxPos(t.cat,t)||'':'',p:t.day===LATER&&t.st!=='done'&&t.id?boxPos('post',t)||'':''};$('eR').value=edRk.c;$('eRP').value=edRk.p;rkVis();$('eSh').value=t.short||'';$('eSh').placeholder=shortName({title:t.title||''});$('eEta').value=t.eta||'';$('ePn').value=t.pn||'';etaVis();
+  $('eT').value=t.title;$('eW').value='';edSel=owners(t).filter(o=>o!==UNASSIGNED);$('eMsg').textContent='';$('eTeam').classList.add('hide');$('eTeamBtn').setAttribute('aria-expanded','false');$('eTeamBtn').textContent='Edit team';renderPick();{const k=keyOf(t);$('eD').value=[...$('eD').options].some(o=>o.value===k)?k:isDt(k)?'d':'u'}dtVis();$('eP').value=t.pri;$('eS').value=t.st;$('eN').value=t.notes||'';$('eG').value=t.stg||'';$('eA').value=t.after||'';$('eC').value=t.cat||'';edRk={c:t.cat&&t.st!=='done'&&t.id?boxPos(t.cat,t)||'':'',p:t.day===LATER&&t.st!=='done'&&t.id?boxPos('post',t)||'':''};$('eR').value=edRk.c;$('eRP').value=edRk.p;rkVis();$('eSh').value=t.short||'';$('eSh').placeholder=shortName({title:t.title||''});$('eEta').value=t.eta||'';$('ePn').value=t.pn||'';etaVis();
   $('eDel').classList.toggle('hide',!id);
   $('dlg').showModal();$('eT').focus();
 }
@@ -1372,7 +1381,7 @@ function saveRanks(t,oldCat,oldDay,rc,rp){
 }
 $('ed').addEventListener('submit',e=>{
   e.preventDefault();const title=$('eT').value.trim();if(!title){$('eT').focus();return}
-  const v={cat:$('eC').value,short:$('eSh').value.trim(),eta:$('eEta').value,pn:$('ePn').value.trim(),stg:$('eG').value,after:$('eA').value,title,who:(addPick(),edSel.join(', ')),day:$('eD').value==='u'?null:$('eD').value==='d'?dateToDay($('eDt').value):+$('eD').value,pri:$('eP').value,st:$('eS').value,notes:$('eN').value.trim()};
+  const v={cat:$('eC').value,short:$('eSh').value.trim(),eta:$('eEta').value,pn:$('ePn').value.trim(),stg:$('eG').value,after:$('eA').value,title,who:(addPick(),edSel.join(', ')),day:$('eD').value==='d'?dateToDay($('eDt').value):dropDay($('eD').value),pri:$('eP').value,st:$('eS').value,notes:$('eN').value.trim()};
   const rc=$('eR').value,rp=$('eRP').value;
   $('dlg').close();
   if(edId)mut(()=>{const t=task(edId),oc=t.cat||'',od=t.day??null;if(v.day!==(t.day??null)){v.pin=true;delete t.ord}if(v.after!==(t.after||'')){v.noLink=!v.after;v.autoLink=false}Object.assign(t,v);saveRanks(t,oc,od,rc,rp)});else mut(()=>{const t={id:newId(),...v};S.tasks.push(t);saveRanks(t,'',null,rc,rp)},'Task added');
@@ -1390,7 +1399,7 @@ $('eCancel').onclick=()=>$('dlg').close();
 $('eDel').onclick=()=>{const id=edId;$('dlg').close();mut(()=>{S.tasks=S.tasks.filter(t=>t.id!==id)},'Task deleted')};
 
 /* ---------- app updates (website only) ---------- */
-const APP_VER='2026-12-12.1';
+const APP_VER='2026-12-12.2';
 async function verCheck(){
   if(window.claude||location.protocol==='file:')return;
   try{const r=await fetch(location.pathname,{cache:'no-store'});if(!r.ok)return;const m=(await r.text()).match(/const APP_VER='([^']+)'/);
@@ -1430,8 +1439,8 @@ document.addEventListener('click',e=>{
 document.addEventListener('change',e=>{
   const el=e.target;
   if(el.dataset.done){const id=el.dataset.done;mut(()=>{const t=task(id);t.st=el.checked?'done':'todo'},el.checked?'Done · moved to the Master list':'Marked not done');return}
-  if(el.dataset.f==='day'&&el.value==='d'){const id=el.dataset.id,t=task(id);if(!t)return;el.value=t.day==null?'u':String(t.day);openEd(id);$('eD').value='d';dtVis();$('eDt').focus();return}
-  if(el.dataset.f){const id=el.dataset.id,f=el.dataset.f;mut(()=>{const t=task(id);if(f==='day'){const nd=el.value==='u'?null:isDt(el.value)?el.value:+el.value;if(nd!==(t.day??null))delete t.ord;t.day=nd;t.pin=true}else t[f]=el.value});return}
+  if(el.dataset.f==='day'&&el.value==='d'){const id=el.dataset.id,t=task(id);if(!t)return;el.value=keyOf(t);openEd(id);$('eD').value='d';dtVis();$('eDt').focus();return}
+  if(el.dataset.f){const id=el.dataset.id,f=el.dataset.f;mut(()=>{const t=task(id);if(f==='day'){const nd=dropDay(el.value);if(keyOf({day:nd})!==keyOf(t))delete t.ord;t.day=nd;t.pin=true}else t[f]=el.value});return}
   if(el.dataset.role!=null){const i=+el.dataset.role;if(el.value)roles=roles.map(r=>r===el.value?'':r);roles[i]=el.value;renderImport()}
 });
 document.addEventListener('input',e=>{if(e.target.dataset.mt)mails[e.target.dataset.mt]=e.target.value;if(e.target.dataset.cm!=null){(S.draft??={})[e.target.dataset.cm]=e.target.value}});
@@ -1533,8 +1542,8 @@ function dgMove(){
   const el=document.elementFromPoint(DG.x,DG.y),tg=el&&el.closest('[data-drop]');
   if(tg!==DG.over){if(DG.over)DG.over.classList.remove('over');DG.over=tg;if(tg)tg.classList.add('over')}
   const t=task(DG.id),ck=catKey(tg);if(t&&ck){dgIns(null);const at=catIns(tg);g.querySelector('small').textContent='→ '+(ck==='post'?'Post Acceptance':CAT[ck])+' · priority '+(at+1);return}
-  if(t)g.querySelector('small').textContent=tg?'→ '+dayShort(tg.dataset.drop==='u'?null:+tg.dataset.drop):dayShort(t.day??null);
-  dgIns(tg);if(t&&DG.ins){const day=tg.dataset.drop==='u'?null:+tg.dataset.drop,col=S.tasks.filter(x=>x!==t&&(x.day??null)===day&&x.st!=='done').sort(seqCmp);let at=DG.ins.before?col.findIndex(x=>x.id===DG.ins.before):col.length;if(at<0)at=col.length;g.querySelector('small').textContent+=' · position '+(at+1)}
+  if(t)g.querySelector('small').textContent=tg?'→ '+dayShort(dropDay(tg.dataset.drop)):dayShort(t.day??null);
+  dgIns(tg);if(t&&DG.ins){const key=keyOf({day:dropDay(tg.dataset.drop)}),col=S.tasks.filter(x=>x!==t&&keyOf(x)===key&&x.st!=='done').sort(seqCmp);let at=DG.ins.before?col.findIndex(x=>x.id===DG.ins.before):col.length;if(at<0)at=col.length;g.querySelector('small').textContent+=' · position '+(at+1)}
 }
 function dgScroll(){
   if(!DG.on)return;const E=60,v=8;let dy=0;
@@ -1566,12 +1575,12 @@ document.addEventListener('pointerup',e=>{
   const ck=catKey(tg);
   if(ck&&ins&&ins.box){const t=task(id);if(!t)return;const nm=ck==='post'?'Post Acceptance':CAT[ck];
     mut(()=>{if(ck==='post'){if(t.day!==LATER){t.day=LATER;t.pin=true;delete t.ord}}else if(t.cat!==ck){dropRank(t,t.cat);t.cat=ck}placeIn(ck,t,ins.at)},(ck==='post'?'Post Acceptance':nm)+' · priority '+(ins.at+1));return}
-  const day=tg.dataset.drop==='u'?null:+tg.dataset.drop,t=task(id);if(!t)return;
-  const moved=(t.day??null)!==day;
+  const day=dropDay(tg.dataset.drop),key=keyOf({day}),t=task(id);if(!t)return;
+  const moved=keyOf(t)!==key;
   if(ins){
-    const col=S.tasks.filter(x=>x!==t&&(x.day??null)===day&&x.st!=='done').sort(seqCmp);
+    const col=S.tasks.filter(x=>x!==t&&keyOf(x)===key&&x.st!=='done').sort(seqCmp);
     let at=ins.before?col.findIndex(x=>x.id===ins.before):col.length;if(at<0)at=col.length;
-    const cur=S.tasks.filter(x=>(x.day??null)===day&&x.st!=='done').sort(seqCmp);
+    const cur=S.tasks.filter(x=>keyOf(x)===key&&x.st!=='done').sort(seqCmp);
     if(!moved&&cur.indexOf(t)===at)return;
     mut(()=>{col.splice(at,0,t);col.forEach((x,k)=>{x.ord=k});t.day=day;t.pin=true},moved?'Moved to '+dayShort(day)+', position '+(at+1):'Moved to position '+(at+1));
   }else if(moved)mut(()=>{t.day=day;t.pin=true;delete t.ord},'Moved to '+dayShort(day));
@@ -1587,7 +1596,7 @@ normOwners();/* ---------- print: the current view on one sheet ---------- */
 let printReady=false;
 const cut=(s,n)=>{s=String(s||'');return s.length>n?s.slice(0,n-1).trimEnd()+'…':s};
 const pBox=t=>t.st==='done'?'☑':'☐';
-const pFlags=t=>[isDt(t.day)?fmtS(t.day):'',t.pri==='H'?'High':'',t.st==='blocked'?'Blocked':'',t.st==='doing'?'In progress':'',t.st!=='done'&&stage(t)!=='ready'?(stage(t)==='parts'?partsTxt(t)+(etaLate(t)?' (after '+dayAbbr(t.day)+')':''):STG[stage(t)]):''].filter(Boolean).join(' · ');
+const pFlags=t=>[isDt(keyOf(t))&&!boardKeys().includes(keyOf(t))?fmtS(keyOf(t)):'',t.pri==='H'?'High':'',t.st==='blocked'?'Blocked':'',t.st==='doing'?'In progress':'',t.st!=='done'&&stage(t)!=='ready'?(stage(t)==='parts'?partsTxt(t)+(etaLate(t)?' (after '+dayAbbr(t.day)+')':''):STG[stage(t)]):''].filter(Boolean).join(' · ');
 function pTask(t,o={}){
   const f=pFlags(t);
   return `<div class="pa-t ${t.st}"><span class="pa-b">${pBox(t)}</span><div><b>${esc(o.full?t.title:cut(t.title,110))}</b>${o.who===false?'':' <span class="pa-w">— '+esc(t.who||UNASSIGNED)+'</span>'}${f?' <span class="pa-f">'+esc(f)+'</span>':''}${o.notes&&t.notes?'<div class="pa-n">'+esc(cut(t.notes,180))+'</div>':''}</div></div>`;
@@ -1614,13 +1623,14 @@ function printBoardSel(land){
   return printBoard(land,true);
 }
 function printBoard(land,withCats){
-  const list=S.tasks.filter(t=>!bWho||hasOwner(t,bWho));
-  const col=c=>{const all=list.filter(t=>(t.day??null)===c),ts=all.filter(t=>t.st!=='done').sort(pOrder);return `<section class="pa-col"><h2>${esc(c==null?'Unscheduled':c===LATER?'Post Acceptance':fmtS(c))} <span>${all.length-ts.length}/${all.length} done</span></h2>${ts.map(t=>pTask(t)).join('')||'<p class="pa-e">Nothing</p>'}</section>`};
-  const has=c=>list.some(t=>(t.day??null)===c&&t.st!=='done'),{wk,we}=boardDays(),days=[...wk,...we.filter(has)];
-  const side=(withCats?[null]:[null,LATER]).filter(has),dts=list.filter(t=>isDt(t.day)&&t.st!=='done').sort((a,b)=>dCmp(a,b)||pOrder(a,b));
-  const dsec=dts.length?`<section class="pa-col"><h2>Later dates <span>${dts.length} open</span></h2>${dts.map(t=>pTask(t)).join('')}</section>`:'';
-  return pHead(withCats?'Categories and week':'Board',(bWho?bWho+' · ':'')+(days.length?fmtS(days[0])+' – '+fmtS(days[days.length-1]):''))+
-    (withCats?printCatsBody()+'<h3 class="pa-sep">The week</h3>':'')+`<div class="pa-grid" style="grid-template-columns:repeat(${Math.max(1,days.length)},minmax(0,1fr))">${days.map(col).join('')}</div>`+(side.length||dsec?`<div class="pa-side">${dsec}${side.map(col).join('')}</div>`:'');
+  const list=S.tasks.filter(t=>!bWho||hasOwner(t,bWho)),K=boardKeys(),kN=K[6];
+  const sec=(h,all,lbl)=>{const ts=all.filter(t=>t.st!=='done').sort(pOrder);return `<section class="pa-col"><h2>${esc(h)} <span>${lbl!=null?lbl:(all.length-ts.length)+'/'+all.length+' done'}</span></h2>${ts.map(t=>pTask(t)).join('')||'<p class="pa-e">Nothing</p>'}</section>`};
+  const days=K.filter(k=>list.some(t=>keyOf(t)===k));
+  const open=list.filter(t=>t.st!=='done');
+  const od=open.filter(t=>isPastK(keyOf(t))).sort((a,b)=>dCmp(a,b)||pOrder(a,b)),lt=open.filter(t=>{const k=keyOf(t);return isDt(k)&&k>kN}).sort((a,b)=>dCmp(a,b)||pOrder(a,b)),un=list.filter(t=>t.day==null),pa=list.filter(t=>t.day===LATER);
+  const side=[od.length?sec('Overdue',od,od.length+' open'):'',lt.length?sec('Later dates',lt,lt.length+' open'):'',un.some(t=>t.st!=='done')?sec('Unscheduled',un):'',!withCats&&pa.some(t=>t.st!=='done')?sec('Post Acceptance',pa):''].filter(Boolean);
+  return pHead(withCats?'Categories and week':'Board',(bWho?bWho+' · ':'')+fmtS(K[0])+' – '+fmtS(kN))+
+    (withCats?printCatsBody()+'<h3 class="pa-sep">The next seven days</h3>':'')+`<div class="pa-grid" style="grid-template-columns:repeat(${Math.max(1,days.length)},minmax(0,1fr))">${days.map(k=>sec(k===K[0]?'Today · '+fmtS(k):fmtS(k),list.filter(t=>keyOf(t)===k))).join('')||'<p class="pa-e">Nothing planned in the next seven days.</p>'}</div>`+(side.length?`<div class="pa-side">${side.join('')}</div>`:'');
 }
 function printDaily(land){
   const carry=$('incCarry').checked,notes=$('incNotes').checked;
