@@ -71,6 +71,7 @@ button.kpi:focus-visible{outline:3px solid var(--acc);outline-offset:-3px}
 .uq:hover{border-color:#d97706}.uq:focus-visible{outline:3px solid var(--acc);outline-offset:1px}.uq.H{box-shadow:inset 3px 0 0 #e8892f}
 .allcat{grid-column:1/-1;margin:0;font-size:14px;font-weight:600;color:var(--ok)}
 .tag.nocat{background:#fff7ed;color:#b45309;border:1px dashed #f59e0b}
+.tag.flt{background:#ccfbf1;color:#0f766e}
 .tag.dt{display:inline-block;margin:0 0 4px 26px;background:#eef2ff;color:#3730a3;font-weight:700}.dcol .ch h3{color:#3730a3}.tag.dt.late{background:#fef2f2;color:#b91c1c}.ocol .ch h3{color:#b91c1c}.col.today{box-shadow:inset 0 3px 0 var(--acc)}.col.today h3{color:var(--acc)}
 .dtf{margin-top:6px}.dtf.hide{display:none}
 .cat{background:var(--card);border:1px solid var(--line);border-top:4px solid var(--cc);border-radius:12px;padding:10px 12px 12px;min-height:84px}
@@ -173,7 +174,7 @@ dialog.tdlg{width:min(1500px,calc(100vw - 24px))}
 .td-tbl th+th,.td-tbl td+td{border-left:2px solid var(--line)}
 .td-tbl tr.gh th{text-align:left;font-size:15px;padding:12px 14px 6px;border-top:1px solid var(--line);color:var(--cc);background:color-mix(in srgb,var(--cc) 7%,#fff)}
 .td-tbl tr.gh th span{font-size:13px;font-weight:600;color:var(--mute);margin-left:6px}
-.td-tbl tr.gh.stop{--cc:#c62828}.td-tbl tr.gh.discrep{--cc:#b45309}.td-tbl tr.gh.install{--cc:#2f6fdb}.td-tbl tr.gh.post{--cc:#4b5563}.td-tbl tr.gh.other{--cc:#64748b}
+.td-tbl tr.gh.stop{--cc:#c62828}.td-tbl tr.gh.discrep{--cc:#b45309}.td-tbl tr.gh.install{--cc:#2f6fdb}.td-tbl tr.gh.flight{--cc:#0f766e}.td-tbl tr.gh.post{--cc:#4b5563}.td-tbl tr.gh.other{--cc:#64748b}
 .td-tbl td{padding:6px 14px;border-top:1px solid var(--line);vertical-align:top;font-size:14px;position:relative}
 .ti{display:flex;gap:8px;align-items:flex-start;line-height:1.35}.ti .bx{flex:none;width:16px;font-size:15px}.ti b{font-weight:650}.ti .w{color:var(--mute)}.ti .f{color:var(--mute);font-style:italic}.ti i{color:var(--mute)}
 .ti mark{background:#fde68a;color:inherit;border-radius:3px;padding:0 2px;font-style:normal}
@@ -242,7 +243,7 @@ dialog{border:0;border-radius:12px;padding:0;width:min(640px,calc(100vw - 24px))
 .pa-t.done b,.pa-tbl tr.done b{text-decoration:line-through;font-weight:500}.pa-e{color:#777;margin:2px 0}.pa-s{font-size:10px;font-weight:700;color:#555;margin:4px 0 1px;text-transform:uppercase;letter-spacing:.03em}
 .pa-cols.c2{column-count:2}.pa-cols.c3{column-count:3}.pa-cols{column-gap:14px}.pa-p{break-inside:avoid;margin-bottom:8px}
 .pa-parts td.pa-x{font-weight:700}.pa-parts td:nth-child(4),.pa-parts td:nth-child(5),.pa-parts td:nth-child(6){white-space:nowrap}.pa-wr{display:inline-block;min-width:80px;border-bottom:.5px solid #000;height:1em}
-.pa-tbl{width:100%;border-collapse:collapse}.pa-tbl th,.pa-tbl td{border-bottom:.5px solid #bbb;padding:2px 4px;text-align:left;vertical-align:top}.pa-tbl th{border-bottom:1px solid #000;font-size:10px;text-transform:uppercase}
+.pa-tbl{width:100%;border-collapse:collapse}.pa-tbl tr{break-inside:avoid}.pa-mst{table-layout:fixed;font-size:10px}.pa-mst td{overflow-wrap:break-word}.pa-mst .pa-n{font-size:9.5px}.pa-tbl th,.pa-tbl td{border-bottom:.5px solid #bbb;padding:2px 4px;text-align:left;vertical-align:top}.pa-tbl th{border-bottom:1px solid #000;font-size:10px;text-transform:uppercase}
 @media print{html,body{background:#fff!important;margin:0!important;padding:0!important}body>*:not(#printArea){display:none!important}#printArea{display:block!important}}
 .prwhat{border:1px solid var(--line);border-radius:10px;margin:0;padding:8px 12px 10px;display:grid;gap:6px}.prwhat legend{font-weight:650;padding:0 4px}
 dialog::backdrop{background:rgba(15,23,42,.3)}
@@ -399,8 +400,9 @@ td .late{color:var(--warn);font-size:13px;font-weight:600;display:block}
         <option value="">All statuses</option><option value="open">Not done</option><option value="todo">To do</option><option value="doing">In progress</option><option value="blocked">Blocked</option><option value="done">Done</option>
       </select>
       <select id="mStg" aria-label="Filter by stage"></select>
-      <select id="mCat" aria-label="Filter by category"><option value="">All categories</option><option value="stop">Show stoppers</option><option value="discrep">Discreps</option><option value="install">Install / Test / Verify</option><option value="none">No category</option></select>
+      <select id="mCat" aria-label="Filter by category"><option value="">All categories</option><option value="stop">Show stoppers</option><option value="discrep">Discreps</option><option value="install">Install / Test / Verify</option><option value="flight">Flight</option><option value="none">No category</option></select>
       <button class="btn" id="mAdd">Add task</button>
+      <button class="btn ghost" id="mPrint">Print</button>
       <button class="btn ghost" id="mCopy">Copy for Excel</button>
     </div>
     <p class="note" id="mCount"></p>
@@ -510,7 +512,7 @@ td .late{color:var(--warn);font-size:13px;font-weight:600;display:block}
       <div class="fld"><label for="eA">Do after</label><select id="eA"></select></div>
     </div>
     <div class="f2" style="grid-template-columns:minmax(0,1fr) minmax(0,1.4fr)">
-      <div class="fld"><label for="eC">Category</label><select id="eC"><option value="">None</option><option value="stop">Show stoppers</option><option value="discrep">Discreps</option><option value="install">Install / Test / Verify</option></select></div>
+      <div class="fld"><label for="eC">Category</label><select id="eC"><option value="">None</option><option value="stop">Show stoppers</option><option value="discrep">Discreps</option><option value="install">Install / Test / Verify</option><option value="flight">Flight</option></select></div>
       <div class="fld"><label for="eSh">Short name</label><input type="text" id="eSh" autocomplete="off"></div>
     </div>
     <div class="f2" id="eRF" style="grid-template-columns:minmax(0,1fr) minmax(0,1fr)">
@@ -738,7 +740,7 @@ function autoStage(t){const s=t.notes||'';if(RXS.after.test(s)&&!RXS.prior.test(
 const stage=t=>t.stg||autoStage(t);
 const seqK=t=>t.ord!=null?t.ord:1e6+PR[t.pri]*1e3;
 const seqCmp=(a,b)=>seqK(a)-seqK(b);
-const CAT={stop:'Show stoppers',discrep:'Discreps',install:'Install / Test / Verify'};
+const CAT={stop:'Show stoppers',discrep:'Discreps',install:'Install / Test / Verify',flight:'Flight'}; // Flight has no box at the top
 const SHORTV=/^(install(ation of)?|replace|perform|check|repair|remove|update|inspect|verify|schedule|complete|troubleshoot|fix|order|paint|adjust|rig|swap)\s+(the\s+|a\s+|new\s+)?/i;
 function shortName(t){if(t.short&&t.short.trim())return t.short.trim();const full=String(t.title||'').trim();let x=/^(in|when|if|on|at|after|during|with|while)\b/i.test(full)?full:full.split(/[,.;:(]|\s[–—-]\s/)[0].trim();const y=x.replace(SHORTV,'').trim();if(y.length>=3)x=y;if(x.length>26){x=x.slice(0,26);const k=x.lastIndexOf(' ');x=(k>12?x.slice(0,k):x).replace(/[\s,;:–—-]+$/,'')+'…'}x=x.charAt(0).toUpperCase()+x.slice(1);return x||t.title}
 const etaD=t=>{if(!t.eta)return null;const [y,m,d]=t.eta.split('-').map(Number);return new Date(y,m-1,d)};
@@ -834,7 +836,7 @@ function renderCats(){
   const open=S.tasks.filter(t=>t.st!=='done');
   const box=k=>{const all=S.tasks.filter(t=>t.cat===k),ts=open.filter(t=>t.cat===k).sort(rkCmp(k)),d=all.length-ts.length;
     return `<div class="cat ${k}" data-drop="c:${k}"><h3>${CAT[k]} <b>${ts.length}</b>${d?`<small>${d} done</small>`:''}</h3><div class="cqs">${ts.map((t,i)=>`<button class="cq ${t.pri==='H'?'H':''} ${t.st==='blocked'?'blocked':''}" data-edit="${esc(t.id)}" data-drag="${esc(t.id)}" title="${esc(t.title)} · ${esc(dayShort(t.day??null))} · priority ${i+1} in ${esc(CAT[k])}"><b class="rk">${i+1}</b>${stage(t)==='parts'?`<i class="${etaLate(t)||!t.eta?'late':''}" title="Waiting on parts"></i>`:''}<span class="cn">${esc(shortName(t))}</span><small>${esc(t.day==null?'Unsch.':t.day===LATER?'Post Acc.':dayAbbr(t.day))}</small></button>`).join('')||'<div class="empty">Drag a card here, or pick this category in the task.</div>'}</div></div>`};
-  const pa=open.filter(t=>t.day===LATER).sort(rkCmp('post')),paD=S.tasks.filter(t=>t.day===LATER).length-pa.length,CS={stop:'Stopper',discrep:'Discrep',install:'I/T/V'};
+  const pa=open.filter(t=>t.day===LATER).sort(rkCmp('post')),paD=S.tasks.filter(t=>t.day===LATER).length-pa.length,CS={stop:'Stopper',discrep:'Discrep',install:'I/T/V',flight:'Flight'};
   const post=`<div class="cat post" data-drop="${LATER}"><h3>Post Acceptance <b>${pa.length}</b>${paD?`<small>${paD} done</small>`:''}</h3><div class="cqs">${pa.map((t,i)=>`<button class="cq ${t.pri==='H'?'H':''} ${t.st==='blocked'?'blocked':''}" data-edit="${esc(t.id)}" data-drag="${esc(t.id)}" title="${esc(t.title)} · after the customer accepts · priority ${i+1}"><b class="rk">${i+1}</b>${stage(t)==='parts'?`<i class="${etaLate(t)||!t.eta?'late':''}" title="Waiting on parts"></i>`:''}<span class="cn">${esc(shortName(t))}</span>${CS[t.cat]?`<small>${CS[t.cat]}</small>`:''}</button>`).join('')||'<div class="empty">Drag a card here to park it until after the customer accepts.</div>'}</div></div>`;
   // every open task should sit in one of the four boxes; the rest wait here until they're dragged up
   const un=open.filter(needsCat).sort((a,b)=>dCmp(a,b)||seqCmp(a,b));
@@ -990,7 +992,7 @@ function cardHTML(t,lbl,cls){
   return `<div class="card ${t.pri==='H'?'H':''} ${t.st}" data-drag="${esc(t.id)}" data-id="${esc(t.id)}">${lbl?`<span class="tag dt${cls?' '+cls:''}">${esc(lbl)}</span>`:''}
     <input type="checkbox" data-done="${esc(t.id)}" ${t.st==='done'?'checked':''} aria-label="Mark done">
     <button class="tt" data-edit="${esc(t.id)}" title="${esc(t.title)}">${esc(t.title)}</button>
-    <div class="meta">${hasRef(t)?'<span class="chip">'+esc(t.ref)+'</span>':''}${owners(t).map((o,i,a)=>'<span class="chip">'+esc(o)+(i<a.length-1?',':'')+'</span>').join('')}${t.pri==='H'?'<span class="tag H">High</span>':''}${t.st==='blocked'?'<span class="tag blocked">Blocked</span>':''}${t.st==='doing'?'<span class="tag doing">In progress</span>':''}${stageTag(t)}${needsCat(t)?'<span class="tag nocat">No category</span>':''}</div>${depLine(t)}
+    <div class="meta">${hasRef(t)?'<span class="chip">'+esc(t.ref)+'</span>':''}${owners(t).map((o,i,a)=>'<span class="chip">'+esc(o)+(i<a.length-1?',':'')+'</span>').join('')}${t.pri==='H'?'<span class="tag H">High</span>':''}${t.st==='blocked'?'<span class="tag blocked">Blocked</span>':''}${t.st==='doing'?'<span class="tag doing">In progress</span>':''}${stageTag(t)}${t.cat==='flight'?'<span class="tag flt">Flight</span>':''}${needsCat(t)?'<span class="tag nocat">No category</span>':''}</div>${depLine(t)}
   </div>`;
 }
 /* a day that has passed and has nothing open left drops off the board (and its printout) */
@@ -1104,7 +1106,7 @@ function renderPerson(){
 }
 /* ---------- today's progress: start of the day next to now ---------- */
 const fmtT=d=>d.toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'});
-const TDG=[['stop','Show stoppers',t=>t.cat==='stop'],['discrep','Discreps',t=>t.cat==='discrep'],['install','Install / Test / Verify',t=>t.cat==='install'],['post','Post Acceptance',t=>!CAT[t.cat]&&t.day===LATER],['other','Not in a category',t=>!CAT[t.cat]&&t.day!==LATER]];
+const TDG=[['stop','Show stoppers',t=>t.cat==='stop'],['discrep','Discreps',t=>t.cat==='discrep'],['install','Install / Test / Verify',t=>t.cat==='install'],['flight','Flight',t=>t.cat==='flight'],['post','Post Acceptance',t=>!CAT[t.cat]&&t.day===LATER],['other','Not in a category',t=>!CAT[t.cat]&&t.day!==LATER]];
 /* one task as a line of the list, like the printed board; parts that differ from the other side are highlighted */
 function tdBits(t){return {title:t.title,who:t.who||UNASSIGNED,day:t.day==null?'Unscheduled':t.day===LATER?'Post Acceptance':dayAbbr(t.day),pri:t.pri==='H'?'High':'',st:t.st==='doing'?'In progress':t.st==='blocked'?'Blocked':'',stg:t.st==='done'?'':stage(t)==='parts'?partsTxt(t):stage(t)==='ready'?'':STG[stage(t)]}}
 function tdItem(t,o){
@@ -1211,7 +1213,7 @@ function renderMaster(){
   const mg=$('mStg').value;$('mStg').innerHTML='<option value="">All stages</option>'+Object.entries(STG).map(([k,l])=>`<option value="${k}" ${k===mg?'selected':''}>${l}</option>`).join('');
   const q=$('mQ').value.trim().toLowerCase(),st=$('mSt').value;
   let rows=S.tasks.filter(t=>(!mw||hasOwner(t,mw))&&(!md||(md==='u'?t.day==null:md==='x'?(isDt(keyOf(t))&&keyOf(t)>boardKeys()[6]):md==='o'?(t.st!=='done'&&isPastK(keyOf(t))):t.day===+md))&&(!st||(st==='open'?t.st!=='done':t.st===st))&&(!mg||stage(t)===mg)&&(!$('mCat').value||($('mCat').value==='none'?!CAT[t.cat]:t.cat===$('mCat').value))&&(!q||(t.title+' '+(t.ref||'')+' '+t.who+' '+t.notes+' '+(t.pn||'')).toLowerCase().includes(q)));
-  const key={cat:t=>({stop:0,discrep:1,install:2})[t.cat]??3,day:t=>dPos(t.day??null),who:t=>(t.who||'~').toLowerCase(),pri:t=>PR[t.pri],st:t=>['blocked','doing','todo','done'].indexOf(t.st),title:t=>t.title.toLowerCase(),ref:t=>t.ref&&t.ref!=='-'?t.ref:'~',stg:t=>STO[stage(t)]}[sortK];
+  const key={cat:t=>({stop:0,discrep:1,install:2,flight:3})[t.cat]??4,day:t=>dPos(t.day??null),who:t=>(t.who||'~').toLowerCase(),pri:t=>PR[t.pri],st:t=>['blocked','doing','todo','done'].indexOf(t.st),title:t=>t.title.toLowerCase(),ref:t=>t.ref&&t.ref!=='-'?t.ref:'~',stg:t=>STO[stage(t)]}[sortK];
   rows.sort((a,b)=>{const x=key(a),y=key(b);return (typeof x==='string'?x.localeCompare(y,undefined,{numeric:true}):x-y)*sortD||seqCmp(a,b)});
   mRows=rows;
   $('mCount').textContent=`Showing ${rows.length} of ${S.tasks.length} tasks. Changes here update the Board and Daily assignments.`;
@@ -1219,7 +1221,7 @@ function renderMaster(){
   
   const th=(k,l)=>`<th><button data-sort="${k}">${l}${sortK===k?(sortD>0?' ↑':' ↓'):''}</button></th>`;
   $('mTable').innerHTML=`<thead><tr><th>Done</th>${th('title','Task')}${th('who','Assigned to')}${th('day','Day')}${th('pri','Priority')}${th('st','Status')}${th('stg','Stage')}${th('cat','Category')}<th>Notes</th></tr></thead><tbody>`+
-    (rows.map(t=>`<tr class="${t.st}" data-drag="${esc(t.id)}"><td data-l="Done"><input type="checkbox" data-done="${esc(t.id)}" ${t.st==='done'?'checked':''} aria-label="Mark done"></td><td data-l="Task"><button class="tt" data-edit="${esc(t.id)}">${esc(t.title)}</button></td><td data-l="Assigned to"><button class="tt" style="font-weight:500" data-edit="${esc(t.id)}">${esc(t.who||UNASSIGNED)}</button></td><td data-l="Day">${sel(t.id,'day',dayOptsFor(t),keyOf(t))}</td><td data-l="Priority">${sel(t.id,'pri',[['H','High'],['M','Medium'],['L','Low']],t.pri)}</td><td data-l="Status">${sel(t.id,'st',Object.entries(STN),t.st)}</td><td data-l="Stage"><div class="stg">${t.st==='done'?'':esc(STG[stage(t)])}${t.st!=='done'&&stage(t)==='parts'?`<input type="date" class="eta" data-f="eta" data-id="${esc(t.id)}" value="${esc(t.eta||'')}" aria-label="Parts expected" title="Parts expected"><input type="text" class="eta pn" data-f="pn" data-id="${esc(t.id)}" value="${esc(t.pn||'')}" placeholder="Part number" aria-label="Part number" title="Part number" autocomplete="off" spellcheck="false">${etaLate(t)?'<span class="late">Arrives after '+esc(dayAbbr(t.day))+'</span>':''}`:t.pn?`<span class="pnt">P/N ${esc(t.pn)}</span>`:''}</div></td><td data-l="Category">${sel(t.id,'cat',[['','—'],['stop','Show stopper'],['discrep','Discrep'],['install','Install / Test / Verify']],t.cat||'')}</td><td data-l="Notes" class="nt">${esc(t.notes)}${pre(t)?'<br>After: '+esc(pre(t).title):''}</td></tr>`).join('')||'<tr><td colspan="8" class="empty">No tasks match.</td></tr>')+'</tbody>';
+    (rows.map(t=>`<tr class="${t.st}" data-drag="${esc(t.id)}"><td data-l="Done"><input type="checkbox" data-done="${esc(t.id)}" ${t.st==='done'?'checked':''} aria-label="Mark done"></td><td data-l="Task"><button class="tt" data-edit="${esc(t.id)}">${esc(t.title)}</button></td><td data-l="Assigned to"><button class="tt" style="font-weight:500" data-edit="${esc(t.id)}">${esc(t.who||UNASSIGNED)}</button></td><td data-l="Day">${sel(t.id,'day',dayOptsFor(t),keyOf(t))}</td><td data-l="Priority">${sel(t.id,'pri',[['H','High'],['M','Medium'],['L','Low']],t.pri)}</td><td data-l="Status">${sel(t.id,'st',Object.entries(STN),t.st)}</td><td data-l="Stage"><div class="stg">${t.st==='done'?'':esc(STG[stage(t)])}${t.st!=='done'&&stage(t)==='parts'?`<input type="date" class="eta" data-f="eta" data-id="${esc(t.id)}" value="${esc(t.eta||'')}" aria-label="Parts expected" title="Parts expected"><input type="text" class="eta pn" data-f="pn" data-id="${esc(t.id)}" value="${esc(t.pn||'')}" placeholder="Part number" aria-label="Part number" title="Part number" autocomplete="off" spellcheck="false">${etaLate(t)?'<span class="late">Arrives after '+esc(dayAbbr(t.day))+'</span>':''}`:t.pn?`<span class="pnt">P/N ${esc(t.pn)}</span>`:''}</div></td><td data-l="Category">${sel(t.id,'cat',[['','—'],['stop','Show stopper'],['discrep','Discrep'],['install','Install / Test / Verify'],['flight','Flight']],t.cat||'')}</td><td data-l="Notes" class="nt">${esc(t.notes)}${pre(t)?'<br>After: '+esc(pre(t).title):''}</td></tr>`).join('')||'<tr><td colspan="8" class="empty">No tasks match.</td></tr>')+'</tbody>';
 }
 
 /* ---------- import ---------- */
@@ -1399,7 +1401,7 @@ $('eCancel').onclick=()=>$('dlg').close();
 $('eDel').onclick=()=>{const id=edId;$('dlg').close();mut(()=>{S.tasks=S.tasks.filter(t=>t.id!==id)},'Task deleted')};
 
 /* ---------- app updates (website only) ---------- */
-const APP_VER='2026-12-12.2';
+const APP_VER='2026-12-12.4';
 async function verCheck(){
   if(window.claude||location.protocol==='file:')return;
   try{const r=await fetch(location.pathname,{cache:'no-store'});if(!r.ok)return;const m=(await r.text()).match(/const APP_VER='([^']+)'/);
@@ -1469,6 +1471,7 @@ $('bAdd').onclick=()=>openEd(null);
 $('mAdd').onclick=()=>openEd(null,{who:$('mWho').value&&$('mWho').value!==UNASSIGNED?$('mWho').value:''});
 $('bSpread').onclick=()=>{let n=0;mut(()=>{n=plan()});const pinned=S.tasks.filter(t=>t.pin&&t.st!=='done').length;toast(`Planned ${n} tasks`+(pinned?`; ${pinned} you placed by hand stayed put`:''))};
 ['mQ','mWho','mDay','mSt','mStg','mCat'].forEach(id=>$(id).addEventListener(id==='mQ'?'input':'change',renderMaster));
+$('mPrint').onclick=()=>$('printBtn').click();
 $('mCopy').onclick=()=>{const rows=[['Ref','Task','Assigned to','Day','Date','Priority','Status','Stage','Parts due','Part number','Notes'],...S.tasks.slice().sort((a,b)=>dCmp(a,b)||(a.who||'').localeCompare(b.who||'')).map(t=>[t.ref||'',t.title,t.who||UNASSIGNED,dayName(t.day),t.day==null||t.day===LATER?'':dayDate(t.day).toLocaleDateString('en-US'),PRN[t.pri],STN[t.st],t.st==='done'?'':STG[stage(t)],t.eta?etaD(t).toLocaleDateString('en-US'):'',t.pn||'',t.notes||''])];copyText(rows.map(r=>r.map(c=>String(c).replace(/[\t\n\r]+/g,' ')).join('\t')).join('\n'))};
 ['incNotes','incCarry'].forEach(id=>$(id).addEventListener('change',()=>{for(const k in mails){const [w,i]=k.split('|');mails[k]=email(w,+i)}renderDaily()}));
 $('paste').addEventListener('input',e=>{grid=parseTable(e.target.value);guess();renderImport()});
@@ -1648,9 +1651,12 @@ function printPartsList(){
     (R.length?`<table class="pa-tbl pa-parts"><thead><tr><th>In</th><th>Task</th><th>Assigned to</th><th>Planned</th><th>Parts expected</th><th>Part number</th><th>Status</th><th>Notes</th></tr></thead><tbody>${R.map(({t,d,f,c})=>`<tr><td class="pa-b">☐</td><td><b>${esc(t.title)}</b></td><td>${esc(t.who||UNASSIGNED)}</td><td>${esc(pDay(t))}</td><td>${d?esc(d.toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric'})):blank}</td><td>${t.pn?esc(t.pn):blank}</td><td class="${c==='ok'?'':'pa-x'}">${esc(f)}</td><td class="pa-n">${esc(cut(t.notes,200))}</td></tr>`).join('')}</tbody></table>`:'<p class="pa-e">Nothing is waiting on parts.</p>');
 }
 function printMaster(land){
-  const rows=mRows;
-  return pHead('Master list',`${rows.length} of ${S.tasks.length} tasks`)+
-    `<table class="pa-tbl"><thead><tr><th></th><th>Task</th><th>Assigned to</th><th>Day</th><th>Priority</th><th>Status</th><th>Notes</th></tr></thead><tbody>${rows.map(t=>`<tr class="${t.st}"><td class="pa-b">${pBox(t)}</td><td><b>${esc(t.title)}</b></td><td>${esc(t.who||UNASSIGNED)}</td><td>${esc(dayName(t.day??null))}</td><td>${esc(PRN[t.pri]||t.pri)}</td><td>${esc(STN[t.st]||t.st)}${t.st!=='done'&&stage(t)!=='ready'?'<br><i>'+esc(STG[stage(t)])+'</i>':''}</td><td class="pa-n">${esc(cut(t.notes,land?220:140))}</td></tr>`).join('')}</tbody></table>`;
+  const rows=mRows,txt=id=>{const e=$(id);return e&&e.value?e.selectedOptions[0].text:''};
+  const q=$('mQ').value.trim(),fl=[q?'Search “'+q+'”':'',txt('mWho'),txt('mDay'),txt('mSt'),txt('mStg'),txt('mCat')].filter(Boolean);
+  const dayCell=t=>{const k=keyOf(t);return k==='u'?'Unscheduled':t.day===LATER?'Post Acceptance':fmtS(k)};
+  const stg=t=>{if(t.st==='done')return '';const g=stage(t);if(g==='ready')return '';return g==='parts'?partsTxt(t)+(t.pn?' · P/N '+t.pn:''):STG[g]};
+  return pHead('Master list',`${rows.length} of ${S.tasks.length} tasks · ${fl.length?fl.join(' · '):'no filters'} · printed ${new Date().toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric'})}`)+
+    `<table class="pa-tbl pa-mst"><colgroup><col style="width:3%"><col style="width:27%"><col style="width:12%"><col style="width:10%"><col style="width:8%"><col style="width:13%"><col style="width:9%"><col style="width:18%"></colgroup><thead><tr><th></th><th>Task</th><th>Assigned to</th><th>Day</th><th>Priority</th><th>Status</th><th>Category</th><th>Notes</th></tr></thead><tbody>${rows.map(t=>`<tr class="${t.st}"><td class="pa-b">${pBox(t)}</td><td><b>${esc(t.title)}</b></td><td>${esc(t.who||UNASSIGNED)}</td><td>${esc(dayCell(t))}</td><td>${esc(PRN[t.pri]||t.pri)}</td><td>${esc(STN[t.st]||t.st)}${stg(t)?'<br><i>'+esc(stg(t))+'</i>':''}</td><td>${esc(CAT[t.cat]||'')}</td><td class="pa-n">${esc(cut(t.notes,land?220:160))}</td></tr>`).join('')||'<tr><td colspan="8" class="pa-e">No tasks match.</td></tr>'}</tbody></table>`;
 }
 function preparePrint(land){
   const v=view(),a=$('printArea');
@@ -1664,7 +1670,8 @@ function preparePrint(land){
   a.style.cssText='display:block;position:absolute;left:-30000px;top:0';
   const hAt=z=>{f.style.cssText=`width:${W/z}px;zoom:1`;return f.scrollHeight};
   let lo=0.2,hi=1;
-  if(hAt(1)<=H)lo=1;else for(let i=0;i<12;i++){const m=(lo+hi)/2;if(hAt(m)*m<=H)lo=m;else hi=m}
+  const flow=v==='master'&&!land&&!printParts&&printWho==null;
+  if(flow||hAt(1)<=H)lo=1;else for(let i=0;i<12;i++){const m=(lo+hi)/2;if(hAt(m)*m<=H)lo=m;else hi=m}
   if(lo<1)lo*=0.97;
   f.style.cssText=`width:${W/lo}px;zoom:${lo}`;
   a.style.cssText=land?`position:relative;height:${W}px`:'';
@@ -1672,7 +1679,7 @@ function preparePrint(land){
   printReady=true;
 }
 function doPrint(land){preparePrint(land);setTimeout(()=>{window.print()},60)}
-$('printBtn').onclick=()=>{const v=view();$('prWhatF').classList.toggle('hide',v!=='board');$('prHint').textContent=v==='daily'?'Prints '+fmtL(dSel)+' for everyone on this day.':v==='master'?'Prints the Master list with your current search and filters.':'Prints the Board'+(bWho?' for '+bWho:'')+'.';$('prDlg').showModal()};
+$('printBtn').onclick=()=>{const v=view();$('prWhatF').classList.toggle('hide',v!=='board');$('prHint').textContent=v==='daily'?'Prints '+fmtL(dSel)+' for everyone on this day.':v==='master'?'Prints the Master list with your current search and filters. Portrait prints full size over as many pages as needed; landscape fits it all on one sheet.':'Prints the Board'+(bWho?' for '+bWho:'')+'.';$('prDlg').showModal()};
 $('prDlg').addEventListener('close',()=>{const r=$('prDlg').returnValue;$('prDlg').returnValue='';const w=document.querySelector('input[name=prWhat]:checked');if(w)printWhat=w.value;if(r==='p'||r==='l')setTimeout(()=>doPrint(r==='l'),80)});
 window.addEventListener('beforeprint',()=>{if(!printReady)preparePrint(view()==='board'||view()==='import')});
 window.addEventListener('afterprint',()=>{printReady=false;printWho=null;printParts=false});
