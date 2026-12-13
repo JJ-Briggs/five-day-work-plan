@@ -86,13 +86,12 @@ button.kpi:focus-visible{outline:3px solid var(--acc);outline-offset:-3px}
 .wh-open{opacity:.7}.wh-open .wh-d{color:var(--acc)}
 .wh-rec{display:inline-block;font-size:12px;font-weight:650;color:#0f5c4a;background:#dcf3ec;border-radius:5px;padding:0 6px;margin-left:2px}
 .wh-src{font-size:12px;color:var(--mute);margin-top:2px}.wh-src a{color:inherit}
-.wh-pg li{grid-template-columns:118px minmax(0,1fr)}
 .ev-l{list-style:none;margin:4px 0 0;padding:0;font-size:13.5px}.ev-l li{display:flex;gap:8px;align-items:baseline;padding:3px 0;border-top:1px solid var(--line)}.ev-l li:first-child{border-top:0}.ev-l b{white-space:nowrap}.ev-l .grow{flex:1}
 .im-t{width:100%;border-collapse:collapse;font-size:13.5px;margin-top:10px}.im-t th,.im-t td{text-align:left;padding:5px 6px;border-top:1px solid var(--line);vertical-align:top}.im-t th{font-size:12px;color:var(--mute)}
 .im-new{color:var(--ok);font-weight:700}.im-dup{color:var(--mute)}.im-bad{color:#b42318;font-weight:700}
 .wh-p{font-size:10px}.wh-p .td-k{grid-template-columns:repeat(var(--n,6),minmax(0,1fr));border:1px solid #999;border-radius:6px;margin-bottom:6px}.wh-p .td-k>div{padding:4px 6px;border-right:1px solid #999}.wh-p .kl{font-size:9px}.wh-p .kv{font-size:15px}.wh-p .ks{font-size:8.5px}
 .wh-p .wh-strip,.wh-p .wh-note{font-size:9.5px;margin-bottom:6px}.wh-p .wh-g{border:0;border-top:1.5px solid #000;border-radius:0;padding:4px 0 0;margin:0 0 8px;break-inside:auto}.wh-p .wh-g h3{font-size:12px}
-.wh-p .wh-g li{grid-template-columns:78px minmax(0,1fr);font-size:10px;padding:2px 0;border-top:.5px solid #ccc;gap:6px}.wh-p .wh-n{font-size:9px}.wh-p .wh-ah{font-size:9px;-webkit-print-color-adjust:exact;print-color-adjust:exact}.wh-p .wh-open{opacity:1;color:#555}.wh-p .wh-f{font-size:9px}.wh-p .wh-d i{font-size:8.5px}.wh-p .wh-d{font-size:10px}.wh-p .wh-rec{font-size:9px;-webkit-print-color-adjust:exact;print-color-adjust:exact}.wh-p .wh-src{font-size:8.5px}.wh-p .wh-src a{text-decoration:none}.wh-p .wh-pg li{grid-template-columns:78px minmax(0,1fr)}
+.wh-p .wh-g li{grid-template-columns:78px minmax(0,1fr);font-size:10px;padding:2px 0;border-top:.5px solid #ccc;gap:6px}.wh-p .wh-n{font-size:9px}.wh-p .wh-ah{font-size:9px;-webkit-print-color-adjust:exact;print-color-adjust:exact}.wh-p .wh-open{opacity:1;color:#555}.wh-p .wh-f{font-size:9px}.wh-p .wh-d i{font-size:8.5px}.wh-p .wh-d{font-size:10px}.wh-p .wh-rec{font-size:9px;-webkit-print-color-adjust:exact;print-color-adjust:exact}.wh-p .wh-src{font-size:8.5px}.wh-p .wh-src a{text-decoration:none}
 .tag.dt{display:inline-block;margin:0 0 4px 26px;background:#eef2ff;color:#3730a3;font-weight:700}.dcol .ch h3{color:#3730a3}.tag.dt.late{background:#fef2f2;color:#b91c1c}.ocol .ch h3{color:#b91c1c}.col.today{box-shadow:inset 0 3px 0 var(--acc)}.col.today h3{color:var(--acc)}
 .dtf{margin-top:6px}.dtf.hide{display:none}
 .cat{background:var(--card);border:1px solid var(--line);border-top:4px solid var(--cc);border-radius:12px;padding:10px 12px 12px;min-height:84px}
@@ -1314,14 +1313,12 @@ function workHistory(){
   return {T,done,open,groups,people:ppl.size,assign:asg.n,days,before,start,
     stop:[cnt(done,x=>x.t.cat==='stop'),cnt(T,x=>x.t.cat==='stop')],high:[cnt(done,x=>x.t.pri==='H'),cnt(T,x=>x.t.pri==='H')],
     parts:cnt(done,x=>x.t.stg==='parts'||!!x.t.eta),aheadDone:done.filter(x=>x.ah),aheadOpen:open.filter(x=>x.ah),systems:groups.filter(g=>g.dn.length).length,
-    aged:{closed:done.filter(x=>x.fs&&x.age!=null).map(x=>x.age),open:open.filter(x=>x.fs).map(x=>x.age),n:T.filter(x=>x.fs).length},
-    prog:(Array.isArray(S.prog)?S.prog:[]).filter(p=>p&&isDt(p.d)).slice().sort((a,b)=>a.d<b.d?-1:a.d>b.d?1:0)};
+    aged:{closed:done.filter(x=>x.fs&&x.age!=null).map(x=>x.age),open:open.filter(x=>x.fs).map(x=>x.age),n:T.filter(x=>x.fs).length}};
 }
 const whFmt=d=>d.toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric'});
 const whWhen=(x,start)=>x.how==='open'?'Open':x.how==='before'?'Before '+start.toLocaleDateString('en-US',{month:'short',day:'numeric'}):whFmt(x.d);
 const HOW={rec:'',ev:'from records',plan:'planned day',note:'date in notes',before:'',open:''};
 const ageTxt=x=>x.fs?`Reported ${whFmt(x.fs.dt).replace(/^\w+, /,'')}${x.age!=null?` · ${x.age} day${x.age===1?'':'s'} ${x.t.st==='done'?'to close':'open'}`:''}`:'';
-function progSlip(P){const acc=P.filter(p=>isDt(p.target)&&/accept/i.test(p.what||''));if(acc.length<2)return null;const a=dayDate(acc[0].target),b=dayDate(acc[acc.length-1].target);return {from:acc[0],to:acc[acc.length-1],days:daysBetween(a,b)}}
 function histHTML(){
   const H=workHistory(),st=H.start,pct=H.T.length?Math.round(H.done.length/H.T.length*100):0;
   const k=(l,v,sub)=>`<div><span class="kl">${l}</span><span class="kv">${v}</span>${sub?`<span class="ks">${sub}</span>`:''}</div>`;
@@ -1339,9 +1336,7 @@ function histHTML(){
   const grp=g=>{const s0=dayDate(0).getTime()-1,lab=v=>v===s0?'before '+whFmt(dayDate(0)).replace(/^\w+, /,''):whFmt(new Date(v)),rng=g.dn.length?lab(g.first)+(g.last!==g.first?' – '+lab(g.last):''):'';
     return `<section class="wh-g"><h3>${esc(g.name)} <span>${g.dn.length} closed${g.op.length?' · '+g.op.length+' open':''}${rng?' · '+esc(rng):''}</span></h3><ol>${g.dn.map(row).join('')}${g.op.map(row).join('')}</ol></section>`};
   const note=`<p class="wh-note">Grouped by system, oldest first. A date is when the task was checked off; until checking off was recorded, it is a completion date from imported records (“from records”), the day the task was planned for (“planned day”) or a date written in its notes (“date in notes”). “Reported” is the earliest date the item appears in imported email or documents. ⏱ marks work that could have been done ahead of time, picked from the wording (ordering, scheduling, paperwork, software); change any in the task window under “Could be done ahead?”.</p>`;
-  const sl=progSlip(H.prog);
-  const pg=H.prog.length?`<section class="wh-g wh-pg"><h3>Program dates <span>as recorded${sl?` · acceptance moved ${sl.days>=0?'+':''}${sl.days} days, from ${esc(whFmt(dayDate(sl.from.target)).replace(/^\w+, /,''))} to ${esc(whFmt(dayDate(sl.to.target)).replace(/^\w+, /,''))}`:''}</span></h3><ol>${H.prog.map(p=>`<li><span class="wh-d">${esc(whFmt(dayDate(p.d)))}<i>date of record</i></span><div><b>${esc(p.what||'')}${isDt(p.target)?': '+esc(whFmt(dayDate(p.target))):''}</b><div class="wh-src">${srcLink(p.src,p.url)}</div></div></li>`).join('')}</ol></section>`:'';
-  return {H,html:kp+strip+note+pg+H.groups.map(grp).join('')};
+  return {H,html:kp+strip+note+H.groups.map(grp).join('')};
 }
 function histText(){
   const H=workHistory(),st=H.start,L=[];
@@ -1349,7 +1344,6 @@ function histText(){
   L.push(`Show stoppers closed: ${H.stop[0]} of ${H.stop[1]} · High priority closed: ${H.high[0]} of ${H.high[1]} · Systems worked: ${H.systems} · People: ${H.people} (${H.assign} assignments closed) · Could have been done ahead: ${H.aheadDone.length} closed, ${H.aheadOpen.length} open`);
   if(H.aged.n)L.push(`Days from report to close: ${H.aged.closed.length?'median '+median(H.aged.closed)+' days ('+H.aged.closed.length+' closed items with a report date)':'none closed yet'}${H.aged.open.length?' · oldest open '+Math.max(...H.aged.open)+' days':''}`);
   L.push('');
-  if(H.prog.length){const sl=progSlip(H.prog);L.push('Program dates'+(sl?` (acceptance moved ${sl.days} days)`:''));H.prog.forEach(p=>L.push(`  ${whFmt(dayDate(p.d))}: ${p.what||''}${isDt(p.target)?': '+whFmt(dayDate(p.target)):''} (${p.src||''})`));L.push('')}
   H.groups.forEach(g=>{L.push(`${g.name} (${g.dn.length} closed${g.op.length?', '+g.op.length+' open':''})`);[...g.dn,...g.op].forEach(x=>L.push(`  ${whWhen(x,st)}${HOW[x.how]?' ('+HOW[x.how]+')':''}: ${x.t.title} — ${x.t.who||UNASSIGNED}${x.how==='open'?' [open, '+dayShort(x.t.day??null)+']':''}${x.ah?' [could have been done ahead: '+x.ah+']':''}${x.fs?' ['+ageTxt(x)+']':''}`));L.push('')});
   return L.join('\n');
 }
@@ -1589,7 +1583,7 @@ $('eCancel').onclick=()=>$('dlg').close();
 $('eDel').onclick=()=>{const id=edId;$('dlg').close();mut(()=>{S.tasks=S.tasks.filter(t=>t.id!==id)},'Task deleted')};
 
 /* ---------- app updates (website only) ---------- */
-const APP_VER='2026-12-13.2';
+const APP_VER='2026-12-13.3';
 async function verCheck(){
   if(window.claude||location.protocol==='file:')return;
   try{const r=await fetch(location.pathname,{cache:'no-store'});if(!r.ok)return;const m=(await r.text()).match(/const APP_VER='([^']+)'/);
