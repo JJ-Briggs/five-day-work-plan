@@ -500,16 +500,7 @@ function vDash(){
   if(!sc)return port+needStart(a);
   const nxt=B.steps.filter(s=>{const x=sc.S[s.id];return x&&!s.ms&&!['done','na'].includes(x.st)}).sort((p,q)=>sc.S[p.id].es-sc.S[q.id].es).slice(0,8);
   const crit=B.steps.filter(s=>sc.S[s.id]&&sc.S[s.id].crit&&!s.ms);
-  return port+`<div class="kpis">
-    <div class="${h.rag}"><b><span class="rag ${h.rag}"></span>${RAGN[h.rag]}</b><small>${esc(a.name)} overall</small></div>
-    <div><b>${h.pct}%</b><small>complete (by duration)</small></div>
-    <div><b>${fmtS(sc.finishDate)}</b><small>forecast delivery</small></div>
-    <div class="${h.toDue==null?'':h.toDue<0?'R':h.toDue<10?'A':'G'}"><b>${h.toDue==null?'—':h.toDue+' wd'}</b><small>margin to delivery date</small></div>
-    <div class="${h.slipBase>0?'A':''}"><b>${h.slipBase==null?'No baseline':(h.slipBase>0?'+':'')+h.slipBase+' wd'}</b><small>variance to baseline</small></div>
-    <div class="${h.late.length?'R':''}"><b>${h.late.length}</b><small>parts past order-by date</small></div>
-    <div class="${h.hi.length?'A':''}"><b>${h.risks.length} / ${h.hi.length}</b><small>open risks / high</small></div>
-    <div><b>${h.issues.length}</b><small>open issues</small></div>
-  </div>
+  return port+`
   ${h.why.length?`<div class="card"><div class="in"><b>Why:</b> ${h.why.map(esc).join(' ')}${h.est?` <span class="tag est">${h.est} durations are assumptions</span> Replace them with your estimates in Work breakdown.`:''}</div></div>`:''}
   ${sc.cycle?`<div class="card"><div class="in" style="color:var(--warn)">The dependencies loop back on themselves around “${esc(sc.cycle.t)}”. Fix its predecessors in Work breakdown.</div></div>`:''}
   <div class="cols">
