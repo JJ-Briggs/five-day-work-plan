@@ -72,6 +72,21 @@ button.kpi:focus-visible{outline:3px solid var(--acc);outline-offset:-3px}
 .allcat{grid-column:1/-1;margin:0;font-size:14px;font-weight:600;color:var(--ok)}
 .tag.nocat{background:#fff7ed;color:#b45309;border:1px dashed #f59e0b}
 .tag.flt{background:#ccfbf1;color:#0f766e}
+#whBody{padding:14px 20px 22px}
+.wh-k .ks{display:block;font-size:12px;color:var(--mute);margin-top:2px}
+.wh-strip{display:flex;flex-wrap:wrap;gap:6px 14px;margin:0 0 8px;font-size:14px}.wh-strip span{white-space:nowrap}
+.wh-note{font-size:13px;color:var(--mute);margin:0 0 14px}
+.wh-g{break-inside:avoid-page;margin:0 0 14px;border:1px solid var(--line);border-radius:12px;background:var(--card);padding:10px 14px}
+.wh-g h3{margin:0 0 6px;font-size:17px}.wh-g h3 span{font-size:13px;font-weight:600;color:var(--mute);margin-left:6px}
+.wh-g ol{list-style:none;margin:0;padding:0}
+.wh-g li{display:grid;grid-template-columns:118px minmax(0,1fr);gap:10px;padding:5px 0;border-top:1px solid var(--line);font-size:14px;break-inside:avoid}
+.wh-g li:first-child{border-top:0}.wh-d{font-weight:650;font-variant-numeric:tabular-nums}.wh-d i{display:block;font-size:11px;font-weight:500;color:var(--mute)}
+.wh-w{color:var(--mute)}.wh-f{font-size:12px;font-weight:700;color:#b45309}.wh-n{font-size:12.5px;color:var(--mute);margin-top:2px}
+.wh-ah{display:inline-block;font-size:12px;font-weight:700;color:#6d28d9;background:#f3e8ff;border-radius:5px;padding:0 6px;margin-left:2px}
+.wh-open{opacity:.7}.wh-open .wh-d{color:var(--acc)}
+.wh-p{font-size:10px}.wh-p .td-k{grid-template-columns:repeat(6,minmax(0,1fr));border:1px solid #999;border-radius:6px;margin-bottom:6px}.wh-p .td-k>div{padding:4px 6px;border-right:1px solid #999}.wh-p .kl{font-size:9px}.wh-p .kv{font-size:15px}.wh-p .ks{font-size:8.5px}
+.wh-p .wh-strip,.wh-p .wh-note{font-size:9.5px;margin-bottom:6px}.wh-p .wh-g{border:0;border-top:1.5px solid #000;border-radius:0;padding:4px 0 0;margin:0 0 8px;break-inside:auto}.wh-p .wh-g h3{font-size:12px}
+.wh-p .wh-g li{grid-template-columns:78px minmax(0,1fr);font-size:10px;padding:2px 0;border-top:.5px solid #ccc;gap:6px}.wh-p .wh-n{font-size:9px}.wh-p .wh-ah{font-size:9px;-webkit-print-color-adjust:exact;print-color-adjust:exact}.wh-p .wh-open{opacity:1;color:#555}.wh-p .wh-f{font-size:9px}.wh-p .wh-d i{font-size:8.5px}.wh-p .wh-d{font-size:10px}
 .tag.dt{display:inline-block;margin:0 0 4px 26px;background:#eef2ff;color:#3730a3;font-weight:700}.dcol .ch h3{color:#3730a3}.tag.dt.late{background:#fef2f2;color:#b91c1c}.ocol .ch h3{color:#b91c1c}.col.today{box-shadow:inset 0 3px 0 var(--acc)}.col.today h3{color:var(--acc)}
 .dtf{margin-top:6px}.dtf.hide{display:none}
 .cat{background:var(--card);border:1px solid var(--line);border-top:4px solid var(--cc);border-radius:12px;padding:10px 12px 12px;min-height:84px}
@@ -402,6 +417,7 @@ td .late{color:var(--warn);font-size:13px;font-weight:600;display:block}
       <select id="mStg" aria-label="Filter by stage"></select>
       <select id="mCat" aria-label="Filter by category"><option value="">All categories</option><option value="stop">Show stoppers</option><option value="discrep">Discreps</option><option value="install">Install / Test / Verify</option><option value="flight">Flight</option><option value="none">No category</option></select>
       <button class="btn" id="mAdd">Add task</button>
+      <button class="btn" id="mHist">Work history</button>
       <button class="btn ghost" id="mPrint">Print</button>
       <button class="btn ghost" id="mCopy">Copy for Excel</button>
     </div>
@@ -495,6 +511,13 @@ td .late{color:var(--warn);font-size:13px;font-weight:600;display:block}
     <div class="bar" style="margin-top:8px"><button class="btn pri" id="tdUse">Use as today’s start</button></div>
   </details>
 </dialog>
+<dialog id="whDlg" class="pdlg tdlg" aria-labelledby="whTitle">
+  <div class="pd-top">
+    <div><h2 id="whTitle">Work history</h2><p class="td-sub" id="whSub"></p></div>
+    <div class="pd-acts"><button class="btn sm" id="whPrint">Print</button><button class="btn sm" id="whCopy">Copy text</button><button class="btn ghost sm" id="whClose">Close</button></div>
+  </div>
+  <div id="whBody"></div>
+</dialog>
 <dialog id="dlg">
   <form id="ed" method="dialog">
     <h2 id="edH">Edit task</h2>
@@ -511,9 +534,10 @@ td .late{color:var(--warn);font-size:13px;font-weight:600;display:block}
       <div class="fld"><label for="eG">Stage</label><select id="eG"></select></div>
       <div class="fld"><label for="eA">Do after</label><select id="eA"></select></div>
     </div>
-    <div class="f2" style="grid-template-columns:minmax(0,1fr) minmax(0,1.4fr)">
+    <div class="f2" style="grid-template-columns:minmax(0,1fr) minmax(0,1.2fr) minmax(0,1fr)">
       <div class="fld"><label for="eC">Category</label><select id="eC"><option value="">None</option><option value="stop">Show stoppers</option><option value="discrep">Discreps</option><option value="install">Install / Test / Verify</option><option value="flight">Flight</option></select></div>
       <div class="fld"><label for="eSh">Short name</label><input type="text" id="eSh" autocomplete="off"></div>
+      <div class="fld"><label for="eAh">Could be done ahead?</label><select id="eAh"><option value="">Automatic</option><option value="y">Yes</option><option value="n">No</option></select></div>
     </div>
     <div class="f2" id="eRF" style="grid-template-columns:minmax(0,1fr) minmax(0,1fr)">
       <div class="fld" id="eRCF"><label for="eR">Priority in category</label><input type="number" id="eR" min="1" step="1" inputmode="numeric" placeholder="1, 2, 3…"></div>
@@ -724,7 +748,9 @@ function markDayStart(){
 }
 function mut(fn,msg){
   hist.push(JSON.stringify(S));if(hist.length>40)hist.shift();
-  markDayStart();fn();S.sample=false;S.savedAt=new Date().toISOString();persist();render();
+  const was=new Map(S.tasks.map(t=>[t.id,t.st]));
+  markDayStart();fn();
+  {const now=new Date().toISOString();S.tasks.forEach(t=>{const b=was.get(t.id);if(b===undefined&&!t.addedAt)t.addedAt=now;if(t.st==='done'&&b!=='done')t.doneAt=now;else if(t.st!=='done'&&t.doneAt)delete t.doneAt})}S.sample=false;S.savedAt=new Date().toISOString();persist();render();
   $('undoBtn').disabled=false;
   if(msg)toast(msg);
 }
@@ -1204,6 +1230,93 @@ function printPerson(){
     (up?`<div style="margin-top:14px;padding-top:6px;border-top:1px solid #888;font-size:10px;color:#333"><div class="pa-s" style="margin-top:0">Coming up this week</div>${up}</div>`:'');
 }
 
+/* ---------- work history: everything worked, grouped by system, oldest first ---------- */
+const SYS=[
+ ['Flights',/^flight\s*(:|checks)/i],
+ ['Sonar',/sonar|\bcap\b/i],
+ ['Deck lock',/deck\s*lock|down\s*lock/i],
+ ['MX-10',/mx-?10|illuminator/i],
+ ['DF / AIS-450',/ais-?450|\bdf\b|ds\s*100|\badf\b/i],
+ ['Cargo hook',/cargo hook/i],
+ ['Hydraulics',/\bhyd/i],
+ ['Lighting',/lighting|\blights?\b|\bnvg\b|anti-?collision|\blmt\b/i],
+ ['Planning, paperwork & inspections',/fuel card|maint\w* records|\bcamp\b|flight manual|\brev\s*\d|checklist|script|\batp\b|\basb\b|30-day|inspection/i],
+ ['Rotor & drivetrain',/rotor|blade|transmission|gearbox|\bmgb\b|chip|\bt\/r\b|kawak|track and balance/i],
+ ['Fuel system',/fuel|jet-a|jp-4/i],
+ ['Navigation & comms',/\bnav\b|\bdme\b|\bgps\b|safetaxi|hf-?9000|\biff\b|ads-?b|winds|compass|garmin|mark on target/i],
+ ['Displays, avionics & software',/avalex|avelex|radar|screen|keyboard|console|ethernet|toughbook|computer|software|\bdu\b|eicas|vlho|fd modes|attitude|airspeed|pitot/i],
+ ['Mission equipment',/medevac|stretcher|velcro|gun mount|float|heli-?tow|tie-?down|spares|decals/i],
+ ['Paint & finish',/paint|wash|clean|detail|touch-?up/i],
+ ['Engine & airframe',/engine|generator|\boei\b|seat|harness|cover|rigging/i],
+];
+function sysOf(t,seen=new Set()){
+  const p=pre(t);if(p&&!seen.has(p.id)){seen.add(t.id);return sysOf(p,seen)} // a task done after another belongs with it
+  for(const [n,r] of SYS)if(r.test(t.title))return n;
+  for(const [n,r] of SYS)if(r.test(t.notes||''))return n;
+  return 'Other';
+}
+const AHEAD=[[/\border(ed|ing)?\b/i,'ordering'],[/\bschedul/i,'scheduling'],[/engineering|fuel card|maint\w* records|\bcamp\b|flight manual|\brev\s*\d|script|spares|decals|tie-?downs|heli-?tow|toughbook|software|database|expired/i,'prep, paperwork or software that doesn’t need the aircraft']];
+const aheadAuto=t=>{for(const [r,w] of AHEAD)if(r.test(t.title||''))return w;return null};
+const aheadOf=t=>t.ahead===false?null:t.ahead===true?'marked in the task':aheadAuto(t);
+function noteDate(t){
+  const y0=dayDate(0).getFullYear(),lo=new Date(dayDate(0));lo.setDate(lo.getDate()-120);const hi=new Date();let best=null;
+  for(const m of String(t.notes||'').matchAll(/(?<![\d\/])(\d{1,2})\/(\d{1,2})(?:\/(\d{2,4}))?(?![\d\/])/g)){let y=m[3]?+m[3]:y0;if(y<100)y+=2000;const d=new Date(y,+m[1]-1,+m[2]);if(!isNaN(d)&&d>=lo&&d<=hi&&(!best||d>best))best=d}
+  return best;
+}
+// when a finished task was done: recorded when checked off; otherwise its planned day, or a date in its notes
+function whenDone(t){
+  if(t.st!=='done')return {d:null,how:'open'};
+  if(t.doneAt){const d=new Date(t.doneAt);d.setHours(0,0,0,0);return {d,how:'rec'}}
+  const k=keyOf(t);if(isDt(k))return {d:dayDate(k),how:'plan'};
+  const n=noteDate(t);if(n)return {d:n,how:'note'};
+  return {d:null,how:'before'};
+}
+function workHistory(){
+  const T=S.tasks.map(t=>({t,...whenDone(t),sys:sysOf(t),ah:aheadOf(t)})),done=T.filter(x=>x.t.st==='done'),open=T.filter(x=>x.t.st!=='done');
+  const st0=dayDate(0).getTime()-1,tm=x=>x.d?x.d.getTime():x.how==='before'?st0:-1,num=t=>parseInt(String(t.id).replace(/\D/g,''),10)||0;
+  const G={};T.forEach(x=>{(G[x.sys]??=[]).push(x)});
+  const groups=Object.entries(G).map(([name,xs])=>{
+    const dn=xs.filter(x=>x.t.st==='done').sort((a,b)=>tm(a)-tm(b)||num(a.t)-num(b.t)),op=xs.filter(x=>x.t.st!=='done').sort((a,b)=>dCmp(a.t,b.t)||num(a.t)-num(b.t));
+    return {name,dn,op,first:dn.length?tm(dn[0]):Infinity,last:dn.length?tm(dn[dn.length-1]):null}
+  }).sort((a,b)=>a.first-b.first||b.dn.length-a.dn.length||a.name.localeCompare(b.name));
+  const ppl=new Set(),asg={n:0};done.forEach(x=>owners(x.t).forEach(o=>{if(o!==UNASSIGNED){ppl.add(o);asg.n++}}));
+  const start=dayDate(0);const days={};let before=0;done.forEach(x=>{if(!x.d||x.d<start){before++;return}const k=ymd(x.d);days[k]=(days[k]||0)+1});
+  const cnt=(arr,f)=>arr.filter(f).length;
+  return {T,done,open,groups,people:ppl.size,assign:asg.n,days,before,start,
+    stop:[cnt(done,x=>x.t.cat==='stop'),cnt(T,x=>x.t.cat==='stop')],high:[cnt(done,x=>x.t.pri==='H'),cnt(T,x=>x.t.pri==='H')],
+    parts:cnt(done,x=>x.t.stg==='parts'||!!x.t.eta),aheadDone:done.filter(x=>x.ah),aheadOpen:open.filter(x=>x.ah),systems:groups.filter(g=>g.dn.length).length};
+}
+const whFmt=d=>d.toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric'});
+const whWhen=(x,start)=>x.how==='open'?'Open':x.how==='before'?'Before '+start.toLocaleDateString('en-US',{month:'short',day:'numeric'}):whFmt(x.d);
+const HOW={rec:'',plan:'planned day',note:'date in notes',before:'',open:''};
+function histHTML(){
+  const H=workHistory(),st=H.start,pct=H.T.length?Math.round(H.done.length/H.T.length*100):0;
+  const k=(l,v,sub)=>`<div><span class="kl">${l}</span><span class="kv">${v}</span>${sub?`<span class="ks">${sub}</span>`:''}</div>`;
+  const kp=`<div class="td-k wh-k">${k('Items closed',`${H.done.length}<small> of ${H.T.length}</small>`,pct+'% complete · '+H.open.length+' open')+
+    k('Show stoppers closed',`${H.stop[0]}<small> of ${H.stop[1]}</small>`,'by current category')+
+    k('High priority closed',`${H.high[0]}<small> of ${H.high[1]}</small>`,'')+
+    k('Systems worked',H.systems,H.groups.length+' groups in all')+
+    k('People',H.people,H.assign+' assignments closed')+
+    k('Could have been done ahead',H.aheadDone.length,(H.done.length?Math.round(H.aheadDone.length/H.done.length*100):0)+'% of closed · '+H.aheadOpen.length+' still open')}</div>`;
+  const dk=Object.keys(H.days).sort();
+  const strip=`<p class="wh-strip"><b>Closed by day:</b> ${H.before?`<span>Before ${esc(st.toLocaleDateString('en-US',{month:'short',day:'numeric'}))} <b>${H.before}</b></span>`:''}${dk.map(d=>`<span>${esc(whFmt(dayDate(d)))} <b>${H.days[d]}</b></span>`).join('')}${H.parts?`<span>Closed after waiting on parts <b>${H.parts}</b></span>`:''}</p>`;
+  const row=x=>{const t=x.t,f=[t.cat==='stop'?'Show stopper':'',t.pri==='H'?'High':'',x.how==='open'?(STN[t.st]||t.st)+' · '+dayShort(t.day??null):''].filter(Boolean).join(' · ');
+    return `<li class="${x.how==='open'?'wh-open':''}"><span class="wh-d">${esc(whWhen(x,st))}${HOW[x.how]?`<i>${HOW[x.how]}</i>`:''}</span><div><b>${esc(t.title)}</b> <span class="wh-w">— ${esc(t.who||UNASSIGNED)}</span>${f?` <span class="wh-f">${esc(f)}</span>`:''}${x.ah?` <span class="wh-ah" title="Could have been done ahead of time: ${esc(x.ah)}">⏱ Could have been done ahead · ${esc(x.ah)}</span>`:''}${t.notes?`<div class="wh-n">${esc(cut(t.notes,170))}</div>`:''}</div></li>`};
+  const grp=g=>{const s0=dayDate(0).getTime()-1,lab=v=>v===s0?'before '+whFmt(dayDate(0)).replace(/^\w+, /,''):whFmt(new Date(v)),rng=g.dn.length?lab(g.first)+(g.last!==g.first?' – '+lab(g.last):''):'';
+    return `<section class="wh-g"><h3>${esc(g.name)} <span>${g.dn.length} closed${g.op.length?' · '+g.op.length+' open':''}${rng?' · '+esc(rng):''}</span></h3><ol>${g.dn.map(row).join('')}${g.op.map(row).join('')}</ol></section>`};
+  const note=`<p class="wh-note">Grouped by system, oldest first. A date is when the task was checked off; until checking off was recorded, it is the day the task was planned for (“planned day”) or a date written in its notes (“date in notes”). ⏱ marks work that could have been done ahead of time, picked from the wording (ordering, scheduling, paperwork, software); change any in the task window under “Could be done ahead?”.</p>`;
+  return {H,html:kp+strip+note+H.groups.map(grp).join('')};
+}
+function histText(){
+  const H=workHistory(),st=H.start,L=[];
+  L.push(`Work history · ${H.done.length} of ${H.T.length} items closed (${H.T.length?Math.round(H.done.length/H.T.length*100):0}%), ${H.open.length} open`);
+  L.push(`Show stoppers closed: ${H.stop[0]} of ${H.stop[1]} · High priority closed: ${H.high[0]} of ${H.high[1]} · Systems worked: ${H.systems} · People: ${H.people} (${H.assign} assignments closed) · Could have been done ahead: ${H.aheadDone.length} closed, ${H.aheadOpen.length} open`);
+  L.push('');
+  H.groups.forEach(g=>{L.push(`${g.name} (${g.dn.length} closed${g.op.length?', '+g.op.length+' open':''})`);[...g.dn,...g.op].forEach(x=>L.push(`  ${whWhen(x,st)}${HOW[x.how]?' ('+HOW[x.how]+')':''}: ${x.t.title} — ${x.t.who||UNASSIGNED}${x.how==='open'?' [open, '+dayShort(x.t.day??null)+']':''}${x.ah?' [could have been done ahead: '+x.ah+']':''}`));L.push('')});
+  return L.join('\n');
+}
+function openHistory(){const {H,html}=histHTML();$('whSub').textContent=`Everything on the plan, grouped by system, oldest first · ${H.done.length} closed · ${H.open.length} open`;$('whBody').innerHTML=html;$('whDlg').showModal();$('whDlg').scrollTop=0}
+let printHist=false;
 /* ---------- master ---------- */
 let sortK='day',sortD=1,mRows=[];
 function renderMaster(){
@@ -1365,7 +1478,7 @@ function openEd(id,preset={}){
   $('eDt').min=ymd(new Date());$('eDt').value=isDt(t.day)?t.day:'';
   $('eG').innerHTML=`<option value="">Automatic (${STG[autoStage(t)]})</option>`+Object.entries(STG).map(([k,l])=>`<option value="${k}">${l}</option>`).join('');
   $('eA').innerHTML='<option value="">Nothing</option>'+S.tasks.filter(o=>o.id!==id).sort((a,b)=>a.title.localeCompare(b.title)).map(o=>`<option value="${esc(o.id)}">${esc((hasRef(o)?o.ref+' ':'')+o.title).slice(0,90)}</option>`).join('');
-  $('eT').value=t.title;$('eW').value='';edSel=owners(t).filter(o=>o!==UNASSIGNED);$('eMsg').textContent='';$('eTeam').classList.add('hide');$('eTeamBtn').setAttribute('aria-expanded','false');$('eTeamBtn').textContent='Edit team';renderPick();{const k=keyOf(t);$('eD').value=[...$('eD').options].some(o=>o.value===k)?k:isDt(k)?'d':'u'}dtVis();$('eP').value=t.pri;$('eS').value=t.st;$('eN').value=t.notes||'';$('eG').value=t.stg||'';$('eA').value=t.after||'';$('eC').value=t.cat||'';edRk={c:t.cat&&t.st!=='done'&&t.id?boxPos(t.cat,t)||'':'',p:t.day===LATER&&t.st!=='done'&&t.id?boxPos('post',t)||'':''};$('eR').value=edRk.c;$('eRP').value=edRk.p;rkVis();$('eSh').value=t.short||'';$('eSh').placeholder=shortName({title:t.title||''});$('eEta').value=t.eta||'';$('ePn').value=t.pn||'';etaVis();
+  $('eT').value=t.title;$('eW').value='';edSel=owners(t).filter(o=>o!==UNASSIGNED);$('eMsg').textContent='';$('eTeam').classList.add('hide');$('eTeamBtn').setAttribute('aria-expanded','false');$('eTeamBtn').textContent='Edit team';renderPick();{const k=keyOf(t);$('eD').value=[...$('eD').options].some(o=>o.value===k)?k:isDt(k)?'d':'u'}dtVis();$('eP').value=t.pri;$('eS').value=t.st;$('eN').value=t.notes||'';$('eG').value=t.stg||'';$('eA').value=t.after||'';$('eC').value=t.cat||'';edRk={c:t.cat&&t.st!=='done'&&t.id?boxPos(t.cat,t)||'':'',p:t.day===LATER&&t.st!=='done'&&t.id?boxPos('post',t)||'':''};$('eR').value=edRk.c;$('eRP').value=edRk.p;rkVis();$('eSh').value=t.short||'';$('eAh').value=t.ahead===true?'y':t.ahead===false?'n':'';$('eAh').options[0].text='Automatic ('+(aheadAuto(t)?'yes':'no')+')';$('eSh').placeholder=shortName({title:t.title||''});$('eEta').value=t.eta||'';$('ePn').value=t.pn||'';etaVis();
   $('eDel').classList.toggle('hide',!id);
   $('dlg').showModal();$('eT').focus();
 }
@@ -1383,7 +1496,7 @@ function saveRanks(t,oldCat,oldDay,rc,rp){
 }
 $('ed').addEventListener('submit',e=>{
   e.preventDefault();const title=$('eT').value.trim();if(!title){$('eT').focus();return}
-  const v={cat:$('eC').value,short:$('eSh').value.trim(),eta:$('eEta').value,pn:$('ePn').value.trim(),stg:$('eG').value,after:$('eA').value,title,who:(addPick(),edSel.join(', ')),day:$('eD').value==='d'?dateToDay($('eDt').value):dropDay($('eD').value),pri:$('eP').value,st:$('eS').value,notes:$('eN').value.trim()};
+  const v={ahead:$('eAh').value==='y'?true:$('eAh').value==='n'?false:undefined,cat:$('eC').value,short:$('eSh').value.trim(),eta:$('eEta').value,pn:$('ePn').value.trim(),stg:$('eG').value,after:$('eA').value,title,who:(addPick(),edSel.join(', ')),day:$('eD').value==='d'?dateToDay($('eDt').value):dropDay($('eD').value),pri:$('eP').value,st:$('eS').value,notes:$('eN').value.trim()};
   const rc=$('eR').value,rp=$('eRP').value;
   $('dlg').close();
   if(edId)mut(()=>{const t=task(edId),oc=t.cat||'',od=t.day??null;if(v.day!==(t.day??null)){v.pin=true;delete t.ord}if(v.after!==(t.after||'')){v.noLink=!v.after;v.autoLink=false}Object.assign(t,v);saveRanks(t,oc,od,rc,rp)});else mut(()=>{const t={id:newId(),...v};S.tasks.push(t);saveRanks(t,'',null,rc,rp)},'Task added');
@@ -1401,7 +1514,7 @@ $('eCancel').onclick=()=>$('dlg').close();
 $('eDel').onclick=()=>{const id=edId;$('dlg').close();mut(()=>{S.tasks=S.tasks.filter(t=>t.id!==id)},'Task deleted')};
 
 /* ---------- app updates (website only) ---------- */
-const APP_VER='2026-12-12.4';
+const APP_VER='2026-12-13.1';
 async function verCheck(){
   if(window.claude||location.protocol==='file:')return;
   try{const r=await fetch(location.pathname,{cache:'no-store'});if(!r.ok)return;const m=(await r.text()).match(/const APP_VER='([^']+)'/);
@@ -1472,6 +1585,9 @@ $('mAdd').onclick=()=>openEd(null,{who:$('mWho').value&&$('mWho').value!==UNASSI
 $('bSpread').onclick=()=>{let n=0;mut(()=>{n=plan()});const pinned=S.tasks.filter(t=>t.pin&&t.st!=='done').length;toast(`Planned ${n} tasks`+(pinned?`; ${pinned} you placed by hand stayed put`:''))};
 ['mQ','mWho','mDay','mSt','mStg','mCat'].forEach(id=>$(id).addEventListener(id==='mQ'?'input':'change',renderMaster));
 $('mPrint').onclick=()=>$('printBtn').click();
+$('mHist').onclick=openHistory;$('whClose').onclick=()=>$('whDlg').close();
+$('whPrint').onclick=()=>{printHist=true;doPrint(false)};
+$('whCopy').onclick=()=>copyText(histText());
 $('mCopy').onclick=()=>{const rows=[['Ref','Task','Assigned to','Day','Date','Priority','Status','Stage','Parts due','Part number','Notes'],...S.tasks.slice().sort((a,b)=>dCmp(a,b)||(a.who||'').localeCompare(b.who||'')).map(t=>[t.ref||'',t.title,t.who||UNASSIGNED,dayName(t.day),t.day==null||t.day===LATER?'':dayDate(t.day).toLocaleDateString('en-US'),PRN[t.pri],STN[t.st],t.st==='done'?'':STG[stage(t)],t.eta?etaD(t).toLocaleDateString('en-US'):'',t.pn||'',t.notes||''])];copyText(rows.map(r=>r.map(c=>String(c).replace(/[\t\n\r]+/g,' ')).join('\t')).join('\n'))};
 ['incNotes','incCarry'].forEach(id=>$(id).addEventListener('change',()=>{for(const k in mails){const [w,i]=k.split('|');mails[k]=email(w,+i)}renderDaily()}));
 $('paste').addEventListener('input',e=>{grid=parseTable(e.target.value);guess();renderImport()});
@@ -1660,7 +1776,7 @@ function printMaster(land){
 }
 function preparePrint(land){
   const v=view(),a=$('printArea');
-  a.innerHTML=`<div id="paRot"><div id="paFit">${printParts?printPartsList():printWho!=null?printPerson():v==='daily'?printDaily(land):v==='master'?printMaster(land):printBoardSel(land)}</div></div>`;
+  a.innerHTML=`<div id="paRot"><div id="paFit">${printHist?pHead('Work history',`${workHistory().done.length} of ${S.tasks.length} items closed · printed ${new Date().toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric'})}`)+'<div class="wh-p">'+histHTML().html+'</div>':printParts?printPartsList():printWho!=null?printPerson():v==='daily'?printDaily(land):v==='master'?printMaster(land):printBoardSel(land)}</div></div>`;
   // Always print on a portrait sheet: Safari on iPhone and iPad ignores @page orientation, so asking for a
   // landscape sheet isn't reliable. Landscape instead turns the layout sideways on that portrait sheet.
   // The short side uses A4 width (8.27in) so a sheet fits on both Letter and A4.
@@ -1670,7 +1786,7 @@ function preparePrint(land){
   a.style.cssText='display:block;position:absolute;left:-30000px;top:0';
   const hAt=z=>{f.style.cssText=`width:${W/z}px;zoom:1`;return f.scrollHeight};
   let lo=0.2,hi=1;
-  const flow=v==='master'&&!land&&!printParts&&printWho==null;
+  const flow=printHist||(v==='master'&&!land&&!printParts&&printWho==null);
   if(flow||hAt(1)<=H)lo=1;else for(let i=0;i<12;i++){const m=(lo+hi)/2;if(hAt(m)*m<=H)lo=m;else hi=m}
   if(lo<1)lo*=0.97;
   f.style.cssText=`width:${W/lo}px;zoom:${lo}`;
@@ -1682,7 +1798,7 @@ function doPrint(land){preparePrint(land);setTimeout(()=>{window.print()},60)}
 $('printBtn').onclick=()=>{const v=view();$('prWhatF').classList.toggle('hide',v!=='board');$('prHint').textContent=v==='daily'?'Prints '+fmtL(dSel)+' for everyone on this day.':v==='master'?'Prints the Master list with your current search and filters. Portrait prints full size over as many pages as needed; landscape fits it all on one sheet.':'Prints the Board'+(bWho?' for '+bWho:'')+'.';$('prDlg').showModal()};
 $('prDlg').addEventListener('close',()=>{const r=$('prDlg').returnValue;$('prDlg').returnValue='';const w=document.querySelector('input[name=prWhat]:checked');if(w)printWhat=w.value;if(r==='p'||r==='l')setTimeout(()=>doPrint(r==='l'),80)});
 window.addEventListener('beforeprint',()=>{if(!printReady)preparePrint(view()==='board'||view()==='import')});
-window.addEventListener('afterprint',()=>{printReady=false;printWho=null;printParts=false});
+window.addEventListener('afterprint',()=>{printReady=false;printWho=null;printParts=false;printHist=false});
 
 let lastDay=new Date().toDateString();setInterval(()=>{const d=new Date().toDateString();if(d!==lastDay){lastDay=d;render()}},60000);
 render();
