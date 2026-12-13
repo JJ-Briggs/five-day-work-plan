@@ -498,7 +498,6 @@ function vDash(){
   if(!a)return port+needShip();
   const h=health(a),sc=h.sc;
   if(!sc)return port+needStart(a);
-  const ms=B.steps.filter(s=>s.ms).map(s=>({s,d:stepDates(sc,s.id),b:a.baseline&&a.baseline.dates[s.id]}));
   const nxt=B.steps.filter(s=>{const x=sc.S[s.id];return x&&!s.ms&&!['done','na'].includes(x.st)}).sort((p,q)=>sc.S[p.id].es-sc.S[q.id].es).slice(0,8);
   const crit=B.steps.filter(s=>sc.S[s.id]&&sc.S[s.id].crit&&!s.ms);
   return port+`<div class="kpis">
@@ -514,7 +513,6 @@ function vDash(){
   ${h.why.length?`<div class="card"><div class="in"><b>Why:</b> ${h.why.map(esc).join(' ')}${h.est?` <span class="tag est">${h.est} durations are assumptions</span> Replace them with your estimates in Work breakdown.`:''}</div></div>`:''}
   ${sc.cycle?`<div class="card"><div class="in" style="color:var(--warn)">The dependencies loop back on themselves around “${esc(sc.cycle.t)}”. Fix its predecessors in Work breakdown.</div></div>`:''}
   <div class="cols">
-   <div class="card"><header><h3>Milestones</h3></header><table class="stack"><thead><tr><th>Milestone</th><th>Forecast</th><th>Baseline</th><th>Variance</th></tr></thead><tbody>${ms.map(m=>{const v=m.b?wdBetween(parseD(m.b[1]),m.d.f):null;const done=sst(a,m.s)==='done';return `<tr><td data-l="Milestone">${done?'<span class="tag ok">Done</span>':''}${esc(msName(m.s))}</td><td data-l="Forecast">${fmtD(m.d.f)}</td><td data-l="Baseline">${m.b?fmtD(parseD(m.b[1])):'—'}</td><td data-l="Variance">${v==null?'—':(v>0?`<span class="tag late">+${v} wd</span>`:v<0?`<span class="tag ok">${v} wd</span>`:'0')}</td></tr>`}).join('')}</tbody></table></div>
    <div class="card"><header><h3>Next up</h3><small class="note">Earliest unfinished work</small></header><table class="stack"><tbody>${nxt.map(s=>{const d=stepDates(sc,s.id);return `<tr><td data-l="Step"><button class="x" data-editstep="${esc(s.id)}" style="padding:0;text-align:left">${esc(s.t)}</button>${d.x.crit?' <span class="tag crit">Critical</span>':''}<div class="meta">${esc(pname(ownerOf(a,s))||'Unassigned')}</div></td><td data-l="Dates">${fmtS(d.s)} – ${fmtS(d.f)}</td><td data-l="Status">${STEP_ST[d.x.st]}</td></tr>`}).join('')||'<tr><td class="empty">Everything is done.</td></tr>'}</tbody></table></div>
    <div class="card"><header><h3>Critical path (${crit.length} steps)</h3><small class="note">Zero float: any slip moves delivery</small></header><div class="in" style="font-size:14px">${crit.map(s=>esc(s.t)).join(' → ')||'None remaining.'}</div></div>
    <div class="card"><header><h3>Top risks</h3><button class="x" data-tab="raid">Open RAID log</button></header><table class="stack"><tbody>${h.risks.sort((p,q)=>(q.l*q.i)-(p.l*p.i)).slice(0,5).map(r=>`<tr><td data-l="Risk">${r.guess?'<span class="tag est">Best guess</span> ':''}${esc(r.t)}<div class="meta">${esc(r.resp||'No response planned')}</div></td><td data-l="Score">${scoreTag(r)}</td></tr>`).join('')||'<tr><td class="empty">No open risks. Add them in the RAID log.</td></tr>'}</tbody></table></div>
