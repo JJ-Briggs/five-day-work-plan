@@ -125,6 +125,12 @@ dialog form{padding:20px;display:grid;gap:12px;max-height:calc(100vh - 40px);ove
   @page{size:letter portrait;margin:.5in}}
 @media(max-width:700px){.row{grid-template-columns:minmax(0,1fr) auto}.row>select{grid-column:1/-1;max-width:200px}.rowact{grid-column:1/-1;flex-direction:row;justify-content:space-between;align-items:center}.f2{grid-template-columns:minmax(0,1fr)}.gname{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;line-height:1.3;padding:5px 8px 0}:root{--nw:160px}
   .stack thead{display:none}.stack tr{display:grid;padding:8px 0;border-bottom:1px solid var(--line)}.stack td{display:flex;justify-content:space-between;gap:12px;border:0;padding:3px 12px}.stack td::before{content:attr(data-l);font-size:13px;color:var(--mute);font-weight:600}.stack td:empty{display:none}}
+
+.lr-k{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin-bottom:14px}
+.lr-k>div{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 12px}.lr-k b{display:block;font-size:24px;line-height:1.1}.lr-k small{color:var(--mute);font-size:13px}
+.lr-t td,.lr-t th{vertical-align:top}.lr-t details summary{cursor:pointer;color:var(--acc);font-size:14px}.lr-t details ul{margin:4px 0 0;padding-left:18px;font-size:13.5px}.lr-t .dn{color:var(--mute)}
+.lr-rec{list-style:none;margin:0;padding:0}.lr-rec li{display:flex;gap:10px;align-items:flex-start;justify-content:space-between;padding:8px 0;border-top:1px solid var(--line);font-size:14.5px}.lr-rec li:first-child{border-top:0}
+.tag.ah{background:#f3e8ff;color:#6d28d9}
 </style>
 </head>
 <body>
@@ -148,6 +154,7 @@ dialog form{padding:20px;display:grid;gap:12px;max-height:calc(100vh - 40px);ove
       <button data-tab="parts">Parts &amp; STCs</button>
       <button data-tab="raid">RAID log</button>
       <button data-tab="deliv">Deliverables</button>
+      <button data-tab="learn">Lessons from N549RQ</button>
       <button data-tab="team">Team</button>
       <button data-tab="setup">Setup</button>
     </nav>
@@ -469,7 +476,7 @@ function render(){
   $('ships').innerHTML=B.aircraft.map(a=>{const h=health(a);return `<button class="ship" data-ship="${esc(a.id)}" aria-pressed="${a.id===ship}"><b><span class="rag ${h.rag}"></span>${esc(a.name)}</b><small>${esc([a.sn,a.customer].filter(Boolean).join(' · ')||'No details yet')} · ${h.pct}%</small><div class="pg"><i style="width:${h.pct}%"></i></div></button>`}).join('')+
     `<button class="btn ghost" data-act="addShip">+ Add aircraft</button>`;
   document.querySelectorAll('#tabs button').forEach(b=>{if(b.dataset.tab===tab)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')});
-  $('view').innerHTML=({dash:vDash,gantt:vGantt,wbs:vWbs,parts:vParts,raid:vRaid,deliv:vDeliv,team:vTeam,setup:vSetup})[tab]();
+  $('view').innerHTML=(({dash:vDash,gantt:vGantt,wbs:vWbs,parts:vParts,raid:vRaid,deliv:vDeliv,learn:vLearn,team:vTeam,setup:vSetup})[tab]||vDash)();
   if(tab==='gantt')scrollGanttToday();
 }
 const needShip=()=>`<p class="empty">Add an aircraft to start planning its build. <button class="btn pri sm" data-act="addShip">+ Add aircraft</button></p>`;
@@ -629,6 +636,112 @@ function vDeliv(){
       <td><button class="x" data-editdeliv="${esc(d.id)}">Edit</button></td></tr>`}).join('')}</tbody></table></div>`}).join('');
 }
 
+
+/* ---------- lessons from N549RQ: read the live five-day plan (/api/plan, readable without the passcode) ---------- */
+let FD=null,fdBusy=false,fdErr='';
+async function loadFD(force){
+  if(fdBusy||(FD&&!force))return;fdBusy=true;fdErr='';
+  try{const r=await fetch('/api/plan',{cache:'no-store'});const j=r.ok?await r.json():null;if(!j||!j.data||!Array.isArray(j.data.tasks))throw new Error('no plan');FD=j.data}
+  catch(e){fdErr='Couldn’t load the five-day plan. Check the connection and try again.'}
+  fdBusy=false;if(tab==='learn')render();
+}
+// five-day plan task -> build step (first match wins; a task done after another goes with it)
+const STEPMAP=[
+ [/^flight\s*checks/i,'f-fcf'],[/^flight\s*:/i,'x-walk'],[/script|event sequencing/i,'x-walk'],[/\batp\b/i,'x-atp'],
+ [/mx-?10|illuminator/i,'i-mx10'],[/ais-?450|\bdf\b|\badf\b/i,'i-comms'],[/ads-?b/i,'f-adsb'],
+ [/deck\s*lock|cargo hook/i,'i-deck'],[/test floats/i,'g-float'],[/float/i,'i-float'],
+ [/sonar|\bcap\b|helras|aux hyd/i,'i-sonar'],[/medevac|stretcher|velcro|gun mount/i,'i-int'],
+ [/console|keyboard|trim switch/i,'i-console'],[/avalex|avelex|radar|ethernet|screen/i,'i-radar'],
+ [/vlho|fd modes|afcs/i,'f-afcs'],[/maint\w* computer|toughbook/i,'s-mxpc'],[/jet-a|jp-4|\bdu\b|eicas|standby attitude|config/i,'e-cfg'],
+ [/blackout test/i,'g-nvg'],[/\bnvg\b|lighting|anti-?collision|\blights?\b|\blmt\b/i,'i-nvg'],
+ [/\bnav\b|\bdme\b|hf-?9000|\biff\b|\bgps\b|safetaxi|garmin|winds|mark on target/i,'i-comms'],
+ [/pitot\/static|leak check/i,'g-pitot'],[/compass/i,'g-compass'],[/blade\s*fold|bladefold/i,'g-fold'],
+ [/track and balance/i,'f-tb'],[/paint main rotor/i,'p-blade'],[/touch-?up|decals/i,'p-touch'],
+ [/transmission|gearbox|\bmgb\b|chip|kawak|\bt\/r\b|engine|generator|\boei\b|airspeed|pitot heat|fuel (tank|probe)|left-mid|30-day/i,'g-ops'],
+ [/wash|clean|detail/i,'p-detail'],[/seat|harness|overhead cover/i,'g-conf'],
+ [/spares|heli-?tow/i,'s-spares'],[/tie-?down/i,'s-tiedown'],[/fuel adapter/i,'s-fuel'],[/fuel card/i,'c-budget'],
+ [/maint\w* computer|toughbook|software/i,'s-mxpc'],[/\basb\b/i,'s-asb'],[/flight manual|\brev\s*\d/i,'e-rfm'],
+ [/maint\w* records|\bcamp\b/i,'x-docs'],[/engineering/i,'e-dwg'],[/ground material|wiring|ring(ing)? ?out|wring|harness pins|\bwire/i,'i-wire'],[/install/i,'i-stc']];
+const AHEADR=[[/\border(ed|ing)?\b/i,'ordering','short'],[/\bschedul/i,'scheduling','contract'],[/engineering|fuel card|maint\w* records|\bcamp\b|flight manual|\brev\s*\d|script|spares|decals|tie-?downs|heli-?tow|toughbook|software|database|expired/i,'prep, paperwork or software','eng']];
+const PARTSR=/on order|parts? ordered|ordering new|waiting on part|awaiting part|part required|\bordered\b|replacement required|missing .*hardware/i;
+function fdStep(t,T,seen=new Set()){
+  const p=t.after&&T.get(t.after);if(p&&!seen.has(p.id)){seen.add(t.id);return fdStep(p,T,seen)}
+  for(const [r,id] of STEPMAP)if(r.test(t.title||'')&&B.steps.some(s=>s.id===id))return id;
+  return '';
+}
+function fdAhead(t){if(t.ahead===false)return null;for(const [r,w,ph] of AHEADR)if(r.test(t.title||''))return {w,ph};return t.ahead===true?{w:'marked in the five-day plan',ph:'short'}:null}
+const fdEv=t=>Array.isArray(t.ev)?t.ev.filter(e=>e&&/^\d{4}-\d{2}-\d{2}$/.test(e.d||'')):[];
+function fdFound(t){const e=fdEv(t).filter(e=>e.k==='found'||e.k==='open').sort((a,b)=>a.d<b.d?-1:1)[0];return e?parseD(e.d):null}
+function fdClosed(t){
+  if(t.st!=='done')return null;
+  if(t.doneAt){const d=new Date(t.doneAt);d.setHours(0,0,0,0);return d}
+  const e=fdEv(t).filter(e=>e.k==='done').sort((a,b)=>a.d<b.d?-1:1)[0];if(e)return parseD(e.d);
+  const pd=fdDay(t.day);if(pd)return pd;   // same order as the five-day plan's Work history: planned day, then a date in the notes
+  const st=parseD(FD.start)||today(),lo=new Date(st);lo.setDate(lo.getDate()-120);let best=null;const hi=new Date(),y0=st.getFullYear();
+  for(const m of String(t.notes||'').matchAll(/(?<![\d\/])(\d{1,2})\/(\d{1,2})(?:\/(\d{2,4}))?(?![\d\/])/g)){let y=m[3]?+m[3]:y0;if(y<100)y+=2000;const d=new Date(y,+m[1]-1,+m[2]);if(!isNaN(d)&&d>=lo&&d<=hi&&(!best||d>best))best=d}
+  return best;
+}
+// a five-day plan day as a date: 0–4 Mon–Fri of its start week, 6/7 that weekend, or a YYYY-MM-DD date; null for unscheduled or Post Acceptance
+function fdDay(d){if(typeof d==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(d))return parseD(d);if(![0,1,2,3,4,6,7].includes(d)||!FD.start)return null;const s=parseD(FD.start);if(d>=6){const f=fdDay(4);const x=new Date(f);x.setDate(f.getDate()+d-5);return x}let n=-1;const x=new Date(s);for(let k=0;k<20;k++){if(isWD(x)){n++;if(n===d)return x}x.setDate(x.getDate()+1)}return null}
+const dDiff=(a,b)=>Math.max(0,Math.round((b-a)/DAY));
+const med=a=>{if(!a.length)return null;const s=a.slice().sort((x,y)=>x-y),m=s.length>>1;return s.length%2?s[m]:Math.round((s[m-1]+s[m])/2)};
+function fdAnalyse(){
+  const T=new Map(FD.tasks.map(t=>[t.id,t])),now=today();
+  const X=FD.tasks.map(t=>{const f=fdFound(t),c=fdClosed(t),done=t.st==='done';return {t,done,step:fdStep(t,T),ah:fdAhead(t),parts:t.stg==='parts'||!!t.eta||PARTSR.test(t.notes||''),f,c,age:f?(done?(c?dDiff(f,c):null):dDiff(f,now)):null}});
+  const by={};X.forEach(x=>{(by[x.step]??=[]).push(x)});
+  const prog=(Array.isArray(FD.prog)?FD.prog:[]).filter(p=>p&&/^\d{4}-\d{2}-\d{2}$/.test(p.d||'')).sort((a,b)=>a.d<b.d?-1:1);
+  const acc=prog.filter(p=>/accept/i.test(p.what||'')&&/^\d{4}-\d{2}-\d{2}$/.test(p.target||''));
+  const slip=acc.length>1?{from:acc[0],to:acc[acc.length-1],days:dDiff(parseD(acc[0].target),parseD(acc[acc.length-1].target)),wd:wdBetween(parseD(acc[0].target),parseD(acc[acc.length-1].target))}:null;
+  return {X,by,prog,slip,closedAges:X.filter(x=>x.done&&x.age!=null).map(x=>x.age),openAges:X.filter(x=>!x.done&&x.age!=null).map(x=>x.age)};
+}
+const N549='N549RQ completion list: ';
+function vLearn(){
+  if(!FD){loadFD();return `<div class="card"><div class="in">${fdErr?esc(fdErr)+' <button class="btn sm" data-act="fdReload">Try again</button>':'Loading the five-day plan…'}</div></div>`}
+  const A=fdAnalyse(),X=A.X,done=X.filter(x=>x.done),ah=X.filter(x=>x.ah),pw=X.filter(x=>x.parts),stop=X.filter(x=>x.t.cat==='stop');
+  const kp=`<div class="lr-k">
+    <div><b>${done.length} / ${X.length}</b><small>completion items closed</small></div>
+    <div><b>${stop.filter(x=>x.done).length} / ${stop.length}</b><small>show stoppers closed</small></div>
+    <div><b>${ah.length}</b><small>could have been done before the aircraft arrived (${ah.filter(x=>x.done).length} closed)</small></div>
+    <div><b>${pw.length}</b><small>waited on parts</small></div>
+    <div><b>${A.closedAges.length?med(A.closedAges)+' days':'—'}</b><small>median from report to close${A.closedAges.length?' ('+A.closedAges.length+' items)':': import dates in the five-day plan'}</small></div>
+    <div><b>${A.openAges.length?Math.max(...A.openAges)+' days':'—'}</b><small>oldest open item since first report</small></div>
+    ${A.slip?`<div class="${A.slip.days>0?'A':''}"><b>${A.slip.days>0?'+':''}${A.slip.days} days</b><small>acceptance moved, ${esc(fmtS(parseD(A.slip.from.target)))} → ${esc(fmtS(parseD(A.slip.to.target)))} (${A.slip.wd} working days)</small></div>`:''}
+  </div>`;
+  // findings per step, in build order
+  const W=wbsNo(),rows=[];
+  B.phases.forEach(ph=>ordered(ph.id).forEach(({s})=>{const xs=A.by[s.id];if(xs&&xs.length)rows.push({s,ph,xs})}));
+  const li=x=>`<li class="${x.done?'dn':''}">${x.done?'✓ ':''}${esc(x.t.title)}${x.ah?' <span class="tag ah">⏱ ahead</span>':''}${x.parts?' <span class="tag late">parts</span>':''}${x.age!=null?` <span class="meta">· ${x.age} days ${x.done?'to close':'open'}</span>`:''}</li>`;
+  const tbl=`<div class="card"><header><h3>Where N549RQ’s completion items fall in this build plan</h3><button class="btn sm ghost" data-act="fdReload">Refresh</button></header>
+   <table class="stack lr-t"><thead><tr><th>Step</th><th>Phase</th><th>Planned</th><th>N549RQ items</th><th>Parts / ahead</th><th>Days to close</th></tr></thead><tbody>${rows.map(({s,ph,xs})=>{const c=xs.filter(x=>x.done).length,ages=xs.filter(x=>x.done&&x.age!=null).map(x=>x.age);
+     return `<tr><td data-l="Step"><button class="x" data-editstep="${esc(s.id)}" style="padding:0;text-align:left">${esc(W[s.id]||'')} ${esc(s.t)}</button><details><summary>${xs.length} item${xs.length===1?'':'s'}</summary><ul>${xs.map(li).join('')}</ul></details></td><td data-l="Phase">${esc(ph.name)}</td><td data-l="Planned">${s.dur} wd${s.est?' <span class="tag est">assumed</span>':''}</td><td data-l="Items"><b>${xs.length}</b> · ${c} closed · ${xs.length-c} open</td><td data-l="Parts / ahead">${xs.filter(x=>x.parts).length} / ${xs.filter(x=>x.ah).length}</td><td data-l="Days to close">${ages.length?'median '+med(ages):'—'}</td></tr>`}).join('')}</tbody></table>
+   ${A.by['']?`<div class="in"><details><summary>${A.by[''].length} item${A.by[''].length===1?'':'s'} not matched to a step</summary><ul style="margin:4px 0 0;padding-left:18px;font-size:13.5px">${A.by[''].map(li).join('')}</ul></details></div>`:''}</div>`;
+  // what to change for the next aircraft
+  const PHN=Object.fromEntries(B.phases.map(p=>[p.id,p.name]));
+  const have=new Set(B.steps.map(s=>s.from).filter(Boolean));
+  const recA=ah.filter(x=>PHN[x.ah.ph]).map(x=>`<li><div><b>Do earlier:</b> ${esc(x.t.title)}<div class="meta">${esc(x.ah.w)} · belongs in ${esc(PHN[x.ah.ph])}${x.done?' · closed on N549RQ':' · still open on N549RQ'}</div></div>${have.has('n549:'+x.t.id)?'<span class="tag ok">Added</span>':`<button class="btn sm" data-fdstep="${esc(x.t.id)}">+ Add as step</button>`}</li>`);
+  const heavy=rows.filter(r=>r.xs.length>=3).sort((a,b)=>b.xs.length-a.xs.length);
+  const recB=heavy.map(({s,xs})=>{const on=String(s.lesson||'').includes(N549);return `<li><div><b>Allow for rework:</b> ${esc(s.t)} had ${xs.length} items on N549RQ (${xs.filter(x=>!x.done).length} still open)<div class="meta">${esc(xs.slice(0,3).map(x=>x.t.title).join('; '))}${xs.length>3?'; …':''}</div></div>${on?'<span class="tag ok">In the lesson</span>':`<button class="btn sm" data-fdlesson="${esc(s.id)}">+ Add to lesson</button>`}</li>`});
+  const recC=[];
+  if(A.slip)recC.push(`<li><div><b>Schedule:</b> customer acceptance moved from ${esc(fmtS(parseD(A.slip.from.target)))} to ${esc(fmtS(parseD(A.slip.to.target)))} (${A.slip.wd} working days). Set a baseline in Setup at contract signature so the next slip shows as variance.</div></li>`);
+  const old=X.filter(x=>!x.done&&x.age!=null).sort((a,b)=>b.age-a.age).slice(0,3);
+  if(old.length)recC.push(`<li><div><b>Oldest open items:</b> ${old.map(x=>`${esc(x.t.title)} (${x.age} days since first report)`).join('; ')}. On the next aircraft, schedule a fix window right after the first ground runs and flights, and review open items weekly.</div></li>`);
+  if(pw.length)recC.push(`<li><div><b>Parts:</b> ${pw.length} items waited on parts. Enter every part with its lead time under Parts &amp; STCs so the order-by dates drive the schedule.</div></li>`);
+  const rec=`<div class="card"><header><h3>Change for the next aircraft</h3><small class="note">Suggestions from N549RQ’s list. Nothing changes until you press a button.</small></header><div class="in"><ul class="lr-rec">${[...recC,...recA,...recB].join('')||'<li>Nothing to suggest yet.</li>'}</ul></div></div>`;
+  const pg=A.prog.length?`<div class="card"><header><h3>Program dates on record</h3></header><table class="stack"><thead><tr><th>Recorded</th><th>Event</th><th>Target</th><th>Source</th></tr></thead><tbody>${A.prog.map(p=>`<tr><td data-l="Recorded">${esc(fmtS(parseD(p.d)))}</td><td data-l="Event">${esc(p.what||'')}</td><td data-l="Target">${/^\d{4}-\d{2}-\d{2}$/.test(p.target||'')?esc(fmtS(parseD(p.target))):'—'}</td><td data-l="Source">${/^https:\/\//.test(p.url||'')?`<a href="${esc(p.url)}" target="_blank" rel="noopener">${esc(p.src||'link')}</a>`:esc(p.src||'')}</td></tr>`).join('')}</tbody></table></div>`:'';
+  return `<p class="note" style="margin:0 0 10px">Read live from the five-day plan for N549RQ (${X.length} items). Dates of first report and program dates come from records imported there (Master list → Import dates). The match from item to build step is by keywords.</p>`+kp+rec+tbl+pg;
+}
+function fdAddStep(id){
+  const x=FD&&FD.tasks.find(t=>t.id===id);if(!x)return;const a=fdAhead(x);if(!a||!B.phases.some(p=>p.id===a.ph))return;
+  if(B.steps.some(s=>s.from==='n549:'+id)){toast('Already added.');return}
+  const t=String(x.title).replace(/\s+/g,' ').trim();
+  mut(()=>{const s={id:uid('s-'),ph:a.ph,t,dur:5,est:true,deps:[],who:'',n:'',lesson:'From N549RQ: this was done during completion and could have been done ahead ('+a.w+').',ms:false,parent:'',from:'n549:'+id};
+    const last=B.steps.reduce((k,y,j)=>y.ph===a.ph?j:k,-1);B.steps.splice(last+1,0,s)},'Step added to '+(B.phases.find(p=>p.id===a.ph)||{}).name+'. Set its duration and predecessors in Work breakdown.');
+}
+function fdAddLesson(sid){
+  const s=B.steps.find(x=>x.id===sid);if(!s||!FD)return;const A=fdAnalyse(),xs=A.by[sid]||[];if(!xs.length)return;
+  const txt=N549+xs.length+' items ('+xs.filter(x=>x.done).length+' closed, '+xs.filter(x=>!x.done).length+' open): '+xs.slice(0,6).map(x=>x.t.title.replace(/\s+/g,' ').slice(0,70)).join('; ')+(xs.length>6?'; …':'')+'.';
+  mut(()=>{s.lesson=(String(s.lesson||'').trim()?String(s.lesson).trim()+'\n':'')+txt},'Added to the step’s lesson learned.');
+}
 function vTeam(){
   const a=cur(),sc=a?schedule(a):null,t0=today();
   const open=B.aircraft.flatMap(x=>{const xs=schedule(x);return B.steps.filter(s=>!s.ms&&!['done','na'].includes(sst(x,s))).map(s=>({a:x,s,who:ownerOf(x,s),d:xs&&stepDates(xs,s.id)}))});
@@ -798,7 +911,10 @@ document.addEventListener('click',e=>{
   if(t.dataset.adddeliv)return editDeliv(null,t.dataset.adddeliv);
   if(t.dataset.adddelivstep){const st=B.steps.find(x=>x.id===t.dataset.adddelivstep);$('dlg').close();return editDeliv(null,st&&st.ph,st&&st.id)}
   if(t.dataset.delivlink){const a=cur(),id=t.dataset.delivlink,ad=a.delivs[id]||{};const v=prompt('Link to the document (for example a Google Drive link)',ad.link||'');if(v==null)return;mut(()=>{(a.delivs[id]=a.delivs[id]||{}).link=v.trim()});return}
+  if(t.dataset.fdstep)return fdAddStep(t.dataset.fdstep);
+  if(t.dataset.fdlesson)return fdAddLesson(t.dataset.fdlesson);
   const act=t.dataset.act;if(!act)return;
+  if(act==='fdReload'){FD=null;render();return}
   if(act==='addShip')return editShip();
   if(act==='addPerson')return editPerson();
   if(act==='addPart')return editPart();

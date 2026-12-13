@@ -84,9 +84,15 @@ button.kpi:focus-visible{outline:3px solid var(--acc);outline-offset:-3px}
 .wh-w{color:var(--mute)}.wh-f{font-size:12px;font-weight:700;color:#b45309}.wh-n{font-size:12.5px;color:var(--mute);margin-top:2px}
 .wh-ah{display:inline-block;font-size:12px;font-weight:700;color:#6d28d9;background:#f3e8ff;border-radius:5px;padding:0 6px;margin-left:2px}
 .wh-open{opacity:.7}.wh-open .wh-d{color:var(--acc)}
-.wh-p{font-size:10px}.wh-p .td-k{grid-template-columns:repeat(6,minmax(0,1fr));border:1px solid #999;border-radius:6px;margin-bottom:6px}.wh-p .td-k>div{padding:4px 6px;border-right:1px solid #999}.wh-p .kl{font-size:9px}.wh-p .kv{font-size:15px}.wh-p .ks{font-size:8.5px}
+.wh-rec{display:inline-block;font-size:12px;font-weight:650;color:#0f5c4a;background:#dcf3ec;border-radius:5px;padding:0 6px;margin-left:2px}
+.wh-src{font-size:12px;color:var(--mute);margin-top:2px}.wh-src a{color:inherit}
+.wh-pg li{grid-template-columns:118px minmax(0,1fr)}
+.ev-l{list-style:none;margin:4px 0 0;padding:0;font-size:13.5px}.ev-l li{display:flex;gap:8px;align-items:baseline;padding:3px 0;border-top:1px solid var(--line)}.ev-l li:first-child{border-top:0}.ev-l b{white-space:nowrap}.ev-l .grow{flex:1}
+.im-t{width:100%;border-collapse:collapse;font-size:13.5px;margin-top:10px}.im-t th,.im-t td{text-align:left;padding:5px 6px;border-top:1px solid var(--line);vertical-align:top}.im-t th{font-size:12px;color:var(--mute)}
+.im-new{color:var(--ok);font-weight:700}.im-dup{color:var(--mute)}.im-bad{color:#b42318;font-weight:700}
+.wh-p{font-size:10px}.wh-p .td-k{grid-template-columns:repeat(var(--n,6),minmax(0,1fr));border:1px solid #999;border-radius:6px;margin-bottom:6px}.wh-p .td-k>div{padding:4px 6px;border-right:1px solid #999}.wh-p .kl{font-size:9px}.wh-p .kv{font-size:15px}.wh-p .ks{font-size:8.5px}
 .wh-p .wh-strip,.wh-p .wh-note{font-size:9.5px;margin-bottom:6px}.wh-p .wh-g{border:0;border-top:1.5px solid #000;border-radius:0;padding:4px 0 0;margin:0 0 8px;break-inside:auto}.wh-p .wh-g h3{font-size:12px}
-.wh-p .wh-g li{grid-template-columns:78px minmax(0,1fr);font-size:10px;padding:2px 0;border-top:.5px solid #ccc;gap:6px}.wh-p .wh-n{font-size:9px}.wh-p .wh-ah{font-size:9px;-webkit-print-color-adjust:exact;print-color-adjust:exact}.wh-p .wh-open{opacity:1;color:#555}.wh-p .wh-f{font-size:9px}.wh-p .wh-d i{font-size:8.5px}.wh-p .wh-d{font-size:10px}
+.wh-p .wh-g li{grid-template-columns:78px minmax(0,1fr);font-size:10px;padding:2px 0;border-top:.5px solid #ccc;gap:6px}.wh-p .wh-n{font-size:9px}.wh-p .wh-ah{font-size:9px;-webkit-print-color-adjust:exact;print-color-adjust:exact}.wh-p .wh-open{opacity:1;color:#555}.wh-p .wh-f{font-size:9px}.wh-p .wh-d i{font-size:8.5px}.wh-p .wh-d{font-size:10px}.wh-p .wh-rec{font-size:9px;-webkit-print-color-adjust:exact;print-color-adjust:exact}.wh-p .wh-src{font-size:8.5px}.wh-p .wh-src a{text-decoration:none}.wh-p .wh-pg li{grid-template-columns:78px minmax(0,1fr)}
 .tag.dt{display:inline-block;margin:0 0 4px 26px;background:#eef2ff;color:#3730a3;font-weight:700}.dcol .ch h3{color:#3730a3}.tag.dt.late{background:#fef2f2;color:#b91c1c}.ocol .ch h3{color:#b91c1c}.col.today{box-shadow:inset 0 3px 0 var(--acc)}.col.today h3{color:var(--acc)}
 .dtf{margin-top:6px}.dtf.hide{display:none}
 .cat{background:var(--card);border:1px solid var(--line);border-top:4px solid var(--cc);border-radius:12px;padding:10px 12px 12px;min-height:84px}
@@ -177,7 +183,7 @@ td.nt{color:var(--mute);font-size:14px;max-width:260px}
 dialog.tdlg{width:min(1500px,calc(100vw - 24px))}
 .td-sub{margin:4px 0 0;color:var(--mute);font-size:15px}
 #tdBody{padding:14px 20px 22px}
-.td-k{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));border:1px solid var(--line);border-radius:12px;background:var(--card);overflow:hidden;margin-bottom:16px}
+.td-k{display:grid;grid-template-columns:repeat(var(--n,6),minmax(0,1fr));border:1px solid var(--line);border-radius:12px;background:var(--card);overflow:hidden;margin-bottom:16px}
 .td-k>div{padding:10px 14px;border-right:1px solid var(--line)}.td-k>div:last-child{border-right:0}
 .td-k .kl{display:block;font-size:13px;font-weight:600;color:var(--mute)}
 .td-k .kv{display:block;font-size:22px;font-weight:650;font-variant-numeric:tabular-nums;white-space:nowrap}
@@ -418,6 +424,7 @@ td .late{color:var(--warn);font-size:13px;font-weight:600;display:block}
       <select id="mCat" aria-label="Filter by category"><option value="">All categories</option><option value="stop">Show stoppers</option><option value="discrep">Discreps</option><option value="install">Install / Test / Verify</option><option value="flight">Flight</option><option value="none">No category</option></select>
       <button class="btn" id="mAdd">Add task</button>
       <button class="btn" id="mHist">Work history</button>
+      <button class="btn ghost" id="mImp">Import dates</button>
       <button class="btn ghost" id="mPrint">Print</button>
       <button class="btn ghost" id="mCopy">Copy for Excel</button>
     </div>
@@ -518,6 +525,15 @@ td .late{color:var(--warn);font-size:13px;font-weight:600;display:block}
   </div>
   <div id="whBody"></div>
 </dialog>
+<dialog id="imDlg" class="pdlg" aria-labelledby="imTitle">
+  <div class="pd-top">
+    <div><h2 id="imTitle">Import dates from records</h2><p class="td-sub">Paste dates found in email or documents: when each item was first reported, still open, or completed. Nothing changes until you press Apply.</p></div>
+    <div class="pd-acts"><button class="btn ghost sm" id="imClose">Close</button></div>
+  </div>
+  <textarea id="imTxt" rows="6" aria-label="Records to import" placeholder='{"tasks":[{"id":"t21","title":"Mark on target does not activate","k":"found","d":"2026-09-11","src":"Email: Shakedown results","url":""}],"program":[]}'></textarea>
+  <div class="bar" style="margin-top:8px"><button class="btn" id="imCheck">Check</button><button class="btn pri" id="imApply" disabled>Apply</button><span class="note" id="imMsg" aria-live="polite"></span></div>
+  <div id="imOut"></div>
+</dialog>
 <dialog id="dlg">
   <form id="ed" method="dialog">
     <h2 id="edH">Edit task</h2>
@@ -548,6 +564,7 @@ td .late{color:var(--warn);font-size:13px;font-weight:600;display:block}
       <div class="fld"><label for="ePn">Part number</label><input type="text" id="ePn" autocomplete="off" spellcheck="false"></div>
     </div>
     <div class="fld"><label for="eN">Notes</label><textarea id="eN" rows="3"></textarea></div>
+    <div class="fld hide" id="eEvF"><label>Dates from records</label><ul class="ev-l" id="eEv"></ul></div>
     <div class="acts">
       <button type="button" class="btn ghost" id="eDel">Delete</button>
       <span style="display:flex;gap:8px"><button type="button" class="btn ghost" id="eCancel">Cancel</button><button type="submit" class="btn pri">Save</button></span>
@@ -1263,16 +1280,28 @@ function noteDate(t){
   for(const m of String(t.notes||'').matchAll(/(?<![\d\/])(\d{1,2})\/(\d{1,2})(?:\/(\d{2,4}))?(?![\d\/])/g)){let y=m[3]?+m[3]:y0;if(y<100)y+=2000;const d=new Date(y,+m[1]-1,+m[2]);if(!isNaN(d)&&d>=lo&&d<=hi&&(!best||d>best))best=d}
   return best;
 }
-// when a finished task was done: recorded when checked off; otherwise its planned day, or a date in its notes
+/* records: dates found in email and documents, imported with Import dates. t.ev=[{k,d,src,url}], S.prog=[{d,what,target,src,url}] */
+const EVK={found:'First reported',open:'Still open',done:'Completed',note:'Note'};
+const evOf=t=>Array.isArray(t.ev)?t.ev.filter(e=>e&&EVK[e.k]&&isDt(e.d)):[];
+const evMin=(t,ks)=>evOf(t).filter(e=>ks.includes(e.k)).sort((a,b)=>a.d<b.d?-1:a.d>b.d?1:0)[0]||null;
+const firstSeen=t=>evMin(t,['found','open']);   // earliest date the item is known to have existed
+const evDone=t=>evMin(t,['done']);
+const daysBetween=(a,b)=>Math.round((new Date(b.getFullYear(),b.getMonth(),b.getDate())-new Date(a.getFullYear(),a.getMonth(),a.getDate()))/864e5);
+const median=a=>{if(!a.length)return null;const s=a.slice().sort((x,y)=>x-y),m=s.length>>1;return s.length%2?s[m]:Math.round((s[m-1]+s[m])/2)};
+const safeUrl=u=>/^https:\/\/[^\s"'<>]+$/.test(String(u||''))?String(u):'';
+const srcLink=(src,url)=>{const u=safeUrl(url);return u?`<a href="${esc(u)}" target="_blank" rel="noopener">${esc(src||'source')}</a>`:esc(src||'')};
+// when a finished task was done: recorded when checked off; then a completion date from records; otherwise its planned day, or a date in its notes
 function whenDone(t){
   if(t.st!=='done')return {d:null,how:'open'};
   if(t.doneAt){const d=new Date(t.doneAt);d.setHours(0,0,0,0);return {d,how:'rec'}}
+  {const e=evDone(t);if(e)return {d:dayDate(e.d),how:'ev'}}
   const k=keyOf(t);if(isDt(k))return {d:dayDate(k),how:'plan'};
   const n=noteDate(t);if(n)return {d:n,how:'note'};
   return {d:null,how:'before'};
 }
 function workHistory(){
-  const T=S.tasks.map(t=>({t,...whenDone(t),sys:sysOf(t),ah:aheadOf(t)})),done=T.filter(x=>x.t.st==='done'),open=T.filter(x=>x.t.st!=='done');
+  const today=new Date();
+  const T=S.tasks.map(t=>{const w=whenDone(t),fs=firstSeen(t),x={t,...w,sys:sysOf(t),ah:aheadOf(t),fs:fs?{...fs,dt:dayDate(fs.d)}:null};if(x.fs){const end=w.d||(t.st==='done'?null:today);x.age=end?Math.max(0,daysBetween(x.fs.dt,end)):null}return x}),done=T.filter(x=>x.t.st==='done'),open=T.filter(x=>x.t.st!=='done');
   const st0=dayDate(0).getTime()-1,tm=x=>x.d?x.d.getTime():x.how==='before'?st0:-1,num=t=>parseInt(String(t.id).replace(/\D/g,''),10)||0;
   const G={};T.forEach(x=>{(G[x.sys]??=[]).push(x)});
   const groups=Object.entries(G).map(([name,xs])=>{
@@ -1284,11 +1313,15 @@ function workHistory(){
   const cnt=(arr,f)=>arr.filter(f).length;
   return {T,done,open,groups,people:ppl.size,assign:asg.n,days,before,start,
     stop:[cnt(done,x=>x.t.cat==='stop'),cnt(T,x=>x.t.cat==='stop')],high:[cnt(done,x=>x.t.pri==='H'),cnt(T,x=>x.t.pri==='H')],
-    parts:cnt(done,x=>x.t.stg==='parts'||!!x.t.eta),aheadDone:done.filter(x=>x.ah),aheadOpen:open.filter(x=>x.ah),systems:groups.filter(g=>g.dn.length).length};
+    parts:cnt(done,x=>x.t.stg==='parts'||!!x.t.eta),aheadDone:done.filter(x=>x.ah),aheadOpen:open.filter(x=>x.ah),systems:groups.filter(g=>g.dn.length).length,
+    aged:{closed:done.filter(x=>x.fs&&x.age!=null).map(x=>x.age),open:open.filter(x=>x.fs).map(x=>x.age),n:T.filter(x=>x.fs).length},
+    prog:(Array.isArray(S.prog)?S.prog:[]).filter(p=>p&&isDt(p.d)).slice().sort((a,b)=>a.d<b.d?-1:a.d>b.d?1:0)};
 }
 const whFmt=d=>d.toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric'});
 const whWhen=(x,start)=>x.how==='open'?'Open':x.how==='before'?'Before '+start.toLocaleDateString('en-US',{month:'short',day:'numeric'}):whFmt(x.d);
-const HOW={rec:'',plan:'planned day',note:'date in notes',before:'',open:''};
+const HOW={rec:'',ev:'from records',plan:'planned day',note:'date in notes',before:'',open:''};
+const ageTxt=x=>x.fs?`Reported ${whFmt(x.fs.dt).replace(/^\w+, /,'')}${x.age!=null?` · ${x.age} day${x.age===1?'':'s'} ${x.t.st==='done'?'to close':'open'}`:''}`:'';
+function progSlip(P){const acc=P.filter(p=>isDt(p.target)&&/accept/i.test(p.what||''));if(acc.length<2)return null;const a=dayDate(acc[0].target),b=dayDate(acc[acc.length-1].target);return {from:acc[0],to:acc[acc.length-1],days:daysBetween(a,b)}}
 function histHTML(){
   const H=workHistory(),st=H.start,pct=H.T.length?Math.round(H.done.length/H.T.length*100):0;
   const k=(l,v,sub)=>`<div><span class="kl">${l}</span><span class="kv">${v}</span>${sub?`<span class="ks">${sub}</span>`:''}</div>`;
@@ -1297,25 +1330,63 @@ function histHTML(){
     k('High priority closed',`${H.high[0]}<small> of ${H.high[1]}</small>`,'')+
     k('Systems worked',H.systems,H.groups.length+' groups in all')+
     k('People',H.people,H.assign+' assignments closed')+
-    k('Could have been done ahead',H.aheadDone.length,(H.done.length?Math.round(H.aheadDone.length/H.done.length*100):0)+'% of closed · '+H.aheadOpen.length+' still open')}</div>`;
+    k('Could have been done ahead',H.aheadDone.length,(H.done.length?Math.round(H.aheadDone.length/H.done.length*100):0)+'% of closed · '+H.aheadOpen.length+' still open')+
+    (H.aged.n?k('Days from report to close',H.aged.closed.length?median(H.aged.closed):'—',(H.aged.closed.length?'median of '+H.aged.closed.length+' closed':'none closed yet')+(H.aged.open.length?' · oldest open '+Math.max(...H.aged.open)+' days':'')):'')}</div>`.replace('class="td-k wh-k"',`class="td-k wh-k" style="--n:${H.aged.n?7:6}"`);
   const dk=Object.keys(H.days).sort();
   const strip=`<p class="wh-strip"><b>Closed by day:</b> ${H.before?`<span>Before ${esc(st.toLocaleDateString('en-US',{month:'short',day:'numeric'}))} <b>${H.before}</b></span>`:''}${dk.map(d=>`<span>${esc(whFmt(dayDate(d)))} <b>${H.days[d]}</b></span>`).join('')}${H.parts?`<span>Closed after waiting on parts <b>${H.parts}</b></span>`:''}</p>`;
   const row=x=>{const t=x.t,f=[t.cat==='stop'?'Show stopper':'',t.pri==='H'?'High':'',x.how==='open'?(STN[t.st]||t.st)+' · '+dayShort(t.day??null):''].filter(Boolean).join(' · ');
-    return `<li class="${x.how==='open'?'wh-open':''}"><span class="wh-d">${esc(whWhen(x,st))}${HOW[x.how]?`<i>${HOW[x.how]}</i>`:''}</span><div><b>${esc(t.title)}</b> <span class="wh-w">— ${esc(t.who||UNASSIGNED)}</span>${f?` <span class="wh-f">${esc(f)}</span>`:''}${x.ah?` <span class="wh-ah" title="Could have been done ahead of time: ${esc(x.ah)}">⏱ Could have been done ahead · ${esc(x.ah)}</span>`:''}${t.notes?`<div class="wh-n">${esc(cut(t.notes,170))}</div>`:''}</div></li>`};
+    return `<li class="${x.how==='open'?'wh-open':''}"><span class="wh-d">${esc(whWhen(x,st))}${HOW[x.how]?`<i>${HOW[x.how]}</i>`:''}</span><div><b>${esc(t.title)}</b> <span class="wh-w">— ${esc(t.who||UNASSIGNED)}</span>${f?` <span class="wh-f">${esc(f)}</span>`:''}${x.ah?` <span class="wh-ah" title="Could have been done ahead of time: ${esc(x.ah)}">⏱ Could have been done ahead · ${esc(x.ah)}</span>`:''}${x.fs?` <span class="wh-rec">${esc(ageTxt(x))}</span>`:''}${t.notes?`<div class="wh-n">${esc(cut(t.notes,170))}</div>`:''}${evOf(t).length?`<div class="wh-src">Records: ${evOf(t).map(e=>`${esc(EVK[e.k])} ${esc(whFmt(dayDate(e.d)).replace(/^\w+, /,''))} (${srcLink(e.src,e.url)})`).join(' · ')}</div>`:''}</div></li>`};
   const grp=g=>{const s0=dayDate(0).getTime()-1,lab=v=>v===s0?'before '+whFmt(dayDate(0)).replace(/^\w+, /,''):whFmt(new Date(v)),rng=g.dn.length?lab(g.first)+(g.last!==g.first?' – '+lab(g.last):''):'';
     return `<section class="wh-g"><h3>${esc(g.name)} <span>${g.dn.length} closed${g.op.length?' · '+g.op.length+' open':''}${rng?' · '+esc(rng):''}</span></h3><ol>${g.dn.map(row).join('')}${g.op.map(row).join('')}</ol></section>`};
-  const note=`<p class="wh-note">Grouped by system, oldest first. A date is when the task was checked off; until checking off was recorded, it is the day the task was planned for (“planned day”) or a date written in its notes (“date in notes”). ⏱ marks work that could have been done ahead of time, picked from the wording (ordering, scheduling, paperwork, software); change any in the task window under “Could be done ahead?”.</p>`;
-  return {H,html:kp+strip+note+H.groups.map(grp).join('')};
+  const note=`<p class="wh-note">Grouped by system, oldest first. A date is when the task was checked off; until checking off was recorded, it is a completion date from imported records (“from records”), the day the task was planned for (“planned day”) or a date written in its notes (“date in notes”). “Reported” is the earliest date the item appears in imported email or documents. ⏱ marks work that could have been done ahead of time, picked from the wording (ordering, scheduling, paperwork, software); change any in the task window under “Could be done ahead?”.</p>`;
+  const sl=progSlip(H.prog);
+  const pg=H.prog.length?`<section class="wh-g wh-pg"><h3>Program dates <span>as recorded${sl?` · acceptance moved ${sl.days>=0?'+':''}${sl.days} days, from ${esc(whFmt(dayDate(sl.from.target)).replace(/^\w+, /,''))} to ${esc(whFmt(dayDate(sl.to.target)).replace(/^\w+, /,''))}`:''}</span></h3><ol>${H.prog.map(p=>`<li><span class="wh-d">${esc(whFmt(dayDate(p.d)))}<i>date of record</i></span><div><b>${esc(p.what||'')}${isDt(p.target)?': '+esc(whFmt(dayDate(p.target))):''}</b><div class="wh-src">${srcLink(p.src,p.url)}</div></div></li>`).join('')}</ol></section>`:'';
+  return {H,html:kp+strip+note+pg+H.groups.map(grp).join('')};
 }
 function histText(){
   const H=workHistory(),st=H.start,L=[];
   L.push(`Work history · ${H.done.length} of ${H.T.length} items closed (${H.T.length?Math.round(H.done.length/H.T.length*100):0}%), ${H.open.length} open`);
   L.push(`Show stoppers closed: ${H.stop[0]} of ${H.stop[1]} · High priority closed: ${H.high[0]} of ${H.high[1]} · Systems worked: ${H.systems} · People: ${H.people} (${H.assign} assignments closed) · Could have been done ahead: ${H.aheadDone.length} closed, ${H.aheadOpen.length} open`);
+  if(H.aged.n)L.push(`Days from report to close: ${H.aged.closed.length?'median '+median(H.aged.closed)+' days ('+H.aged.closed.length+' closed items with a report date)':'none closed yet'}${H.aged.open.length?' · oldest open '+Math.max(...H.aged.open)+' days':''}`);
   L.push('');
-  H.groups.forEach(g=>{L.push(`${g.name} (${g.dn.length} closed${g.op.length?', '+g.op.length+' open':''})`);[...g.dn,...g.op].forEach(x=>L.push(`  ${whWhen(x,st)}${HOW[x.how]?' ('+HOW[x.how]+')':''}: ${x.t.title} — ${x.t.who||UNASSIGNED}${x.how==='open'?' [open, '+dayShort(x.t.day??null)+']':''}${x.ah?' [could have been done ahead: '+x.ah+']':''}`));L.push('')});
+  if(H.prog.length){const sl=progSlip(H.prog);L.push('Program dates'+(sl?` (acceptance moved ${sl.days} days)`:''));H.prog.forEach(p=>L.push(`  ${whFmt(dayDate(p.d))}: ${p.what||''}${isDt(p.target)?': '+whFmt(dayDate(p.target)):''} (${p.src||''})`));L.push('')}
+  H.groups.forEach(g=>{L.push(`${g.name} (${g.dn.length} closed${g.op.length?', '+g.op.length+' open':''})`);[...g.dn,...g.op].forEach(x=>L.push(`  ${whWhen(x,st)}${HOW[x.how]?' ('+HOW[x.how]+')':''}: ${x.t.title} — ${x.t.who||UNASSIGNED}${x.how==='open'?' [open, '+dayShort(x.t.day??null)+']':''}${x.ah?' [could have been done ahead: '+x.ah+']':''}${x.fs?' ['+ageTxt(x)+']':''}`));L.push('')});
   return L.join('\n');
 }
 function openHistory(){const {H,html}=histHTML();$('whSub').textContent=`Everything on the plan, grouped by system, oldest first · ${H.done.length} closed · ${H.open.length} open`;$('whBody').innerHTML=html;$('whDlg').showModal();$('whDlg').scrollTop=0}
+/* import dates from records */
+let imPlan=null;
+const nrm=s=>String(s||'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
+function imMatch(r){
+  const byId=r.id?task(String(r.id)):null,tt=nrm(r.title);
+  if(byId&&(!tt||nrm(byId.title).slice(0,24)===tt.slice(0,24)))return byId;
+  if(tt){const hits=S.tasks.filter(t=>nrm(t.title)===tt);if(hits.length===1)return hits[0];const pre=S.tasks.filter(t=>nrm(t.title).slice(0,24)===tt.slice(0,24));if(pre.length===1)return pre[0]}
+  return null;
+}
+function imCheck(){
+  let J;imPlan=null;$('imApply').disabled=true;
+  try{J=JSON.parse($('imTxt').value)}catch(e){$('imMsg').textContent='That isn’t readable: paste the whole block, starting with { and ending with }.';$('imOut').innerHTML='';return}
+  const rows=[],prog=[];
+  (Array.isArray(J.tasks)?J.tasks:[]).forEach(r=>{
+    const t=imMatch(r),e={k:String(r.k||''),d:String(r.d||''),src:String(r.src||'').slice(0,160),url:safeUrl(r.url)};
+    let res='new';if(!EVK[e.k]||!isDt(e.d))res='bad';else if(!t)res='none';else if(evOf(t).some(x=>x.k===e.k&&x.d===e.d&&x.src===e.src))res='dup';
+    rows.push({r,t,e,res});
+  });
+  (Array.isArray(J.program)?J.program:[]).forEach(p=>{const e={d:String(p.d||''),what:String(p.what||'').slice(0,160),target:isDt(String(p.target||''))?String(p.target):'',src:String(p.src||'').slice(0,160),url:safeUrl(p.url)};
+    const res=!isDt(e.d)||!e.what?'bad':(S.prog||[]).some(x=>x.d===e.d&&x.what===e.what&&x.target===e.target)?'dup':'new';prog.push({e,res})});
+  const R={new:'<span class="im-new">New</span>',dup:'<span class="im-dup">Already there</span>',none:'<span class="im-bad">No matching task</span>',bad:'<span class="im-bad">Unreadable date or kind</span>'};
+  const fd=d=>isDt(d)?whFmt(dayDate(d)):esc(d);
+  $('imOut').innerHTML=(rows.length?`<table class="im-t"><thead><tr><th>Task</th><th>Record</th><th>Date</th><th>Source</th><th></th></tr></thead><tbody>${rows.map(x=>`<tr><td>${esc(x.t?x.t.title:(x.r.title||x.r.id||''))}</td><td>${esc(EVK[x.e.k]||x.e.k)}</td><td>${fd(x.e.d)}</td><td>${srcLink(x.e.src,x.e.url)}</td><td>${R[x.res]}</td></tr>`).join('')}</tbody></table>`:'')+
+    (prog.length?`<table class="im-t"><thead><tr><th>Program date</th><th>Target</th><th>Date of record</th><th>Source</th><th></th></tr></thead><tbody>${prog.map(x=>`<tr><td>${esc(x.e.what)}</td><td>${x.e.target?fd(x.e.target):'—'}</td><td>${fd(x.e.d)}</td><td>${srcLink(x.e.src,x.e.url)}</td><td>${R[x.res]}</td></tr>`).join('')}</tbody></table>`:'');
+  const n=rows.filter(x=>x.res==='new').length+prog.filter(x=>x.res==='new').length;
+  $('imMsg').textContent=n?`${n} new record${n===1?'':'s'} ready. Check them, then press Apply.`:'Nothing new to add.';
+  if(n){imPlan={rows:rows.filter(x=>x.res==='new'),prog:prog.filter(x=>x.res==='new')};$('imApply').disabled=false}
+}
+function imApply(){
+  if(!imPlan)return;const P=imPlan,n=P.rows.length+P.prog.length;imPlan=null;$('imApply').disabled=true;
+  mut(()=>{P.rows.forEach(x=>{const t=task(x.t.id);if(t)(t.ev=Array.isArray(t.ev)?t.ev:[]).push(x.e)});if(P.prog.length)(S.prog=Array.isArray(S.prog)?S.prog:[]).push(...P.prog.map(x=>x.e))},`Added ${n} record${n===1?'':'s'}`);
+  $('imMsg').textContent=`Added ${n} record${n===1?'':'s'}. They show in Work history and in each task’s window.`;
+}
 let printHist=false;
 /* ---------- master ---------- */
 let sortK='day',sortD=1,mRows=[];
@@ -1480,8 +1551,12 @@ function openEd(id,preset={}){
   $('eA').innerHTML='<option value="">Nothing</option>'+S.tasks.filter(o=>o.id!==id).sort((a,b)=>a.title.localeCompare(b.title)).map(o=>`<option value="${esc(o.id)}">${esc((hasRef(o)?o.ref+' ':'')+o.title).slice(0,90)}</option>`).join('');
   $('eT').value=t.title;$('eW').value='';edSel=owners(t).filter(o=>o!==UNASSIGNED);$('eMsg').textContent='';$('eTeam').classList.add('hide');$('eTeamBtn').setAttribute('aria-expanded','false');$('eTeamBtn').textContent='Edit team';renderPick();{const k=keyOf(t);$('eD').value=[...$('eD').options].some(o=>o.value===k)?k:isDt(k)?'d':'u'}dtVis();$('eP').value=t.pri;$('eS').value=t.st;$('eN').value=t.notes||'';$('eG').value=t.stg||'';$('eA').value=t.after||'';$('eC').value=t.cat||'';edRk={c:t.cat&&t.st!=='done'&&t.id?boxPos(t.cat,t)||'':'',p:t.day===LATER&&t.st!=='done'&&t.id?boxPos('post',t)||'':''};$('eR').value=edRk.c;$('eRP').value=edRk.p;rkVis();$('eSh').value=t.short||'';$('eAh').value=t.ahead===true?'y':t.ahead===false?'n':'';$('eAh').options[0].text='Automatic ('+(aheadAuto(t)?'yes':'no')+')';$('eSh').placeholder=shortName({title:t.title||''});$('eEta').value=t.eta||'';$('ePn').value=t.pn||'';etaVis();
   $('eDel').classList.toggle('hide',!id);
+  edEv=evOf(t).slice();evVis();
   $('dlg').showModal();$('eT').focus();
 }
+let edEv=[];
+function evVis(){$('eEvF').classList.toggle('hide',!edEv.length);$('eEv').innerHTML=edEv.map((e,i)=>`<li><b>${esc(EVK[e.k])} ${esc(whFmt(dayDate(e.d)))}</b><span class="grow">${srcLink(e.src,e.url)}</span><button type="button" class="x" data-evrm="${i}" aria-label="Remove this record">Remove</button></li>`).join('')}
+$('eEv').addEventListener('click',e=>{const b=e.target.closest('[data-evrm]');if(!b)return;e.preventDefault();edEv.splice(+b.dataset.evrm,1);evVis()});
 let edRk={c:'',p:''};
 function rkVis(){const c=!!$('eC').value,p=$('eD').value===String(LATER);$('eRCF').classList.toggle('hide',!c);$('eRPF').classList.toggle('hide',!p);$('eRF').classList.toggle('hide',!c&&!p)}
 function dtVis(){const on=$('eD').value==='d';$('eDt').classList.toggle('hide',!on);$('eDt').required=on}
@@ -1496,7 +1571,7 @@ function saveRanks(t,oldCat,oldDay,rc,rp){
 }
 $('ed').addEventListener('submit',e=>{
   e.preventDefault();const title=$('eT').value.trim();if(!title){$('eT').focus();return}
-  const v={ahead:$('eAh').value==='y'?true:$('eAh').value==='n'?false:undefined,cat:$('eC').value,short:$('eSh').value.trim(),eta:$('eEta').value,pn:$('ePn').value.trim(),stg:$('eG').value,after:$('eA').value,title,who:(addPick(),edSel.join(', ')),day:$('eD').value==='d'?dateToDay($('eDt').value):dropDay($('eD').value),pri:$('eP').value,st:$('eS').value,notes:$('eN').value.trim()};
+  const v={ahead:$('eAh').value==='y'?true:$('eAh').value==='n'?false:undefined,cat:$('eC').value,short:$('eSh').value.trim(),eta:$('eEta').value,pn:$('ePn').value.trim(),stg:$('eG').value,after:$('eA').value,title,who:(addPick(),edSel.join(', ')),day:$('eD').value==='d'?dateToDay($('eDt').value):dropDay($('eD').value),pri:$('eP').value,st:$('eS').value,notes:$('eN').value.trim(),ev:edEv.length?edEv.slice():undefined};
   const rc=$('eR').value,rp=$('eRP').value;
   $('dlg').close();
   if(edId)mut(()=>{const t=task(edId),oc=t.cat||'',od=t.day??null;if(v.day!==(t.day??null)){v.pin=true;delete t.ord}if(v.after!==(t.after||'')){v.noLink=!v.after;v.autoLink=false}Object.assign(t,v);saveRanks(t,oc,od,rc,rp)});else mut(()=>{const t={id:newId(),...v};S.tasks.push(t);saveRanks(t,'',null,rc,rp)},'Task added');
@@ -1514,7 +1589,7 @@ $('eCancel').onclick=()=>$('dlg').close();
 $('eDel').onclick=()=>{const id=edId;$('dlg').close();mut(()=>{S.tasks=S.tasks.filter(t=>t.id!==id)},'Task deleted')};
 
 /* ---------- app updates (website only) ---------- */
-const APP_VER='2026-12-13.1';
+const APP_VER='2026-12-13.2';
 async function verCheck(){
   if(window.claude||location.protocol==='file:')return;
   try{const r=await fetch(location.pathname,{cache:'no-store'});if(!r.ok)return;const m=(await r.text()).match(/const APP_VER='([^']+)'/);
@@ -1585,7 +1660,7 @@ $('mAdd').onclick=()=>openEd(null,{who:$('mWho').value&&$('mWho').value!==UNASSI
 $('bSpread').onclick=()=>{let n=0;mut(()=>{n=plan()});const pinned=S.tasks.filter(t=>t.pin&&t.st!=='done').length;toast(`Planned ${n} tasks`+(pinned?`; ${pinned} you placed by hand stayed put`:''))};
 ['mQ','mWho','mDay','mSt','mStg','mCat'].forEach(id=>$(id).addEventListener(id==='mQ'?'input':'change',renderMaster));
 $('mPrint').onclick=()=>$('printBtn').click();
-$('mHist').onclick=openHistory;$('whClose').onclick=()=>$('whDlg').close();
+$('mHist').onclick=openHistory;$('mImp').onclick=()=>{$('imMsg').textContent='';$('imOut').innerHTML='';$('imApply').disabled=true;imPlan=null;$('imDlg').showModal()};$('imClose').onclick=()=>$('imDlg').close();$('imCheck').onclick=imCheck;$('imApply').onclick=imApply;$('whClose').onclick=()=>$('whDlg').close();
 $('whPrint').onclick=()=>{printHist=true;doPrint(false)};
 $('whCopy').onclick=()=>copyText(histText());
 $('mCopy').onclick=()=>{const rows=[['Ref','Task','Assigned to','Day','Date','Priority','Status','Stage','Parts due','Part number','Notes'],...S.tasks.slice().sort((a,b)=>dCmp(a,b)||(a.who||'').localeCompare(b.who||'')).map(t=>[t.ref||'',t.title,t.who||UNASSIGNED,dayName(t.day),t.day==null||t.day===LATER?'':dayDate(t.day).toLocaleDateString('en-US'),PRN[t.pri],STN[t.st],t.st==='done'?'':STG[stage(t)],t.eta?etaD(t).toLocaleDateString('en-US'):'',t.pn||'',t.notes||''])];copyText(rows.map(r=>r.map(c=>String(c).replace(/[\t\n\r]+/g,' ')).join('\t')).join('\n'))};
