@@ -689,10 +689,7 @@ function fdAnalyse(){
   const T=new Map(FD.tasks.map(t=>[t.id,t])),now=today();
   const X=FD.tasks.map(t=>{const f=fdFound(t),c=fdClosed(t),done=t.st==='done';return {t,done,step:fdStep(t,T),ah:fdAhead(t),parts:t.stg==='parts'||!!t.eta||PARTSR.test(t.notes||''),f,c,age:f?(done?(c?dDiff(f,c):null):dDiff(f,now)):null}});
   const by={};X.forEach(x=>{(by[x.step]??=[]).push(x)});
-  const prog=(Array.isArray(FD.prog)?FD.prog:[]).filter(p=>p&&/^\d{4}-\d{2}-\d{2}$/.test(p.d||'')).sort((a,b)=>a.d<b.d?-1:1);
-  const acc=prog.filter(p=>/accept/i.test(p.what||'')&&/^\d{4}-\d{2}-\d{2}$/.test(p.target||''));
-  const slip=acc.length>1?{from:acc[0],to:acc[acc.length-1],days:dDiff(parseD(acc[0].target),parseD(acc[acc.length-1].target)),wd:wdBetween(parseD(acc[0].target),parseD(acc[acc.length-1].target))}:null;
-  return {X,by,prog,slip,closedAges:X.filter(x=>x.done&&x.age!=null).map(x=>x.age),openAges:X.filter(x=>!x.done&&x.age!=null).map(x=>x.age)};
+  return {X,by,closedAges:X.filter(x=>x.done&&x.age!=null).map(x=>x.age),openAges:X.filter(x=>!x.done&&x.age!=null).map(x=>x.age)};
 }
 const N549='N549RQ completion list: ';
 function vLearn(){
@@ -705,7 +702,6 @@ function vLearn(){
     <div><b>${pw.length}</b><small>waited on parts</small></div>
     <div><b>${A.closedAges.length?med(A.closedAges)+' days':'—'}</b><small>median from report to close${A.closedAges.length?' ('+A.closedAges.length+' items)':': import dates in the five-day plan'}</small></div>
     <div><b>${A.openAges.length?Math.max(...A.openAges)+' days':'—'}</b><small>oldest open item since first report</small></div>
-    ${A.slip?`<div class="${A.slip.days>0?'A':''}"><b>${A.slip.days>0?'+':''}${A.slip.days} days</b><small>acceptance moved, ${esc(fmtS(parseD(A.slip.from.target)))} → ${esc(fmtS(parseD(A.slip.to.target)))} (${A.slip.wd} working days)</small></div>`:''}
   </div>`;
   // findings per step, in build order
   const W=wbsNo(),rows=[];
@@ -722,13 +718,11 @@ function vLearn(){
   const heavy=rows.filter(r=>r.xs.length>=3).sort((a,b)=>b.xs.length-a.xs.length);
   const recB=heavy.map(({s,xs})=>{const on=String(s.lesson||'').includes(N549);return `<li><div><b>Allow for rework:</b> ${esc(s.t)} had ${xs.length} items on N549RQ (${xs.filter(x=>!x.done).length} still open)<div class="meta">${esc(xs.slice(0,3).map(x=>x.t.title).join('; '))}${xs.length>3?'; …':''}</div></div>${on?'<span class="tag ok">In the lesson</span>':`<button class="btn sm" data-fdlesson="${esc(s.id)}">+ Add to lesson</button>`}</li>`});
   const recC=[];
-  if(A.slip)recC.push(`<li><div><b>Schedule:</b> customer acceptance moved from ${esc(fmtS(parseD(A.slip.from.target)))} to ${esc(fmtS(parseD(A.slip.to.target)))} (${A.slip.wd} working days). Set a baseline in Setup at contract signature so the next slip shows as variance.</div></li>`);
   const old=X.filter(x=>!x.done&&x.age!=null).sort((a,b)=>b.age-a.age).slice(0,3);
   if(old.length)recC.push(`<li><div><b>Oldest open items:</b> ${old.map(x=>`${esc(x.t.title)} (${x.age} days since first report)`).join('; ')}. On the next aircraft, schedule a fix window right after the first ground runs and flights, and review open items weekly.</div></li>`);
   if(pw.length)recC.push(`<li><div><b>Parts:</b> ${pw.length} items waited on parts. Enter every part with its lead time under Parts &amp; STCs so the order-by dates drive the schedule.</div></li>`);
   const rec=`<div class="card"><header><h3>Change for the next aircraft</h3><small class="note">Suggestions from N549RQ’s list. Nothing changes until you press a button.</small></header><div class="in"><ul class="lr-rec">${[...recC,...recA,...recB].join('')||'<li>Nothing to suggest yet.</li>'}</ul></div></div>`;
-  const pg=A.prog.length?`<div class="card"><header><h3>Program dates on record</h3></header><table class="stack"><thead><tr><th>Recorded</th><th>Event</th><th>Target</th><th>Source</th></tr></thead><tbody>${A.prog.map(p=>`<tr><td data-l="Recorded">${esc(fmtS(parseD(p.d)))}</td><td data-l="Event">${esc(p.what||'')}</td><td data-l="Target">${/^\d{4}-\d{2}-\d{2}$/.test(p.target||'')?esc(fmtS(parseD(p.target))):'—'}</td><td data-l="Source">${/^https:\/\//.test(p.url||'')?`<a href="${esc(p.url)}" target="_blank" rel="noopener">${esc(p.src||'link')}</a>`:esc(p.src||'')}</td></tr>`).join('')}</tbody></table></div>`:'';
-  return `<p class="note" style="margin:0 0 10px">Read live from the five-day plan for N549RQ (${X.length} items). Dates of first report and program dates come from records imported there (Master list → Import dates). The match from item to build step is by keywords.</p>`+kp+rec+tbl+pg;
+  return `<p class="note" style="margin:0 0 10px">Read live from the five-day plan for N549RQ (${X.length} items). Dates of first report come from records imported there (Master list → Import dates). The match from item to build step is by keywords.</p>`+kp+rec+tbl;
 }
 function fdAddStep(id){
   const x=FD&&FD.tasks.find(t=>t.id===id);if(!x)return;const a=fdAhead(x);if(!a||!B.phases.some(p=>p.id===a.ph))return;
