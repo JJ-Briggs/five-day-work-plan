@@ -661,7 +661,7 @@ const STEPMAP=[
  [/wash|clean|detail/i,'p-detail'],[/seat|harness|overhead cover/i,'g-conf'],
  [/spares|heli-?tow/i,'s-spares'],[/tie-?down/i,'s-tiedown'],[/fuel adapter/i,'s-fuel'],[/fuel card/i,'c-budget'],
  [/maint\w* computer|toughbook|software/i,'s-mxpc'],[/\basb\b/i,'s-asb'],[/flight manual|\brev\s*\d/i,'e-rfm'],
- [/maint\w* records|\bcamp\b/i,'x-docs'],[/engineering/i,'e-dwg'],[/ground material|wiring|ring(ing)? ?out|wring|harness pins|\bwire/i,'i-wire'],[/install/i,'i-stc']];
+ [/\bcamp\b/i,'g-camp'],[/maint\w* records|\bcamp\b/i,'x-docs'],[/engineering/i,'e-dwg'],[/ground material|wiring|ring(ing)? ?out|wring|harness pins|\bwire/i,'i-wire'],[/install/i,'i-stc']];
 const AHEADR=[[/\border(ed|ing)?\b/i,'ordering','short'],[/\bschedul/i,'scheduling','contract'],[/engineering|fuel card|maint\w* records|\bcamp\b|flight manual|\brev\s*\d|script|spares|decals|tie-?downs|heli-?tow|toughbook|software|database|expired/i,'prep, paperwork or software','eng']];
 const PARTSR=/on order|parts? ordered|ordering new|waiting on part|awaiting part|part required|\bordered\b|replacement required|missing .*hardware/i;
 function fdStep(t,T,seen=new Set()){
