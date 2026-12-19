@@ -257,7 +257,7 @@ dialog{border:0;border-radius:12px;padding:0;width:min(640px,calc(100vw - 24px))
 .pa-h{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;border-bottom:1.5px solid #000;padding-bottom:4px;margin-bottom:8px}.pa-h p{margin:2px 0 0;color:#444}.pa-k{font-weight:700;font-size:12px;text-align:right;white-space:nowrap}
 .pa-r{flex:none;min-width:14px;font-weight:800;text-align:right}.pa-un{margin:6px 0 0;color:#333}.pa-sep{font-size:13px;margin:12px 0 4px;padding-top:6px;border-top:1.5px solid #000}
 .pa-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
-.pc{--cc:#6b7280;background:color-mix(in srgb,var(--cc) 9%,#fff);border:1px solid color-mix(in srgb,var(--cc) 45%,#fff);border-top:4px solid var(--cc);border-radius:4px;padding:3px 5px 4px;-webkit-print-color-adjust:exact;print-color-adjust:exact}.pc-stop{--cc:#c62828}.pc-discrep{--cc:#d97706}.pc-install{--cc:#2f6fdb}.pc-post{--cc:#6b7280}
+.pc{--cc:#6b7280;background:color-mix(in srgb,var(--cc) 9%,#fff);border:1px solid color-mix(in srgb,var(--cc) 45%,#fff);border-top:4px solid var(--cc);border-radius:4px;padding:3px 5px 4px;-webkit-print-color-adjust:exact;print-color-adjust:exact}.pc-stop{--cc:#c62828}.pc-discrep{--cc:#d97706}.pc-install{--cc:#2f6fdb}.pc-post{--cc:#6b7280}.pc-flight{--cc:#0f766e}.pc-none{--cc:#6b7280}.pa-dsec{margin:0 0 10px;break-inside:auto}.pa-dsec .pa-t{padding:3px 0}.pa-dsec .pa-r{min-width:18px}.pa-dsec .pa-s{margin-top:6px}.pa-dsec h2{break-after:avoid}
 #printArea .pc h2{color:var(--cc);border-bottom-color:color-mix(in srgb,var(--cc) 50%,#fff)}#printArea .pc .pa-r{color:var(--cc)}.pc .pa-t{border-bottom-color:color-mix(in srgb,var(--cc) 22%,#fff)}.pa-side{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
 .pa-t{display:flex;gap:4px;padding:2px 0;border-bottom:.5px solid #ddd;break-inside:avoid}.pa-b{font-size:12px;line-height:1.1}.pa-w{color:#333}.pa-f{color:#555;font-style:italic}.pa-n{color:#444;font-size:10px}
 .pa-t.done b,.pa-tbl tr.done b{text-decoration:line-through;font-weight:500}.pa-e{color:#777;margin:2px 0}.pa-s{font-size:10px;font-weight:700;color:#555;margin:4px 0 1px;text-transform:uppercase;letter-spacing:.03em}
@@ -357,6 +357,7 @@ td .late{color:var(--warn);font-size:13px;font-weight:600;display:block}
       <button class="btn ghost sm hide" id="backBtn" title="Back to the Board">&larr; Back</button>
       <button class="btn ghost sm" id="todayBtn" title="The plan at the start of the day next to the plan now">Today’s progress</button>
       <button class="btn ghost sm" id="printBtn">Print</button>
+      <button class="btn ghost sm" id="discBtn" title="Every completion item as a list, grouped by subject">Print discreps</button>
       <button class="btn ghost sm" id="undoBtn" disabled>Undo</button>
       <a class="rsg" href="builds.html" aria-label="RSG"><img src="rsg-logo.png" alt="RSG" width="131" height="36"></a>
     </div>
@@ -492,6 +493,13 @@ td .late{color:var(--warn);font-size:13px;font-weight:600;display:block}
   </fieldset>
   <p class="note" style="margin:0">Fits on one sheet of letter paper. Landscape prints sideways on the sheet, so leave Orientation on Portrait in the print options. Choose a layout:</p>
   <div class="bar" style="margin:0"><button class="btn pri" value="p">Portrait</button><button class="btn pri" value="l">Landscape</button><button class="btn ghost" value="">Cancel</button></div>
+</form></dialog>
+<dialog id="discDlg" style="width:min(420px,calc(100vw - 24px))"><form method="dialog">
+  <h3 style="margin:0">Print discreps</h3>
+  <p class="note" style="margin:0">Every completion item as a list, grouped by subject: Show stoppers, Discreps, Install / Test / Verify, Flights and Post Acceptance, each in priority order. Prints full size over as many pages as needed.</p>
+  <label class="chk"><input type="checkbox" id="discNotes" checked> Include notes</label>
+  <label class="chk"><input type="checkbox" id="discDone"> Include closed items</label>
+  <div class="bar" style="margin:0"><button class="btn pri" value="p">Print</button><button class="btn ghost" value="">Cancel</button></div>
 </form></dialog>
 <dialog id="pDlg" class="pdlg" aria-labelledby="pdName">
   <div class="pd-top">
@@ -1583,7 +1591,7 @@ $('eCancel').onclick=()=>$('dlg').close();
 $('eDel').onclick=()=>{const id=edId;$('dlg').close();mut(()=>{S.tasks=S.tasks.filter(t=>t.id!==id)},'Task deleted')};
 
 /* ---------- app updates (website only) ---------- */
-const APP_VER='2026-12-19.1';
+const APP_VER='2026-12-19.2';
 async function verCheck(){
   if(window.claude||location.protocol==='file:')return;
   try{const r=await fetch(location.pathname,{cache:'no-store'});if(!r.ok)return;const m=(await r.text()).match(/const APP_VER='([^']+)'/);
@@ -1843,9 +1851,32 @@ function printMaster(land){
   return pHead('Master list',`${rows.length} of ${S.tasks.length} tasks · ${fl.length?fl.join(' · '):'no filters'} · printed ${new Date().toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric'})}`)+
     `<table class="pa-tbl pa-mst"><colgroup><col style="width:3%"><col style="width:27%"><col style="width:12%"><col style="width:10%"><col style="width:8%"><col style="width:13%"><col style="width:9%"><col style="width:18%"></colgroup><thead><tr><th></th><th>Task</th><th>Assigned to</th><th>Day</th><th>Priority</th><th>Status</th><th>Category</th><th>Notes</th></tr></thead><tbody>${rows.map(t=>`<tr class="${t.st}"><td class="pa-b">${pBox(t)}</td><td><b>${esc(t.title)}</b></td><td>${esc(t.who||UNASSIGNED)}</td><td>${esc(dayCell(t))}</td><td>${esc(PRN[t.pri]||t.pri)}</td><td>${esc(STN[t.st]||t.st)}${stg(t)?'<br><i>'+esc(stg(t))+'</i>':''}</td><td>${esc(CAT[t.cat]||'')}</td><td class="pa-n">${esc(cut(t.notes,land?220:160))}</td></tr>`).join('')||'<tr><td colspan="8" class="pa-e">No tasks match.</td></tr>'}</tbody></table>`;
 }
+/* every completion item as a list, grouped by subject, each subject in its priority order */
+let printDisc=false;
+function printDiscList(){
+  const withDone=$('discDone').checked,notes=$('discNotes').checked;
+  const SUBJ=[['stop',CAT.stop],['discrep',CAT.discrep],['install',CAT.install],['flight','Flights'],['post','Post Acceptance'],['none','No category']];
+  const subj=t=>t.day===LATER?'post':CAT[t.cat]?t.cat:'none';
+  const ord=k=>['stop','discrep','install','post'].includes(k)?rkCmp(k):(a,b)=>dCmp(a,b)||seqCmp(a,b);
+  const doneAt=t=>t.doneAt?new Date(t.doneAt).toLocaleDateString('en-US',{month:'short',day:'numeric'}):'';
+  const line=(t,n,k)=>{
+    const g=t.st==='done'?'':stage(t);
+    const f=t.st==='done'?[doneAt(t)?'Closed '+doneAt(t):'Closed']:[k==='post'?CAT[t.cat]||'':pDay(t),t.pri==='H'?'High':'',t.st==='doing'||t.st==='blocked'?STN[t.st]:'',g&&g!=='ready'&&!(k==='post'&&g==='after')?(g==='parts'?partsTxt(t)+(t.pn?' · P/N '+t.pn:''):STG[g]):''];
+    const fl=f.filter(Boolean).join(' · ');
+    return `<div class="pa-t ${t.st}"><span class="pa-r">${n}</span><span class="pa-b">${pBox(t)}</span><div><b>${esc(t.title)}</b> <span class="pa-w">— ${esc(t.who||UNASSIGNED)}</span>${fl?' <span class="pa-f">'+esc(fl)+'</span>':''}${notes&&t.notes?'<div class="pa-n">'+esc(t.notes)+'</div>':''}</div></div>`;
+  };
+  const open=S.tasks.filter(t=>t.st!=='done'),cnt=k=>open.filter(t=>subj(t)===k).length;
+  const secs=SUBJ.map(([k,name])=>{
+    const all=S.tasks.filter(t=>subj(t)===k),op=all.filter(t=>t.st!=='done').sort(ord(k)),cl=withDone?all.filter(t=>t.st==='done').sort((a,b)=>String(b.doneAt||'').localeCompare(String(a.doneAt||''))||seqCmp(a,b)):[];
+    if(!op.length&&!cl.length&&(k==='none'||k==='flight'))return '';
+    return `<section class="pc pc-${k} pa-dsec"><h2>${esc(name)} <span>${op.length} open${withDone?' · '+(all.length-op.length)+' closed':''}</span></h2>${op.map((t,i)=>line(t,i+1,k)).join('')||'<p class="pa-e">Nothing open</p>'}${cl.length?'<div class="pa-s">Closed</div>'+cl.map((t,i)=>line(t,i+1,k)).join(''):''}</section>`;
+  }).join('');
+  const sub=[open.length+' open of '+S.tasks.length,...SUBJ.filter(([k])=>cnt(k)).map(([k,n])=>cnt(k)+' '+n.toLowerCase()),'printed '+new Date().toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric'})].join(' · ');
+  return pHead('Discreps by subject',sub)+secs;
+}
 function preparePrint(land){
   const v=view(),a=$('printArea');
-  a.innerHTML=`<div id="paRot"><div id="paFit">${printHist?pHead('Work history',`${workHistory().done.length} of ${S.tasks.length} items closed · printed ${new Date().toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric'})}`)+'<div class="wh-p">'+histHTML().html+'</div>':printParts?printPartsList():printWho!=null?printPerson():v==='daily'?printDaily(land):v==='master'?printMaster(land):printBoardSel(land)}</div></div>`;
+  a.innerHTML=`<div id="paRot"><div id="paFit">${printDisc?printDiscList():printHist?pHead('Work history',`${workHistory().done.length} of ${S.tasks.length} items closed · printed ${new Date().toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric'})}`)+'<div class="wh-p">'+histHTML().html+'</div>':printParts?printPartsList():printWho!=null?printPerson():v==='daily'?printDaily(land):v==='master'?printMaster(land):printBoardSel(land)}</div></div>`;
   // Always print on a portrait sheet: Safari on iPhone and iPad ignores @page orientation, so asking for a
   // landscape sheet isn't reliable. Landscape instead turns the layout sideways on that portrait sheet.
   // The short side uses A4 width (8.27in) so a sheet fits on both Letter and A4.
@@ -1855,7 +1886,7 @@ function preparePrint(land){
   a.style.cssText='display:block;position:absolute;left:-30000px;top:0';
   const hAt=z=>{f.style.cssText=`width:${W/z}px;zoom:1`;return f.scrollHeight};
   let lo=0.2,hi=1;
-  const flow=printHist||(v==='master'&&!land&&!printParts&&printWho==null);
+  const flow=printDisc||printHist||(v==='master'&&!land&&!printParts&&printWho==null);
   if(flow||hAt(1)<=H)lo=1;else for(let i=0;i<12;i++){const m=(lo+hi)/2;if(hAt(m)*m<=H)lo=m;else hi=m}
   if(lo<1)lo*=0.97;
   f.style.cssText=`width:${W/lo}px;zoom:${lo}`;
@@ -1867,7 +1898,9 @@ function doPrint(land){preparePrint(land);setTimeout(()=>{window.print()},60)}
 $('printBtn').onclick=()=>{const v=view();$('prWhatF').classList.toggle('hide',v!=='board');$('prHint').textContent=v==='daily'?'Prints '+fmtL(dSel)+' for everyone on this day.':v==='master'?'Prints the Master list with your current search and filters. Portrait prints full size over as many pages as needed; landscape fits it all on one sheet.':'Prints the Board'+(bWho?' for '+bWho:'')+'.';$('prDlg').showModal()};
 $('prDlg').addEventListener('close',()=>{const r=$('prDlg').returnValue;$('prDlg').returnValue='';const w=document.querySelector('input[name=prWhat]:checked');if(w)printWhat=w.value;if(r==='p'||r==='l')setTimeout(()=>doPrint(r==='l'),80)});
 window.addEventListener('beforeprint',()=>{if(!printReady)preparePrint(view()==='board'||view()==='import')});
-window.addEventListener('afterprint',()=>{printReady=false;printWho=null;printParts=false;printHist=false});
+window.addEventListener('afterprint',()=>{printReady=false;printWho=null;printParts=false;printHist=false;printDisc=false});
+$('discBtn').onclick=()=>$('discDlg').showModal();
+$('discDlg').addEventListener('close',()=>{const r=$('discDlg').returnValue;$('discDlg').returnValue='';if(r==='p'){printDisc=true;setTimeout(()=>doPrint(false),80)}});
 
 let lastDay=new Date().toDateString();setInterval(()=>{const d=new Date().toDateString();if(d!==lastDay){lastDay=d;render()}},60000);
 render();
