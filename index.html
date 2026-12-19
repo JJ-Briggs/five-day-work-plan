@@ -358,6 +358,7 @@ td .late{color:var(--warn);font-size:13px;font-weight:600;display:block}
       <button class="btn ghost sm" id="todayBtn" title="The plan at the start of the day next to the plan now">Today’s progress</button>
       <button class="btn ghost sm" id="printBtn">Print</button>
       <button class="btn ghost sm" id="discBtn" title="Every completion item as a list, grouped by subject">Print discreps</button>
+      <button class="btn ghost sm" id="dmBtn" title="The same list as text to paste into an email">Email discreps</button>
       <button class="btn ghost sm" id="undoBtn" disabled>Undo</button>
       <a class="rsg" href="builds.html" aria-label="RSG"><img src="rsg-logo.png" alt="RSG" width="131" height="36"></a>
     </div>
@@ -500,6 +501,13 @@ td .late{color:var(--warn);font-size:13px;font-weight:600;display:block}
   <label class="chk"><input type="checkbox" id="discNotes" checked> Include notes</label>
   <label class="chk"><input type="checkbox" id="discDone"> Include closed items</label>
   <div class="bar" style="margin:0"><button class="btn pri" value="p">Print</button><button class="btn ghost" value="">Cancel</button></div>
+</form></dialog>
+<dialog id="dmDlg" style="width:min(760px,calc(100vw - 24px))"><form method="dialog" id="dmForm">
+  <h3 style="margin:0">Email discreps</h3>
+  <p class="note" style="margin:0">The same list as Print discreps, as text. Copy it and paste it into your email.</p>
+  <div class="bar" style="margin:0;flex-wrap:wrap"><label class="chk"><input type="checkbox" id="dmNotes" checked> Include notes</label><label class="chk"><input type="checkbox" id="dmDone"> Include closed items</label></div>
+  <textarea id="dmTxt" readonly rows="16" style="width:100%;font:12px/1.4 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;white-space:pre;overflow:auto"></textarea>
+  <div class="bar" style="margin:0"><button type="button" class="btn pri" id="dmCopy">Copy text</button><button type="button" class="btn ghost" id="dmClose">Close</button></div>
 </form></dialog>
 <dialog id="pDlg" class="pdlg" aria-labelledby="pdName">
   <div class="pd-top">
@@ -1591,7 +1599,7 @@ $('eCancel').onclick=()=>$('dlg').close();
 $('eDel').onclick=()=>{const id=edId;$('dlg').close();mut(()=>{S.tasks=S.tasks.filter(t=>t.id!==id)},'Task deleted')};
 
 /* ---------- app updates (website only) ---------- */
-const APP_VER='2026-12-19.2';
+const APP_VER='2026-12-19.3';
 async function verCheck(){
   if(window.claude||location.protocol==='file:')return;
   try{const r=await fetch(location.pathname,{cache:'no-store'});if(!r.ok)return;const m=(await r.text()).match(/const APP_VER='([^']+)'/);
@@ -1851,28 +1859,40 @@ function printMaster(land){
   return pHead('Master list',`${rows.length} of ${S.tasks.length} tasks · ${fl.length?fl.join(' · '):'no filters'} · printed ${new Date().toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric'})}`)+
     `<table class="pa-tbl pa-mst"><colgroup><col style="width:3%"><col style="width:27%"><col style="width:12%"><col style="width:10%"><col style="width:8%"><col style="width:13%"><col style="width:9%"><col style="width:18%"></colgroup><thead><tr><th></th><th>Task</th><th>Assigned to</th><th>Day</th><th>Priority</th><th>Status</th><th>Category</th><th>Notes</th></tr></thead><tbody>${rows.map(t=>`<tr class="${t.st}"><td class="pa-b">${pBox(t)}</td><td><b>${esc(t.title)}</b></td><td>${esc(t.who||UNASSIGNED)}</td><td>${esc(dayCell(t))}</td><td>${esc(PRN[t.pri]||t.pri)}</td><td>${esc(STN[t.st]||t.st)}${stg(t)?'<br><i>'+esc(stg(t))+'</i>':''}</td><td>${esc(CAT[t.cat]||'')}</td><td class="pa-n">${esc(cut(t.notes,land?220:160))}</td></tr>`).join('')||'<tr><td colspan="8" class="pa-e">No tasks match.</td></tr>'}</tbody></table>`;
 }
-/* every completion item as a list, grouped by subject, each subject in its priority order */
+/* every completion item as a list, grouped by subject, each subject in its priority order (printed, or as text for an email) */
 let printDisc=false;
+const DSUBJ=[['stop',CAT.stop],['discrep',CAT.discrep],['install',CAT.install],['flight','Flights'],['post','Post Acceptance'],['none','No category']];
+const dSubj=t=>t.day===LATER?'post':CAT[t.cat]?t.cat:'none';
+function discGroups(withDone){
+  const ord=k=>['stop','discrep','install','post'].includes(k)?rkCmp(k):(a,b)=>dCmp(a,b)||seqCmp(a,b);
+  return DSUBJ.map(([k,name])=>{
+    const all=S.tasks.filter(t=>dSubj(t)===k),op=all.filter(t=>t.st!=='done').sort(ord(k));
+    const cl=withDone?all.filter(t=>t.st==='done').sort((a,b)=>String(b.doneAt||'').localeCompare(String(a.doneAt||''))||seqCmp(a,b)):[];
+    return {k,name,op,cl,closed:all.length-op.length};
+  }).filter(g=>g.op.length||g.cl.length||!['none','flight'].includes(g.k));
+}
+function discFlags(t,k){
+  if(t.st==='done'){const d=t.doneAt?new Date(t.doneAt).toLocaleDateString('en-US',{month:'short',day:'numeric'}):'';return d?'Closed '+d:'Closed'}
+  const g=stage(t);
+  return [k==='post'?CAT[t.cat]||'':pDay(t),t.pri==='H'?'High':'',t.st==='doing'||t.st==='blocked'?STN[t.st]:'',g&&g!=='ready'&&!(k==='post'&&g==='after')?(g==='parts'?partsTxt(t)+(t.pn?' · P/N '+t.pn:''):STG[g]):''].filter(Boolean).join(' · ');
+}
+function discSummary(){
+  const open=S.tasks.filter(t=>t.st!=='done'),cnt=k=>open.filter(t=>dSubj(t)===k).length;
+  return [open.length+' open of '+S.tasks.length,...DSUBJ.filter(([k])=>cnt(k)).map(([k,n])=>cnt(k)+' '+n.toLowerCase())].join(' · ');
+}
+const discDate=()=>new Date().toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric'});
 function printDiscList(){
   const withDone=$('discDone').checked,notes=$('discNotes').checked;
-  const SUBJ=[['stop',CAT.stop],['discrep',CAT.discrep],['install',CAT.install],['flight','Flights'],['post','Post Acceptance'],['none','No category']];
-  const subj=t=>t.day===LATER?'post':CAT[t.cat]?t.cat:'none';
-  const ord=k=>['stop','discrep','install','post'].includes(k)?rkCmp(k):(a,b)=>dCmp(a,b)||seqCmp(a,b);
-  const doneAt=t=>t.doneAt?new Date(t.doneAt).toLocaleDateString('en-US',{month:'short',day:'numeric'}):'';
-  const line=(t,n,k)=>{
-    const g=t.st==='done'?'':stage(t);
-    const f=t.st==='done'?[doneAt(t)?'Closed '+doneAt(t):'Closed']:[k==='post'?CAT[t.cat]||'':pDay(t),t.pri==='H'?'High':'',t.st==='doing'||t.st==='blocked'?STN[t.st]:'',g&&g!=='ready'&&!(k==='post'&&g==='after')?(g==='parts'?partsTxt(t)+(t.pn?' · P/N '+t.pn:''):STG[g]):''];
-    const fl=f.filter(Boolean).join(' · ');
-    return `<div class="pa-t ${t.st}"><span class="pa-r">${n}</span><span class="pa-b">${pBox(t)}</span><div><b>${esc(t.title)}</b> <span class="pa-w">— ${esc(t.who||UNASSIGNED)}</span>${fl?' <span class="pa-f">'+esc(fl)+'</span>':''}${notes&&t.notes?'<div class="pa-n">'+esc(t.notes)+'</div>':''}</div></div>`;
-  };
-  const open=S.tasks.filter(t=>t.st!=='done'),cnt=k=>open.filter(t=>subj(t)===k).length;
-  const secs=SUBJ.map(([k,name])=>{
-    const all=S.tasks.filter(t=>subj(t)===k),op=all.filter(t=>t.st!=='done').sort(ord(k)),cl=withDone?all.filter(t=>t.st==='done').sort((a,b)=>String(b.doneAt||'').localeCompare(String(a.doneAt||''))||seqCmp(a,b)):[];
-    if(!op.length&&!cl.length&&(k==='none'||k==='flight'))return '';
-    return `<section class="pc pc-${k} pa-dsec"><h2>${esc(name)} <span>${op.length} open${withDone?' · '+(all.length-op.length)+' closed':''}</span></h2>${op.map((t,i)=>line(t,i+1,k)).join('')||'<p class="pa-e">Nothing open</p>'}${cl.length?'<div class="pa-s">Closed</div>'+cl.map((t,i)=>line(t,i+1,k)).join(''):''}</section>`;
-  }).join('');
-  const sub=[open.length+' open of '+S.tasks.length,...SUBJ.filter(([k])=>cnt(k)).map(([k,n])=>cnt(k)+' '+n.toLowerCase()),'printed '+new Date().toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric'})].join(' · ');
-  return pHead('Discreps by subject',sub)+secs;
+  const line=(t,n,k)=>{const fl=discFlags(t,k);
+    return `<div class="pa-t ${t.st}"><span class="pa-r">${n}</span><span class="pa-b">${pBox(t)}</span><div><b>${esc(t.title)}</b> <span class="pa-w">— ${esc(t.who||UNASSIGNED)}</span>${fl?' <span class="pa-f">'+esc(fl)+'</span>':''}${notes&&t.notes?'<div class="pa-n">'+esc(t.notes)+'</div>':''}</div></div>`};
+  const secs=discGroups(withDone).map(({k,name,op,cl,closed})=>`<section class="pc pc-${k} pa-dsec"><h2>${esc(name)} <span>${op.length} open${withDone?' · '+closed+' closed':''}</span></h2>${op.map((t,i)=>line(t,i+1,k)).join('')||'<p class="pa-e">Nothing open</p>'}${cl.length?'<div class="pa-s">Closed</div>'+cl.map((t,i)=>line(t,i+1,k)).join(''):''}</section>`).join('');
+  return pHead('Discreps by subject',discSummary()+' · printed '+discDate())+secs;
+}
+function discText(){
+  const withDone=$('dmDone').checked,notes=$('dmNotes').checked;
+  const line=(t,n,k)=>{const fl=discFlags(t,k);return `  ${n}. ${t.title} (${t.who||UNASSIGNED})${fl?' – '+fl:''}`+(notes&&t.notes?'\n      Notes: '+t.notes.replace(/\s*\n\s*/g,' '):'')};
+  return `Discreps by subject, as of ${discDate()}\n${discSummary()}\n\n`+discGroups(withDone).map(({k,name,op,cl,closed})=>
+    `${name} (${op.length} open${withDone?', '+closed+' closed':''})\n`+(op.map((t,i)=>line(t,i+1,k)).join('\n')||'  Nothing open')+(cl.length?'\n  Closed:\n'+cl.map((t,i)=>line(t,i+1,k)).join('\n'):'')).join('\n\n')+'\n';
 }
 function preparePrint(land){
   const v=view(),a=$('printArea');
@@ -1900,6 +1920,10 @@ $('prDlg').addEventListener('close',()=>{const r=$('prDlg').returnValue;$('prDlg
 window.addEventListener('beforeprint',()=>{if(!printReady)preparePrint(view()==='board'||view()==='import')});
 window.addEventListener('afterprint',()=>{printReady=false;printWho=null;printParts=false;printHist=false;printDisc=false});
 $('discBtn').onclick=()=>$('discDlg').showModal();
+const dmFill=()=>{$('dmTxt').value=discText()};
+$('dmBtn').onclick=()=>{dmFill();$('dmDlg').showModal();$('dmTxt').scrollTop=0};
+$('dmNotes').onchange=dmFill;$('dmDone').onchange=dmFill;
+$('dmCopy').onclick=()=>copyText($('dmTxt').value,$('dmTxt'));$('dmClose').onclick=()=>$('dmDlg').close();
 $('discDlg').addEventListener('close',()=>{const r=$('discDlg').returnValue;$('discDlg').returnValue='';if(r==='p'){printDisc=true;setTimeout(()=>doPrint(false),80)}});
 
 let lastDay=new Date().toDateString();setInterval(()=>{const d=new Date().toDateString();if(d!==lastDay){lastDay=d;render()}},60000);
