@@ -1540,7 +1540,7 @@ function openEd(id,preset={}){
   $('edH').textContent=id?'Edit task':'New task';
   $('whoList').innerHTML=people().filter(p=>p!==UNASSIGNED).map(p=>`<option value="${esc(p)}">`).join('');
   $('eD').innerHTML=dayOptsFor(id?t:null).map(([k,l])=>`<option value="${k}">${esc(l)}</option>`).join('');
-  $('eDt').min=ymd(new Date());$('eDt').value=isDt(t.day)?t.day:'';
+  {const td=ymd(new Date()),own=isDt(t.day)?t.day:'';$('eDt').min=own&&own<td?own:td;$('eDt').value=own}
   $('eG').innerHTML=`<option value="">Automatic (${STG[autoStage(t)]})</option>`+Object.entries(STG).map(([k,l])=>`<option value="${k}">${l}</option>`).join('');
   $('eA').innerHTML='<option value="">Nothing</option>'+S.tasks.filter(o=>o.id!==id).sort((a,b)=>a.title.localeCompare(b.title)).map(o=>`<option value="${esc(o.id)}">${esc((hasRef(o)?o.ref+' ':'')+o.title).slice(0,90)}</option>`).join('');
   $('eT').value=t.title;$('eW').value='';edSel=owners(t).filter(o=>o!==UNASSIGNED);$('eMsg').textContent='';$('eTeam').classList.add('hide');$('eTeamBtn').setAttribute('aria-expanded','false');$('eTeamBtn').textContent='Edit team';renderPick();{const k=keyOf(t);$('eD').value=[...$('eD').options].some(o=>o.value===k)?k:isDt(k)?'d':'u'}dtVis();$('eP').value=t.pri;$('eS').value=t.st;$('eN').value=t.notes||'';$('eG').value=t.stg||'';$('eA').value=t.after||'';$('eC').value=t.cat||'';edRk={c:t.cat&&t.st!=='done'&&t.id?boxPos(t.cat,t)||'':'',p:t.day===LATER&&t.st!=='done'&&t.id?boxPos('post',t)||'':''};$('eR').value=edRk.c;$('eRP').value=edRk.p;rkVis();$('eSh').value=t.short||'';$('eAh').value=t.ahead===true?'y':t.ahead===false?'n':'';$('eAh').options[0].text='Automatic ('+(aheadAuto(t)?'yes':'no')+')';$('eSh').placeholder=shortName({title:t.title||''});$('eEta').value=t.eta||'';$('ePn').value=t.pn||'';etaVis();
@@ -1553,7 +1553,7 @@ function evVis(){$('eEvF').classList.toggle('hide',!edEv.length);$('eEv').innerH
 $('eEv').addEventListener('click',e=>{const b=e.target.closest('[data-evrm]');if(!b)return;e.preventDefault();edEv.splice(+b.dataset.evrm,1);evVis()});
 let edRk={c:'',p:''};
 function rkVis(){const c=!!$('eC').value,p=$('eD').value===String(LATER);$('eRCF').classList.toggle('hide',!c);$('eRPF').classList.toggle('hide',!p);$('eRF').classList.toggle('hide',!c&&!p)}
-function dtVis(){const on=$('eD').value==='d';$('eDt').classList.toggle('hide',!on);$('eDt').required=on}
+function dtVis(){const on=$('eD').value==='d';$('eDt').classList.toggle('hide',!on);$('eDt').required=on;$('eDt').disabled=!on}
 $('eC').addEventListener('change',rkVis);$('eD').addEventListener('change',rkVis);$('eD').addEventListener('change',()=>{dtVis();if($('eD').value==='d'){$('eDt').focus();try{$('eDt').showPicker()}catch(e){}}});
 function saveRanks(t,oldCat,oldDay,rc,rp){
   if(oldCat&&oldCat!==t.cat)dropRank(t,oldCat);
@@ -1583,7 +1583,7 @@ $('eCancel').onclick=()=>$('dlg').close();
 $('eDel').onclick=()=>{const id=edId;$('dlg').close();mut(()=>{S.tasks=S.tasks.filter(t=>t.id!==id)},'Task deleted')};
 
 /* ---------- app updates (website only) ---------- */
-const APP_VER='2026-12-13.3';
+const APP_VER='2026-12-19.1';
 async function verCheck(){
   if(window.claude||location.protocol==='file:')return;
   try{const r=await fetch(location.pathname,{cache:'no-store'});if(!r.ok)return;const m=(await r.text()).match(/const APP_VER='([^']+)'/);
